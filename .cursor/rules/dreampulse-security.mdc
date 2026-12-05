@@ -1,0 +1,14 @@
+---
+description: Multi-tenant security and privacy rules for DreamPulse
+globs: apps/**/*.{ts,tsx,js},supabase/**/*.sql,packages/**/*
+---
+
+# DreamPulse security
+
+- Never expose `service_role` or DB passwords to browser or Electron renderer.
+- Enforce org isolation via RLS + server checks; never trust client `organization_id` alone.
+- Do not capture keystroke contents, clipboard, or passwords — idle/aggregate signals only.
+- Screenshots: private storage, signed URLs, 7-day retention, access audit.
+- Login is email + password only. Required profile: photo, name, email, password, gender.
+- Incomplete `onboarding_complete` must block dashboard and desktop tracking.
+- No Stripe/fake payments; plan tier assigned by platform superadmin only.

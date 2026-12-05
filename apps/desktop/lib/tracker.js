@@ -32,6 +32,14 @@ function formatShort(totalSeconds) {
   return `${m}:${String(r).padStart(2, "0")}`;
 }
 
+function normalizeProject(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed || /^unassigned$/i.test(trimmed)) return null;
+  return trimmed;
+}
+
 function createTracker(options = {}) {
   const userDataPath = app.getPath("userData");
   const clientId = getClientId(userDataPath);
@@ -40,11 +48,14 @@ function createTracker(options = {}) {
 
   const state = {
     mode: MODES.WORKING,
-    project: "Guest messaging",
+    project: null,
     privacyPause: false,
     policyScreenshots: true,
     workedTodayMs: 0,
+    loggedTodayMs: 0,
+    unloggedTodayMs: 0,
     workingSince: null,
+    workingSpanLogged: false,
     idleWarnSent: false,
     lastStatusLine: "",
     breaksMs: 0,
@@ -66,6 +77,14 @@ function createTracker(options = {}) {
 
   const screenshots = createScreenshotService({
     userDataPath,
+    getAccessToken,
+    getApiBase: () => {
+      try {
+        return require("./config").config.apiBase;
+      } catch {
+        return "http://localhost:3000";
+      }
+    },
     shouldCapture: () =>
       state.policyScreenshots &&
       !state.privacyPause &&
@@ -78,11 +97,30 @@ function createTracker(options = {}) {
         project: state.project,
         screenshotPath: filePath,
         screenshotAt: new Date(at).toISOString(),
-        upload: "pending_stub",
+        upload: "uploaded_or_pending",
       });
       broadcast();
     },
   });
+
+  function openWorkingSpan() {
+    state.workingSince = Date.now();
+    state.workingSpanLogged = Boolean(state.project);
+  }
+
+  function commitWorkingSpan() {
+    if (state.mode === MODES.WORKING && state.workingSince) {
+      const delta = Date.now() - state.workingSince;
+      state.workedTodayMs += delta;
+      if (state.workingSpanLogged) state.loggedTodayMs += delta;
+      else state.unloggedTodayMs += delta;
+      state.workingSince = null;
+    }
+  }
+
+  function startWorkingSpan() {
+    openWorkingSpan();
+  }
 
   function workedSecondsNow() {
     let ms = state.workedTodayMs;
@@ -92,15 +130,20 @@ function createTracker(options = {}) {
     return Math.floor(ms / 1000);
   }
 
-  function commitWorkingSpan() {
-    if (state.mode === MODES.WORKING && state.workingSince) {
-      state.workedTodayMs += Date.now() - state.workingSince;
-      state.workingSince = null;
+  function loggedSecondsNow() {
+    let ms = state.loggedTodayMs;
+    if (state.mode === MODES.WORKING && state.workingSince && state.workingSpanLogged) {
+      ms += Date.now() - state.workingSince;
     }
+    return Math.floor(ms / 1000);
   }
 
-  function startWorkingSpan() {
-    state.workingSince = Date.now();
+  function unloggedSecondsNow() {
+    let ms = state.unloggedTodayMs;
+    if (state.mode === MODES.WORKING && state.workingSince && !state.workingSpanLogged) {
+      ms += Date.now() - state.workingSince;
+    }
+    return Math.floor(ms / 1000);
   }
 
   function systemIdleSeconds() {
@@ -150,8 +193,8 @@ function createTracker(options = {}) {
       state.policyScreenshots && !state.privacyPause && state.mode === MODES.WORKING;
     const worked = workedSecondsNow();
     const goal = 7.5 * 3600;
-    const logged = Math.floor(worked * 0.86);
-    const unlogged = Math.max(0, worked - logged);
+    const logged = loggedSecondsNow();
+    const unlogged = unloggedSecondsNow();
     const left = Math.max(0, goal - worked);
     const user = getUser?.() ?? null;
 
@@ -225,7 +268,7 @@ function createTracker(options = {}) {
       timerSeconds: workedSecondsNow(),
       idleSeconds: systemIdleSeconds(),
       privacyPause: state.privacyPause,
-      captureEnabled: state.policyScreenshots && !state.privacyPause,
+      captureEnabled: state.policyScreenshots && !state.privacyPause && state.mode === MODES.WORKING,
     });
     broadcast();
   }
@@ -283,21 +326,44 @@ function createTracker(options = {}) {
     }
   }
 
+  function setProject(next) {
+    const normalized = normalizeProject(next);
+    const previous = state.project;
+    if (previous === normalized) return false;
+    if (state.mode === MODES.WORKING) {
+      commitWorkingSpan();
+      state.project = normalized;
+      startWorkingSpan();
+    } else {
+      state.project = normalized;
+    }
+    state.lastStatusLine = normalized
+      ? `Working on ${normalized}`
+      : "Unassigned — time counts as unlogged";
+    return true;
+  }
+
   function applyAction(payload) {
     const action = payload?.action;
-    if (typeof payload?.project === "string" && payload.project.trim()) {
-      state.project = payload.project.trim();
+    let projectChanged = false;
+
+    if (Object.prototype.hasOwnProperty.call(payload || {}, "project")) {
+      projectChanged = setProject(payload.project);
     }
 
     if (action === "pause" || action === "break") {
-      commitWorkingSpan();
-      if (state.mode === MODES.WORKING) {
-        state.breakStartedAt = Date.now();
-      }
-      state.mode = MODES.MANUAL_BREAK;
-      state.lastStatusLine = "Manual break";
-    } else if (action === "resume") {
       if (state.mode !== MODES.CLOCKED_OUT) {
+        if (state.mode === MODES.WORKING) {
+          commitWorkingSpan();
+          state.breakStartedAt = Date.now();
+        } else if (state.mode === MODES.AUTO_BREAK && !state.breakStartedAt) {
+          state.breakStartedAt = Date.now();
+        }
+        state.mode = MODES.MANUAL_BREAK;
+        state.lastStatusLine = "On break";
+      }
+    } else if (action === "resume") {
+      if (state.mode === MODES.MANUAL_BREAK || state.mode === MODES.AUTO_BREAK) {
         if (state.breakStartedAt) {
           state.breaksMs += Date.now() - state.breakStartedAt;
           state.breakStartedAt = null;
@@ -305,25 +371,39 @@ function createTracker(options = {}) {
         state.mode = MODES.WORKING;
         startWorkingSpan();
         state.idleWarnSent = false;
-        state.lastStatusLine = "Tracking started";
+        state.lastStatusLine = state.project
+          ? `Working on ${state.project}`
+          : "Working — unassigned time";
       }
     } else if (action === "clock_out") {
-      commitWorkingSpan();
-      if (state.breakStartedAt) {
-        state.breaksMs += Date.now() - state.breakStartedAt;
-        state.breakStartedAt = null;
+      if (state.mode !== MODES.CLOCKED_OUT) {
+        commitWorkingSpan();
+        if (state.breakStartedAt) {
+          state.breaksMs += Date.now() - state.breakStartedAt;
+          state.breakStartedAt = null;
+        }
+        state.mode = MODES.CLOCKED_OUT;
+        state.lastStatusLine = "Clocked out";
+        void emitEvent("clock_out");
+        return buildSnapshot();
       }
-      state.mode = MODES.CLOCKED_OUT;
-      state.lastStatusLine = "Clocked out";
-      void emitEvent("clock_out");
+    } else if (action === "clock_in") {
+      if (state.mode === MODES.CLOCKED_OUT) {
+        state.mode = MODES.WORKING;
+        startWorkingSpan();
+        state.lastStatusLine = "Clocked in — tracking started";
+        void emitEvent("clock_in");
+        return buildSnapshot();
+      }
     } else if (action === "privacy_pause") {
+      // Kept for policy/engine compatibility; no employee UI toggle.
       state.privacyPause = Boolean(payload?.enabled);
-      state.lastStatusLine = state.privacyPause
-        ? "Privacy pause — screenshots skipped"
-        : "Privacy pause off";
     }
 
-    void emitEvent("action", { action: action || "project_change" });
+    void emitEvent("action", {
+      action: action || (projectChanged ? "project_change" : "noop"),
+      project: state.project,
+    });
     return buildSnapshot();
   }
 

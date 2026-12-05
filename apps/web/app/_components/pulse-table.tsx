@@ -1,4 +1,4 @@
-import type { PulseRow } from "../_lib/mock";
+import type { PulseRow } from "../_lib/pulse-types";
 
 const statusColor: Record<PulseRow["status"], string> = {
   working: "text-green-400",

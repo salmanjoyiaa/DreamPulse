@@ -4,13 +4,38 @@ const { desktopCapturer } = require("electron");
 const { ensureDir } = require("./persistence");
 const { SCREENSHOT_INTERVAL_MS } = require("./constants");
 
-function createScreenshotService({ userDataPath, shouldCapture, onCaptured }) {
+function createScreenshotService({
+  userDataPath,
+  shouldCapture,
+  onCaptured,
+  getAccessToken,
+  getApiBase,
+}) {
   let timer = null;
   let lastCaptureAt = null;
   let lastPath = null;
 
   function screenshotsDir() {
     return path.join(userDataPath, "screenshots");
+  }
+
+  async function uploadCapture(filePath) {
+    try {
+      const token = await getAccessToken?.();
+      if (!token) return;
+      const base = String(getApiBase?.() || "http://localhost:3000").replace(/\/$/, "");
+      const buf = fs.readFileSync(filePath);
+      const blob = new Blob([buf], { type: "image/png" });
+      const form = new FormData();
+      form.append("file", blob, path.basename(filePath));
+      await fetch(`${base}/api/screenshots`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+    } catch {
+      /* queue/retry via pulse event remains available */
+    }
   }
 
   async function captureOnce() {
@@ -28,6 +53,7 @@ function createScreenshotService({ userDataPath, shouldCapture, onCaptured }) {
     fs.writeFileSync(filePath, source.thumbnail.toPNG());
     lastCaptureAt = Date.now();
     lastPath = filePath;
+    void uploadCapture(filePath);
     onCaptured?.({ filePath, at: lastCaptureAt });
     return filePath;
   }

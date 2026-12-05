@@ -1,0 +1,13 @@
+---
+description: DreamPulse brand, UI density, and reference fidelity
+globs: apps/web/**/*.{tsx,css},apps/desktop/**/*.{tsx,css,html},packages/ui/**/*
+---
+
+# DreamPulse brand
+
+- Background `#0C0B09`, surface `#211E1A`, border `#302B26`, orange `#FF6934`, amber `#FFAD52`, warm white `#F5F1EB`, muted `#A39B91`, success `#34D399`.
+- Pulse logo: orange/red ECG mark; do not use Electron atom icon.
+- Org admin: full-height sidebar ~240–260px, not icon-only.
+- Match `design-references/*.jpg` hierarchy — not generic dashboard cards.
+- Marketing: Scale-inspired editorial; no invented customers or certifications.
+- No default purple AI gradients or cream/terracotta template look.

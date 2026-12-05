@@ -10,6 +10,7 @@ export function redirectPathForRole(
   }
   if (!role) return "/dashboard";
   if (role === "employee" || role === "auditor") return "/dashboard";
+  if (role === "manager") return "/manager";
   return "/admin";
 }
 

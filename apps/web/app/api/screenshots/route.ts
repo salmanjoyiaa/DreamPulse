@@ -1,0 +1,105 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuthedMembership, requireOrgAdminSession } from "../../_lib/admin-session";
+
+export async function GET() {
+  const auth = await requireOrgAdminSession();
+  if ("error" in auth) return auth.error;
+
+  const { data, error } = await auth.service
+    .from("screenshots")
+    .select(
+      `
+      id,
+      membership_id,
+      object_path,
+      capture_status,
+      captured_at,
+      expires_at,
+      bytes,
+      width,
+      height,
+      organization_memberships (
+        profiles ( full_name )
+      )
+    `,
+    )
+    .eq("organization_id", auth.organizationId)
+    .eq("capture_status", "captured")
+    .gt("expires_at", new Date().toISOString())
+    .order("captured_at", { ascending: false })
+    .limit(48);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  const items = await Promise.all(
+    (data || []).map(async (row: any) => {
+      let url: string | null = null;
+      if (row.object_path) {
+        const { data: signed } = await auth.service.storage
+          .from("screenshots")
+          .createSignedUrl(row.object_path, 60 * 15);
+        url = signed?.signedUrl || null;
+      }
+      const membership = Array.isArray(row.organization_memberships)
+        ? row.organization_memberships[0]
+        : row.organization_memberships;
+      const profile = Array.isArray(membership?.profiles)
+        ? membership?.profiles[0]
+        : membership?.profiles;
+      return {
+        id: row.id,
+        membershipId: row.membership_id,
+        member: profile?.full_name || "Unknown",
+        capturedAt: row.captured_at,
+        expiresAt: row.expires_at,
+        width: row.width,
+        height: row.height,
+        url,
+      };
+    }),
+  );
+
+  return NextResponse.json({ items });
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAuthedMembership();
+  if ("error" in auth) return auth.error;
+
+  const form = await request.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) {
+    return NextResponse.json({ error: "missing_file" }, { status: 400 });
+  }
+
+  const capturedAt = new Date();
+  const expiresAt = new Date(capturedAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const ext = file.type.includes("webp") ? "webp" : file.type.includes("jpeg") ? "jpg" : "png";
+  const objectPath = `${auth.organizationId}/${auth.membershipId}/${capturedAt.getTime()}.${ext}`;
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const { error: uploadError } = await auth.service.storage.from("screenshots").upload(objectPath, buffer, {
+    contentType: file.type || "image/png",
+    upsert: false,
+  });
+  if (uploadError) {
+    return NextResponse.json({ error: uploadError.message }, { status: 500 });
+  }
+
+  const { data, error } = await auth.service
+    .from("screenshots")
+    .insert({
+      organization_id: auth.organizationId,
+      membership_id: auth.membershipId,
+      object_path: objectPath,
+      capture_status: "captured",
+      captured_at: capturedAt.toISOString(),
+      expires_at: expiresAt.toISOString(),
+      bytes: buffer.length,
+    })
+    .select("id, object_path, captured_at, expires_at")
+    .single();
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ screenshot: data });
+}

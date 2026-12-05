@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AppShell } from "../../_components/app-shell";
+import { DashboardShell } from "../../_components/dashboard-shell";
+import { adminNav } from "../../_lib/nav-groups";
 import { OrgRoleSchema, type OrgRole } from "../../_lib/security";
 
 type EmployeeRow = {
@@ -106,11 +107,17 @@ export default function PeoplePage() {
   }
 
   return (
-    <AppShell
-      title="People"
-      subtitle="Create employees, send invites, and manage memberships"
+    <DashboardShell
+      brand="DreamPulse"
+      workspace="Organization"
+      breadcrumb="Team / People"
+      planBadge="Admin"
+      profile={{ name: "Org admin", role: "Admin" }}
+      groups={adminNav("people")}
+      role="admin"
     >
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
+      <h1 className="mb-4 text-xl font-semibold">People</h1>
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <section className="rounded-sm border border-white/15 bg-[color:var(--panel)]">
           <div className="border-b border-white/10 p-3 text-xs uppercase tracking-wide text-[color:var(--muted)]">
             <div className="grid grid-cols-6 gap-2">
@@ -239,6 +246,6 @@ export default function PeoplePage() {
           </form>
         </section>
       </div>
-    </AppShell>
+    </DashboardShell>
   );
 }

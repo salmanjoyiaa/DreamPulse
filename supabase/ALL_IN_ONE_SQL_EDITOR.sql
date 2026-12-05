@@ -927,5 +927,40 @@ where m.organization_id = '11111111-1111-1111-1111-111111111111'
 limit 5
 on conflict do nothing;
 
+-- Platform settings + contact requests (also migrations/20251205210000_*)
+create table if not exists dreampulse.platform_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users(id) on delete set null
+);
+alter table dreampulse.platform_settings enable row level security;
+
+create table if not exists dreampulse.contact_requests (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  status text not null default 'new'
+    check (status in ('new', 'read', 'replied', 'spam', 'archived')),
+  full_name text not null,
+  email text not null,
+  company text,
+  phone text,
+  team_size text,
+  plan_interest text,
+  message text not null,
+  source text not null default 'pricing',
+  page_path text,
+  user_agent text,
+  ip_hash text,
+  honeypot_hit boolean not null default false,
+  notified_at timestamptz,
+  notes text
+);
+alter table dreampulse.contact_requests enable row level security;
+
+insert into dreampulse.platform_settings (key, value)
+values ('contact_notify_email', '{"email":""}'::jsonb)
+on conflict (key) do nothing;
+
 notify pgrst, 'reload schema';
 

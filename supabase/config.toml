@@ -1,0 +1,13 @@
+# Supabase local/CI project config (DreamPulse)
+project_id = "dreampulse"
+
+[api]
+enabled = true
+schemas = ["public", "dreampulse"]
+extra_search_path = ["public", "dreampulse", "extensions"]
+
+[db]
+major_version = 15
+
+[auth]
+enabled = true

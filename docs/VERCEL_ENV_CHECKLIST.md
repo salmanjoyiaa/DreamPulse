@@ -8,7 +8,7 @@ Set these variables for `apps/web`:
 - `GROQ_API_KEY` = (from `groqapi.txt`)
 - `PULSE_SIGNING_KEY` = long random string
 
-Set these variables for `apps/marketing`:
+Marketing lives in `apps/web` (no separate marketing app). Legacy note — ignore `apps/marketing`. Set these only if you still have an old marketing project:
 
 - None required for MVP (static rendering only)
 

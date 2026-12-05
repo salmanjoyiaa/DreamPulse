@@ -1,73 +1,94 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DashboardShell } from "../_components/dashboard-shell";
 import { PulseTrace } from "../_components/pulse-trace";
+import { employeeNav } from "../_lib/nav-groups";
 
 type AttendanceStatus = "working" | "manual_break" | "clocked_out";
 
+const PROJECTS = [
+  ["Guest messaging", 72],
+  ["Check-in operations", 41],
+  ["Owner reporting", 28],
+  ["Channel manager sync", 18],
+] as const;
+
+const METRIC_TIPS: Record<string, string> = {
+  "Logged to projects": "Time counted while a project is selected.",
+  Unlogged: "Time while clocked in with no project selected (Unassigned).",
+  Breaks: "Manual and auto-idle breaks. Auto-breaks resume when you return; manual breaks need Resume.",
+  "Interaction coverage": "Signal that you were active at the keyboard/mouse — not a performance score.",
+};
+
 export default function EmployeeDashboardPage() {
   const [status, setStatus] = useState<AttendanceStatus>("working");
-  const [project, setProject] = useState("Guest messaging");
+  const [project, setProject] = useState<string | null>("Guest messaging");
   const [loading, setLoading] = useState(false);
+  const [displayName, setDisplayName] = useState("there");
+  const [roleLabel, setRoleLabel] = useState("Employee");
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/me");
+        const data = await res.json();
+        if (!res.ok) return;
+        setDisplayName(data.profile?.full_name || data.user?.email || "there");
+        setRoleLabel(data.role || "Employee");
+      } catch {
+        /* ignore */
+      }
+    })();
+  }, []);
 
   const statusLabel = useMemo(() => {
-    if (status === "working") return "Working";
+    if (status === "working") return project ? `Working · ${project}` : "Working · Unassigned";
     if (status === "manual_break") return "On break";
     return "Clocked out";
-  }, [status]);
+  }, [status, project]);
 
-  async function runAction(action: "pause" | "resume" | "clock_out") {
+  const onBreak = status === "manual_break";
+  const statusTone =
+    status === "manual_break"
+      ? "border-[color:var(--red)]/40 text-[color:var(--red)]"
+      : status === "clocked_out"
+        ? "border-white/15 text-[color:var(--muted)]"
+        : "border-[color:var(--green)]/40 text-[color:var(--green)]";
+
+  async function runAction(
+    action: "break" | "resume" | "clock_out" | "clock_in" | "set_project",
+    nextProject?: string | null,
+  ) {
     setLoading(true);
     const res = await fetch("/api/attendance/action", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, project }),
+      body: JSON.stringify({
+        action,
+        project: action === "set_project" ? nextProject : project,
+      }),
     });
-    const data = (await res.json()) as { status: AttendanceStatus };
+    const data = (await res.json()) as { status: AttendanceStatus; project: string | null };
     setStatus(data.status);
+    setProject(data.project ?? null);
     setLoading(false);
   }
 
   return (
     <DashboardShell
-      brand="DreamPulse by Dream Stays"
-      workspace="Dream Stays"
+      brand="DreamPulse"
+      workspace="My work"
       breadcrumb="My work / Dashboard"
-      profile={{ name: "Daniel Reyes", role: "Guest support" }}
-      groups={[
-        {
-          title: "My work",
-          items: [
-            { href: "/dashboard", label: "Dashboard" },
-            { href: "/dashboard/timesheet", label: "Timesheet" },
-            { href: "/dashboard/projects", label: "Projects" },
-            { href: "/dashboard", label: "My captures" },
-            { href: "/admin/approvals", label: "Leave" },
-          ],
-        },
-        {
-          title: "Desktop",
-          items: [{ href: "/download", label: "Download tracker" }],
-        },
-        {
-          title: "Privacy",
-          items: [
-            { href: "/admin/settings", label: "What is collected" },
-            { href: "/admin/settings", label: "Policy & devices" },
-          ],
-        },
-      ]}
+      profile={{ name: displayName, role: roleLabel }}
+      groups={employeeNav("dashboard")}
+      role="employee"
       actions={
         <div className="flex items-center gap-3">
           <Link href="/download" className="btn-ghost text-sm">
             Download tracker
           </Link>
-          <span className="status-pill text-[color:var(--green)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--green)]" />
-            Capture on
-          </span>
         </div>
       }
     >
@@ -75,24 +96,62 @@ export default function EmployeeDashboardPage() {
         <section className="panel p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Good afternoon, Daniel</h1>
-              <p className="mt-1 text-sm text-[color:var(--muted)]">Saturday shift · Guest support · 09:00 - 17:30</p>
-              <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-[color:var(--green)]/40 px-2.5 py-1 text-xs text-[color:var(--green)]">
-                {statusLabel} · {project} · Inbox triage
+              <h1 className="text-2xl font-semibold tracking-tight">
+                {new Date().getHours() < 12
+                  ? "Good morning"
+                  : new Date().getHours() < 18
+                    ? "Good afternoon"
+                    : "Good evening"}
+                , {displayName}
+              </h1>
+              <p className="mt-1 text-sm text-[color:var(--muted)]">Your attendance dashboard · clock in from web or desktop</p>
+              <p className={`mt-4 inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs ${statusTone}`}>
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    status === "manual_break"
+                      ? "bg-[color:var(--red)]"
+                      : status === "working"
+                        ? "bg-[color:var(--green)]"
+                        : "bg-[color:var(--muted)]"
+                  }`}
+                />
+                {statusLabel}
               </p>
               <p className="mt-4 font-mono text-6xl font-semibold tracking-tight tabular">
                 04:37<span className="text-4xl text-[color:var(--muted)]">:12</span>
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <button disabled={status !== "working" || loading} onClick={() => runAction("pause")} className="btn-primary disabled:opacity-50">
-                  Pause
-                </button>
-                <button disabled={status === "working" || loading} onClick={() => runAction("resume")} className="btn-ghost disabled:opacity-50">
-                  Take a break / Resume
-                </button>
-                <button disabled={loading} onClick={() => runAction("clock_out")} className="btn-ghost disabled:opacity-50">
-                  Clock out
-                </button>
+                {status === "clocked_out" ? (
+                  <button
+                    disabled={loading}
+                    onClick={() => runAction("clock_in")}
+                    className="btn-primary disabled:opacity-50"
+                  >
+                    Clock in
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      disabled={loading}
+                      onClick={() => runAction(onBreak ? "resume" : "break")}
+                      className={onBreak ? "btn-primary disabled:opacity-50" : "btn-ghost disabled:opacity-50"}
+                      style={
+                        onBreak
+                          ? undefined
+                          : { borderColor: "rgba(248,113,113,.55)", color: "var(--red)" }
+                      }
+                    >
+                      {onBreak ? "Resume" : "Take a break"}
+                    </button>
+                    <button
+                      disabled={loading}
+                      onClick={() => runAction("clock_out")}
+                      className="btn-ghost disabled:opacity-50"
+                    >
+                      Clock out
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -103,29 +162,31 @@ export default function EmployeeDashboardPage() {
       </div>
 
       <section className="mt-4 grid gap-3 md:grid-cols-4">
-        <Stat title="Logged to projects" value="4h 54m" note="86% of working time" />
-        <Stat title="Unlogged" value="0h 48m" note="Assign a project to review" accent />
-        <Stat title="Breaks" value="38m" note="2 breaks · 1 automatic" />
-        <Stat title="Interaction coverage" value="92%" note="Signal only, not a performance score" />
+        <Stat title="Logged to projects" value="4h 54m" note="Time on a selected project" tip={METRIC_TIPS["Logged to projects"]} />
+        <Stat title="Unlogged" value={project ? "0h 48m" : "1h 12m"} note="Assign a project to review" accent tip={METRIC_TIPS.Unlogged} />
+        <Stat title="Breaks" value="38m" note="2 breaks · 1 automatic" tip={METRIC_TIPS.Breaks} />
+        <Stat title="Interaction coverage" value="92%" note="Signal only, not a performance score" tip={METRIC_TIPS["Interaction coverage"]} />
       </section>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="panel p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-medium">Assigned projects</h2>
-            <button className="btn-ghost text-xs" onClick={() => setProject("Check-in operations")}>+ Switch</button>
+            <span className="text-xs text-[color:var(--muted)]">Click to select · double-click to clear</span>
           </div>
-          {[
-            ["Guest messaging", 72],
-            ["Check-in operations", 41],
-            ["Owner reporting", 28],
-            ["Channel manager sync", 18],
-          ].map(([name, pct]) => (
+          {PROJECTS.map(([name, pct]) => (
             <button
-              key={String(name)}
-              onClick={() => setProject(String(name))}
-              className={`mb-3 w-full rounded-lg border px-3 py-2 text-left transition ${
-                project === name ? "border-[color:var(--pulse)] bg-[color:var(--pulse)]/10" : "border-[color:var(--line)] hover:border-white/20"
+              key={name}
+              type="button"
+              disabled={status === "clocked_out" || loading}
+              onClick={() => runAction("set_project", name)}
+              onDoubleClick={() => {
+                if (project === name) void runAction("set_project", null);
+              }}
+              className={`mb-3 w-full rounded-lg border px-3 py-2 text-left transition disabled:opacity-50 ${
+                project === name
+                  ? "border-[color:var(--pulse)] bg-[color:var(--pulse)]/10"
+                  : "border-[color:var(--line)] hover:border-white/20"
               }`}
             >
               <div className="mb-1 flex justify-between text-sm">
@@ -137,13 +198,25 @@ export default function EmployeeDashboardPage() {
               </div>
             </button>
           ))}
+          <button
+            type="button"
+            disabled={status === "clocked_out" || loading}
+            onClick={() => runAction("set_project", null)}
+            className={`w-full rounded-lg border px-3 py-2 text-left text-sm disabled:opacity-50 ${
+              !project
+                ? "border-[color:var(--pulse)] bg-[color:var(--pulse)]/10 text-[color:var(--pulse)]"
+                : "border-[color:var(--line)] text-[color:var(--muted)]"
+            }`}
+          >
+            Unassigned · counts as unlogged time
+          </button>
         </section>
         <section className="panel p-4">
           <h2 className="mb-3 text-sm font-medium">Today&apos;s timeline</h2>
           <PulseTrace />
           <div className="mt-3 flex h-3 overflow-hidden rounded">
             <div className="bg-[color:var(--pulse)]" style={{ width: "68%" }} />
-            <div className="bg-[color:var(--amber)]" style={{ width: "12%" }} />
+            <div className="bg-[color:var(--red)]" style={{ width: "12%" }} />
             <div className="bg-zinc-700" style={{ width: "20%" }} />
           </div>
           <p className="mt-2 text-xs text-[color:var(--muted)]">Work · Break · Idle</p>
@@ -158,19 +231,8 @@ export default function EmployeeDashboardPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="panel p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-medium">Recent captures</h2>
-            <button className="btn-ghost text-xs">Open gallery</button>
+            <h2 className="text-sm font-medium">Weekly activity</h2>
           </div>
-          <div className="grid grid-cols-5 gap-2">
-            {["14:05", "14:10", "14:15", "14:20", "14:25"].map((slot, idx) => (
-              <div key={slot} className="aspect-video rounded-md border border-[color:var(--line)] bg-gradient-to-br from-[#2a211c] to-[#151311] p-2 text-[10px] text-[color:var(--muted)]">
-                {idx === 3 ? "Skipped: private window" : slot}
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="panel p-4">
-          <h2 className="mb-3 text-sm font-medium">Weekly activity</h2>
           <div className="flex h-36 items-end gap-2">
             {[
               ["Mon", 62],
@@ -191,21 +253,46 @@ export default function EmployeeDashboardPage() {
             ))}
           </div>
         </section>
-      </div>
-
-      <div className="mt-4 flex gap-3">
-        <Link href="/dashboard/timesheet" className="btn-ghost text-sm">Timesheet</Link>
-        <Link href="/dashboard/projects" className="btn-ghost text-sm">Projects</Link>
-        <Link href="/chat" className="btn-ghost text-sm">Ask DreamPulse</Link>
+        <section className="panel p-4">
+          <h2 className="mb-3 text-sm font-medium">Quick links</h2>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/dashboard/timesheet" className="btn-ghost text-sm">Timesheet</Link>
+            <Link href="/dashboard/projects" className="btn-ghost text-sm">Projects</Link>
+            <Link href="/download" className="btn-ghost text-sm">Download tracker</Link>
+            <Link href="/chat" className="btn-ghost text-sm">Ask DreamPulse</Link>
+          </div>
+        </section>
       </div>
     </DashboardShell>
   );
 }
 
-function Stat({ title, value, note, accent }: { title: string; value: string; note: string; accent?: boolean }) {
+function Stat({
+  title,
+  value,
+  note,
+  accent,
+  tip,
+}: {
+  title: string;
+  value: string;
+  note: string;
+  accent?: boolean;
+  tip?: string;
+}) {
   return (
     <article className="panel kpi p-4">
-      <p className="text-xs text-[color:var(--muted)]">{title}</p>
+      <p className="inline-flex items-center gap-1.5 text-xs text-[color:var(--muted)]">
+        {title}
+        {tip ? (
+          <span
+            title={tip}
+            className="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full border border-[color:var(--line)] text-[10px]"
+          >
+            ?
+          </span>
+        ) : null}
+      </p>
       <p className={`mt-2 text-3xl font-semibold tabular ${accent ? "text-[color:var(--pulse)]" : ""}`}>{value}</p>
       <p className="mt-2 text-xs text-[color:var(--muted)]">{note}</p>
     </article>

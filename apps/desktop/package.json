@@ -7,19 +7,31 @@
   "main": "main.js",
   "scripts": {
     "prestart": "node scripts/write-runtime-config.js && node scripts/generate-icon.js",
+    "build:renderer": "vite build",
     "start": "electron .",
+    "dev:renderer": "vite",
     "icons": "node scripts/generate-icon.js",
-    "predist": "node scripts/write-runtime-config.js && node scripts/generate-icon.js",
+    "predist": "node scripts/write-runtime-config.js && node scripts/generate-icon.js && npm run build:renderer",
     "dist:win": "electron-builder --win nsis --x64",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:linux": "electron-builder --linux AppImage deb",
     "postdist:win": "node scripts/copy-installer-to-web.js",
     "pack:win": "electron-builder --win nsis --x64 --dir"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0"
+    "@supabase/supabase-js": "^2.120.0",
+    "dreampulse": "file:../..",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.7.0",
     "electron": "^37.7.1",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "typescript": "^5.9.0",
+    "vite": "^6.3.0"
   },
   "build": {
     "appId": "com.dreamstays.dreampulse",
@@ -34,6 +46,7 @@
       "main.js",
       "preload.js",
       "renderer/**/*",
+      "dist-renderer/**/*",
       "lib/**/*",
       "build/icon.ico",
       "build/icon.png",
@@ -45,10 +58,25 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "DreamPulse-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "artifactName": "DreamPulse-${version}-mac.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "artifactName": "DreamPulse-${version}-linux.${ext}"
     },
     "nsis": {
       "oneClick": true,

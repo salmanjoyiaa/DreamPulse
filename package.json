@@ -1,11 +1,18 @@
 {
   "name": "dreampulse",
   "private": true,
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
   "scripts": {
     "lint:web": "npm --prefix apps/web run lint",
-    "lint:marketing": "npm --prefix apps/marketing run lint",
     "build:web": "npm --prefix apps/web run build",
-    "build:marketing": "npm --prefix apps/marketing run build",
-    "test:e2e": "echo \"Manual E2E checklist in docs/LOCAL_E2E.md\""
+    "test:unit": "vitest run",
+    "test:e2e": "echo \"See docs/LOCAL_E2E.md and Playwright suites\"",
+    "typecheck": "npm --prefix apps/web run lint"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
   }
 }

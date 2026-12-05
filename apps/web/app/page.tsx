@@ -1,29 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ThemeToggle } from "./_components/theme-toggle";
+import { MarketingNav } from "./_components/marketing-nav";
 
 export default function Home() {
   return (
     <div className="noise">
-      <nav className="absolute inset-x-0 top-0 z-10 flex h-[76px] items-center gap-10 px-10">
-        <Link href="/" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-          <Logo />
-          DreamPulse
-        </Link>
-        <a className="text-[14.5px] text-[color:var(--nav-muted)]">Product</a>
-        <a className="text-[14.5px] text-[color:var(--nav-muted)]">Solutions</a>
-        <a className="text-[14.5px] text-[color:var(--nav-muted)]">Security</a>
-        <a className="text-[14.5px] text-[color:var(--nav-muted)]">Resources</a>
-        <div className="ml-auto flex items-center gap-4 md:gap-6">
-          <ThemeToggle />
-          <Link href="/login" className="text-[14.5px] text-[color:var(--nav-muted)]">
-            Log in
-          </Link>
-          <Link href="/login" className="btn !h-[38px] !px-[18px] !text-sm">
-            Get started
-          </Link>
-        </div>
-      </nav>
+      <MarketingNav absolute />
 
       <header className="relative overflow-hidden px-6 pb-0 pt-[190px] text-center [background:radial-gradient(900px_520px_at_50%_0,rgba(250,100,54,.26),transparent_70%),radial-gradient(600px_300px_at_85%_18%,rgba(250,172,54,.1),transparent)]">
         <svg className="pointer-events-none absolute left-0 top-[58px] h-[120px] w-full opacity-70" viewBox="0 0 1440 120" preserveAspectRatio="none">
@@ -38,22 +20,34 @@ export default function Home() {
             <animate attributeName="stroke-dasharray" from="0 2400" to="2400 0" dur="1.6s" fill="freeze" />
           </path>
         </svg>
+        <p className="relative mb-5 text-xs uppercase tracking-[0.28em] text-[color:var(--muted)]">Attendance for any organization</p>
         <h1 className="display relative mx-auto max-w-[1080px] text-[56px] leading-[1.01] md:text-[92px]">
-          Reliable workforce data for teams that run on trust.
+          Clock-in, breaks, and project time your whole team can trust.
         </h1>
         <p className="relative mx-auto mt-[30px] mb-[38px] max-w-[640px] text-[18px] text-[color:var(--muted)] md:text-[21px]">
-          DreamPulse brings attendance, project time and approvals into one transparent system. People see what is tracked. Humans stay in the loop.
+          DreamPulse is workforce attendance software for companies of any size — desktop tracking, shifts, unlogged time, and manager reports without micromanagement theater.
         </p>
         <div className="relative flex flex-wrap justify-center gap-3.5">
-          <a className="btn">Book a demo</a>
-          <a className="btn outline">Watch the 2-minute tour</a>
+          <Link href="/pricing#contact" className="btn">
+            Contact for pricing
+          </Link>
+          <Link href="/login" className="btn outline">
+            Log in
+          </Link>
         </div>
         <div className="shot mx-auto max-w-[1180px]">
-          <Image src="/reference/platform-overview.jpg" alt="DreamPulse platform overview" width={1600} height={900} className="block h-[420px] w-full object-cover object-top md:h-[640px]" priority />
+          <Image
+            src="/reference/desktop-tracker.jpg"
+            alt="DreamPulse desktop attendance tracker"
+            width={1600}
+            height={900}
+            className="block h-[420px] w-full object-cover object-top md:h-[640px]"
+            priority
+          />
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1240px] px-6 md:px-10">
+      <main id="product" className="mx-auto max-w-[1240px] px-6 md:px-10">
         <section className="grid items-center gap-10 border-t border-[color:var(--line)] py-[90px] md:grid-cols-[1fr_1.25fr] md:gap-[72px] md:py-[110px]">
           <div>
             <Label>Attendance</Label>
@@ -61,49 +55,55 @@ export default function Home() {
               Clock in once. <span className="text-[color:var(--muted)]">Know the whole day.</span>
             </h2>
             <p className="mt-6 max-w-[460px] text-lg text-[color:var(--muted)]">
-              A desktop tracker for Windows, macOS and Linux. Breaks start automatically after five idle minutes and end when work resumes. Everything syncs, even offline.
+              A desktop tracker for Windows, macOS and Linux. Take a break when you need it. Idle time auto-breaks and resumes when people return. Work syncs even offline.
             </p>
-            <a className="link-underline mt-4 inline-block pb-0.5 font-medium">Explore attendance</a>
+            <Link href="/pricing#contact" className="link-underline mt-4 inline-block pb-0.5 font-medium">
+              Talk to us about rollout
+            </Link>
           </div>
           <div className="frame">
-            <Image src="/reference/desktop-tracker.jpg" alt="Desktop tracker" width={1400} height={800} className="block h-auto w-full" />
+            <Image src="/reference/employee-overview.jpg" alt="Employee attendance dashboard" width={1400} height={800} className="block h-auto w-full" />
           </div>
         </section>
 
         <section className="grid items-center gap-10 border-t border-[color:var(--line)] py-[90px] md:grid-cols-[1.25fr_1fr] md:gap-[72px] md:py-[110px]">
           <div className="frame order-2 max-h-[540px] md:order-1">
-            <Image src="/reference/employee-overview.jpg" alt="Employee dashboard" width={1400} height={800} className="block h-auto w-full" />
+            <Image src="/reference/admin-overview.jpg" alt="Organization admin overview" width={1400} height={800} className="block h-auto w-full" />
           </div>
           <div className="order-1 md:order-2">
             <Label>Projects</Label>
             <h2 className="display text-[40px] leading-[1.05] md:text-[56px]">
-              Every hour lands on a project. <span className="text-[color:var(--muted)]">Nothing disappears.</span>
+              Every hour lands on a project. <span className="text-[color:var(--muted)]">Or stays honestly unlogged.</span>
             </h2>
             <p className="mt-6 max-w-[460px] text-lg text-[color:var(--muted)]">
-              Track logged and unlogged work without fake precision or hidden scoring. Managers review. People can correct.
+              Select a project to log time. Clear it and the clock keeps running as unassigned. Managers see coverage without inventing precision that is not there.
             </p>
-            <a className="link-underline mt-4 inline-block pb-0.5 font-medium">Explore project time</a>
+            <Link href="/faq" className="link-underline mt-4 inline-block pb-0.5 font-medium">
+              How tracking works
+            </Link>
           </div>
         </section>
 
         <section className="grid items-center gap-10 border-t border-[color:var(--line)] py-[90px] md:grid-cols-[1fr_1.25fr] md:gap-[72px] md:py-[110px]">
           <div>
-            <Label>Control</Label>
+            <Label>Organizations</Label>
             <h2 className="display text-[40px] leading-[1.05] md:text-[56px]">
-              Many companies. <span className="text-[color:var(--muted)]">One accountable console.</span>
+              Built for any company. <span className="text-[color:var(--muted)]">Provisioned for yours.</span>
             </h2>
             <p className="mt-6 max-w-[460px] text-lg text-[color:var(--muted)]">
-              Provision tenants, approve capture policies and review an append-only audit trail. Every sensitive action leaves a record.
+              Hospitality, operations, support, professional services — DreamPulse is multi-tenant attendance. We assign your plan and admin access. No public self-serve checkout.
             </p>
-            <a className="link-underline mt-4 inline-block pb-0.5 font-medium">Explore administration</a>
+            <Link href="/pricing" className="link-underline mt-4 inline-block pb-0.5 font-medium">
+              See plans
+            </Link>
           </div>
           <div className="frame max-h-[540px]">
-            <Image src="/reference/admin-overview.jpg" alt="Admin overview" width={1400} height={800} className="block h-auto w-full" />
+            <Image src="/reference/platform-overview.jpg" alt="Platform console" width={1400} height={800} className="block h-auto w-full" />
           </div>
         </section>
 
         <section className="grid items-center gap-10 border-t border-[color:var(--line)] py-[110px] md:grid-cols-[.8fr_1.2fr] md:gap-[60px] md:py-[130px]">
-          <h2 className="display text-[36px] md:text-[44px]">Everything your workforce does, in one place.</h2>
+          <h2 className="display text-[36px] md:text-[44px]">Everything attendance needs, in one place.</h2>
           <ul className="word-list display space-y-1 text-[48px] leading-[1.04] md:text-[92px]">
             <li>Attendance</li>
             <li className="opacity-80">Shifts</li>
@@ -117,10 +117,10 @@ export default function Home() {
 
         <section className="grid border-t border-[color:var(--line)] md:grid-cols-4">
           {[
-            ["7 days", "Maximum screenshot retention, then deleted"],
-            ["0", "Keystrokes, clipboard or browsing history collected"],
-            ["100%", "Of tracking visible to the person being tracked"],
-            ["3", "Desktop platforms: Windows, macOS, Linux"],
+            ["Offline", "Desktop queue keeps working without a connection"],
+            ["3", "Installers: Windows, macOS, Linux"],
+            ["Any org", "Multi-tenant plans provisioned by DreamPulse"],
+            ["0", "Hidden fees or self-serve billing surprises"],
           ].map(([metric, label], i) => (
             <div key={metric} className={`py-14 ${i < 3 ? "md:mr-[30px] md:border-r md:border-[color:var(--line)] md:pr-[30px]" : ""}`}>
               <b className="display mb-4 block text-[64px] leading-none md:text-[84px]">{metric}</b>
@@ -130,27 +130,27 @@ export default function Home() {
         </section>
 
         <section className="max-w-[900px] pb-14 pt-[110px] md:pt-[130px]">
-          <Label>Privacy by design</Label>
+          <Label>How we operate</Label>
           <h2 className="display text-[40px] leading-[1.05] md:text-[56px]">
-            We built the guardrails first. <span className="text-[color:var(--muted)]">Then the dashboards.</span>
+            Clear attendance. <span className="text-[color:var(--muted)]">Accountable access.</span>
           </h2>
         </section>
         <section className="grid gap-5 md:grid-cols-3">
-          <Card title="Transparent by default" body="A visible tracking indicator, a clear list of what is collected, and a policy employees acknowledge before anything starts." />
-          <Card title="Humans stay in the loop" body="Interaction is a signal, not a score. No automatic discipline, no leaderboards. Managers review, people can correct." />
-          <Card title="Privacy by defaults" body="No keylogging, no clipboard capture, no browsing history. Screenshots expire in 7 days." />
+          <Card title="Attendance first" body="Clock-in, breaks, shifts and reports for teams that need a reliable day — not another vanity dashboard." />
+          <Card title="Humans stay in the loop" body="Managers review. People can correct. Idle auto-breaks resume when work returns. No leaderboards." />
+          <Card title="Tenant isolation" body="Organizations are separated with Row Level Security. Installers are delivered from authenticated employee downloads." />
         </section>
 
         <section className="pt-[110px] md:pt-[140px]">
           <h2 className="display text-[40px] md:text-[56px]">
-            From the field. <span className="text-[color:var(--muted)]">The latest from DreamPulse.</span>
+            Built for operations. <span className="text-[color:var(--muted)]">Useful on day one.</span>
           </h2>
         </section>
         <section className="grid gap-5 pb-[110px] pt-8 md:grid-cols-3 md:pb-[130px]">
           {[
-            ["Product", "Introducing automatic breaks that resume when you do"],
-            ["Privacy", "What DreamPulse collects, and what it never will"],
-            ["Operations", "Department-specific shifts without spreadsheet chaos"],
+            ["Product", "Breaks that resume when people return to the desk"],
+            ["Attendance", "Logged project time and honest unassigned time"],
+            ["Rollout", "Plans for hospitality, ops, support and beyond"],
           ].map(([tag, title]) => (
             <article key={title} className="border-t border-[color:var(--article-border)] pt-[22px] transition hover:border-[color:var(--pulse)]">
               <small className="text-[color:var(--muted)]">{tag}</small>
@@ -161,9 +161,13 @@ export default function Home() {
       </main>
 
       <section className="relative overflow-hidden border-t border-[color:var(--line)] px-6 py-[120px] text-center [background:radial-gradient(800px_380px_at_50%_100%,rgba(250,100,54,.35),transparent_70%)] md:py-[170px]">
-        <h2 className="display text-[64px] leading-none md:text-[104px]">Time you can trust.</h2>
-        <p className="mx-auto mt-6 mb-9 max-w-[520px] text-xl text-[color:var(--muted)]">Book a demo and see how DreamPulse brings clarity to your workforce.</p>
-        <a className="btn">Book a demo</a>
+        <h2 className="display text-[64px] leading-none md:text-[104px]">Attendance you can trust.</h2>
+        <p className="mx-auto mt-6 mb-9 max-w-[520px] text-xl text-[color:var(--muted)]">
+          Tell us about your organization. We provision access and quote the right plan.
+        </p>
+        <Link href="/pricing#contact" className="btn">
+          Contact for pricing
+        </Link>
       </section>
 
       <footer className="mx-auto grid max-w-[1240px] gap-8 border-t border-[color:var(--line)] px-6 py-[70px] md:grid-cols-[1.6fr_repeat(4,1fr)] md:px-10">
@@ -172,16 +176,44 @@ export default function Home() {
             <Logo />
             DreamPulse
           </div>
-          <p className="mt-4 max-w-[270px] text-[color:var(--muted)]">Reliable workforce data for teams that run on trust.</p>
+          <p className="mt-4 max-w-[270px] text-[color:var(--muted)]">
+            Attendance and workforce time tracking for any organization.
+          </p>
         </div>
-        <FooterCol title="Product" links={["Attendance", "Project time", "Desktop tracker"]} />
-        <FooterCol title="Solutions" links={["Hospitality", "Property operations", "Support teams"]} />
-        <FooterCol title="Company" links={["About", "Security", "Privacy"]} />
-        <FooterCol title="Resources" links={["Blog", "Documentation", "Contact"]} />
+        <FooterCol
+          title="Product"
+          links={[
+            { label: "Attendance", href: "/#product" },
+            { label: "Pricing", href: "/pricing" },
+            { label: "FAQ", href: "/faq" },
+          ]}
+        />
+        <FooterCol
+          title="Solutions"
+          links={[
+            { label: "Any organization", href: "/pricing#contact" },
+            { label: "Operations teams", href: "/pricing#contact" },
+            { label: "Support & hospitality", href: "/pricing#contact" },
+          ]}
+        />
+        <FooterCol
+          title="Company"
+          links={[
+            { label: "Security", href: "/security" },
+            { label: "Log in", href: "/login" },
+          ]}
+        />
+        <FooterCol
+          title="Resources"
+          links={[
+            { label: "Contact for pricing", href: "/pricing#contact" },
+            { label: "FAQ", href: "/faq" },
+          ]}
+        />
       </footer>
       <div className="mx-auto flex max-w-[1240px] justify-between px-6 pb-10 text-[13px] text-[color:var(--footer-fine)] md:px-10">
         <span>© 2026 DreamPulse</span>
-        <span>Synthetic demo visuals · privacy-first by design</span>
+        <span>Product visuals · attendance for any organization</span>
       </div>
     </div>
   );
@@ -206,14 +238,14 @@ function Card({ title, body }: { title: string; body: string }) {
   );
 }
 
-function FooterCol({ title, links }: { title: string; links: string[] }) {
+function FooterCol({ title, links }: { title: string; links: { label: string; href: string }[] }) {
   return (
     <div>
       <h5 className="mb-4 text-sm font-medium text-[color:var(--ink)]">{title}</h5>
       {links.map((link) => (
-        <a key={link} className="mb-2.5 block text-sm text-[color:var(--muted)] hover:text-[color:var(--ink)]">
-          {link}
-        </a>
+        <Link key={link.label} href={link.href} className="mb-2.5 block text-sm text-[color:var(--muted)] hover:text-[color:var(--ink)]">
+          {link.label}
+        </Link>
       ))}
     </div>
   );

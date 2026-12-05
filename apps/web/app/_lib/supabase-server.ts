@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { PulseRow } from "./mock";
+import type { PulseRow } from "./pulse-types";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
@@ -157,12 +157,6 @@ export async function readPulsesFromSupabase(): Promise<PulseRow[] | null> {
   });
 
   return mapped;
-}
-
-const DEFAULT_PULSE_SERIES = [4, 18, 30, 34, 33, 31, 12];
-
-export function demoPulseSeries(bucketCount = 7): number[] {
-  return DEFAULT_PULSE_SERIES.slice(0, bucketCount);
 }
 
 export async function readPulseSeriesFromSupabase(

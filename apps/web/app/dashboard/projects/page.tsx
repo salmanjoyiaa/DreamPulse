@@ -1,31 +1,57 @@
-import { AppShell } from "../../_components/app-shell";
+"use client";
 
-const projects = [
-  { name: "Guest messaging", logged: "128h", allocated: "160h", pct: 80 },
-  { name: "Check-in operations", logged: "96h", allocated: "120h", pct: 80 },
-  { name: "Channel manager sync", logged: "54h", allocated: "80h", pct: 67 },
-  { name: "Owner reporting", logged: "41h", allocated: "40h", pct: 100 },
-  { name: "Property onboarding", logged: "22h", allocated: "60h", pct: 37 },
-];
+import { useEffect, useState } from "react";
+import { DashboardShell } from "../../_components/dashboard-shell";
+import { employeeNav } from "../../_lib/nav-groups";
+
+type Project = { id: string; name: string };
 
 export default function EmployeeProjectsPage() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/me");
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || "Unable to load");
+          return;
+        }
+        // Projects list may come later; keep empty-safe UI.
+        setProjects(data.projects || []);
+        setError(null);
+      } catch {
+        setError("Unable to load projects");
+      }
+    })();
+  }, []);
+
   return (
-    <AppShell title="Projects" subtitle="Assigned project workload and allocation">
-      <section className="panel mt-6 space-y-3 p-4">
+    <DashboardShell
+      brand="DreamPulse"
+      workspace="My work"
+      breadcrumb="My work / Projects"
+      profile={{ name: "Employee", role: "Employee" }}
+      groups={employeeNav("projects")}
+      role="employee"
+    >
+      <h1 className="mb-2 text-xl font-semibold">Projects</h1>
+      <p className="mb-6 text-sm text-[color:var(--muted)]">
+        Assigned projects appear here. Select them in the desktop tracker to log time.
+      </p>
+      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
+      <section className="panel space-y-3 p-4">
         {projects.map((project) => (
-          <article key={project.name} className="rounded-lg border border-[color:var(--line)] p-3 transition hover:border-[color:var(--pulse)]/40">
-            <div className="flex items-center justify-between text-sm">
-              <p>{project.name}</p>
-              <p className="text-[color:var(--muted)]">
-                {project.logged} / {project.allocated}
-              </p>
-            </div>
-            <div className="mt-2 h-2 rounded bg-white/10">
-              <div className="h-2 rounded bg-[color:var(--pulse)]" style={{ width: `${project.pct}%` }} />
-            </div>
+          <article key={project.id} className="rounded-lg border border-[color:var(--line)] p-3">
+            <p className="text-sm">{project.name}</p>
           </article>
         ))}
+        {!projects.length ? (
+          <p className="text-sm text-[color:var(--muted)]">No projects assigned yet.</p>
+        ) : null}
       </section>
-    </AppShell>
+    </DashboardShell>
   );
 }

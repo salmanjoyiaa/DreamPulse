@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DREAMPULSE_ORG_ID } from "../../../_lib/constants";
+import { resolveMembership } from "../../../_lib/org-context";
 import { isAdminCapableRole } from "../../../_lib/role-redirect";
 import { OrgRoleSchema } from "../../../_lib/security";
 import { createSupabaseRouteClient } from "../../../_lib/supabase-route";
@@ -48,17 +48,15 @@ async function requireAdminSession() {
   if (!user) {
     return { error: NextResponse.json({ error: "unauthorized" }, { status: 401 }) };
   }
-  const { data: membership } = await routeClient
-    .from("organization_memberships")
-    .select("role")
-    .eq("organization_id", DREAMPULSE_ORG_ID)
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (!isAdminCapableRole(membership?.role)) {
+  const membership = await resolveMembership(routeClient, user.id);
+  if (!membership || !isAdminCapableRole(membership.role)) {
     return { error: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
-  return { user, membership };
+  return {
+    user,
+    membership,
+    organizationId: membership.organization_id as string,
+  };
 }
 
 type MembershipRow = {
@@ -90,6 +88,8 @@ export async function GET() {
     return NextResponse.json(serviceRoleConfigError(), { status: 503 });
   }
 
+  const organizationId = auth.organizationId!;
+
   const { data: rows, error } = await admin
     .from("organization_memberships")
     .select(
@@ -105,7 +105,7 @@ export async function GET() {
       member_live_status ( status, last_pulse_at )
     `,
     )
-    .eq("organization_id", DREAMPULSE_ORG_ID)
+    .eq("organization_id", organizationId)
     .order("created_at", { ascending: true });
 
   if (error) {
@@ -146,7 +146,7 @@ export async function GET() {
   );
 
   return NextResponse.json({
-    organizationId: DREAMPULSE_ORG_ID,
+    organizationId,
     employees,
     count: employees.length,
   });
@@ -216,30 +216,33 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const { data: membershipId, error: seedError } = await admin.rpc("seed_member", {
-    p_user_id: userId,
-    p_full_name: full_name,
-    p_role: role,
-    p_department: department,
-    p_title: null,
+  const organizationId = auth.organizationId!;
+
+  await admin.from("profiles").upsert({
+    id: userId,
+    email,
+    full_name,
+    onboarding_complete: false,
   });
 
-  if (seedError) {
-    return NextResponse.json({ error: seedError.message }, { status: 500 });
+  const { data: membershipRow, error: memError } = await admin
+    .from("organization_memberships")
+    .insert({
+      organization_id: organizationId,
+      user_id: userId,
+      role,
+      department,
+      title: null,
+      is_active: Boolean(password),
+    })
+    .select("id")
+    .single();
+
+  if (memError) {
+    return NextResponse.json({ error: memError.message }, { status: 500 });
   }
 
-  await admin
-    .from("profiles")
-    .update({ email, full_name })
-    .eq("id", userId);
-
-  if (!password) {
-    await admin
-      .from("organization_memberships")
-      .update({ is_active: false })
-      .eq("user_id", userId)
-      .eq("organization_id", DREAMPULSE_ORG_ID);
-  }
+  const membershipId = membershipRow?.id;
 
   return NextResponse.json({
     ok: true,
@@ -269,7 +272,7 @@ export async function DELETE(request: NextRequest) {
     .from("organization_memberships")
     .select("id, user_id, organization_id")
     .eq("id", membershipId)
-    .eq("organization_id", DREAMPULSE_ORG_ID)
+    .eq("organization_id", auth.organizationId!)
     .maybeSingle();
 
   if (fetchError || !membership) {

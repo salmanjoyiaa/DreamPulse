@@ -44,7 +44,9 @@ function createWindow() {
   });
 
   mainWindow.setMenuBarVisibility(false);
-  mainWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
+  const reactIndex = path.join(__dirname, "dist-renderer", "index.html");
+  const legacyIndex = path.join(__dirname, "renderer", "index.html");
+  mainWindow.loadFile(fs.existsSync(reactIndex) ? reactIndex : legacyIndex);
   mainWindow.once("ready-to-show", () => {
     mainWindow?.show();
   });

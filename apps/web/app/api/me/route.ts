@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DREAMPULSE_ORG_ID } from "../../_lib/constants";
+import { isPlatformAdmin, resolveMembership } from "../../_lib/org-context";
 import { createSupabaseRouteClient } from "../../_lib/supabase-route";
 
 export async function GET() {
@@ -19,16 +19,19 @@ export async function GET() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, full_name, email, avatar_url")
+    .select(
+      "id, full_name, email, avatar_url, avatar_path, gender, onboarding_complete, profile_completed_at",
+    )
     .eq("id", user.id)
     .maybeSingle();
 
-  const { data: membership } = await supabase
-    .from("organization_memberships")
-    .select("id, role, department, title, is_active, organization_id")
-    .eq("user_id", user.id)
-    .eq("organization_id", DREAMPULSE_ORG_ID)
-    .maybeSingle();
+  const membership = await resolveMembership(supabase, user.id);
+  const platformAdmin = await isPlatformAdmin(supabase, user.id);
+
+  const org = membership?.organizations as
+    | { id: string; name: string; slug: string; plan_tier: string; status: string }
+    | null
+    | undefined;
 
   return NextResponse.json({
     user: {
@@ -36,9 +39,34 @@ export async function GET() {
       email: user.email,
       emailConfirmed: Boolean(user.email_confirmed_at),
     },
-    profile: profile ?? { id: user.id, full_name: user.email ?? "User", email: user.email },
-    membership: membership ?? null,
-    role: membership?.role ?? null,
-    organizationId: DREAMPULSE_ORG_ID,
+    profile: profile ?? {
+      id: user.id,
+      full_name: user.email ?? "User",
+      email: user.email,
+      onboarding_complete: false,
+    },
+    membership: membership
+      ? {
+          id: membership.id,
+          role: membership.role,
+          department: membership.department,
+          title: membership.title,
+          is_active: membership.is_active,
+          organization_id: membership.organization_id,
+        }
+      : null,
+    organization: org
+      ? {
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          planTier: org.plan_tier,
+          status: org.status,
+        }
+      : null,
+    role: membership?.role ?? (platformAdmin ? "platform_admin" : null),
+    organizationId: membership?.organization_id ?? null,
+    isPlatformAdmin: platformAdmin,
+    onboardingComplete: Boolean(profile?.onboarding_complete),
   });
 }

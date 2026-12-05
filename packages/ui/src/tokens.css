@@ -1,0 +1,16 @@
+:root {
+  --dp-bg: #0c0b09;
+  --dp-bg-secondary: #151310;
+  --dp-surface: #211e1a;
+  --dp-border: #302b26;
+  --dp-copper: #513021;
+  --dp-orange: #ff6934;
+  --dp-amber: #ffad52;
+  --dp-warm-white: #f5f1eb;
+  --dp-muted: #a39b91;
+  --dp-success: #34d399;
+  --dp-danger: #f87171;
+  --dp-sidebar-width: 248px;
+  --dp-font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --dp-font-display: Outfit, ui-sans-serif, system-ui, sans-serif;
+}

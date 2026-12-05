@@ -486,10 +486,8 @@
               <div class="timer" id="timer">00:00<span class="sec">:00</span></div>
               <div class="label">Worked today</div>
               <div class="actions">
-                <button class="btn primary" id="pause">Pause (P)</button>
                 <button class="btn" id="resume">Take a break (B)</button>
                 <button class="btn" id="clockout">Clock out</button>
-                <button class="btn" id="privacy">Privacy pause captures</button>
               </div>
               <div class="pulse-wrap">
                 <div class="hours">
@@ -655,20 +653,14 @@
         if (pulse.capture?.enabled) {
           const mins = Math.floor(pulse.capture.nextInSec / 60);
           const secs = pulse.capture.nextInSec % 60;
-          captureStatus.textContent = `Capture on · next in ${mins}:${String(secs).padStart(2, "0")}`;
-        } else if (privacyPause) {
-          captureStatus.textContent = "Capture paused · privacy mode";
+          captureStatus.textContent = `Synced activity · next pulse ${mins}:${String(secs).padStart(2, "0")}`;
         } else {
-          captureStatus.textContent = "Capture idle";
+          captureStatus.textContent = status === "working" ? "Tracking" : "Idle";
         }
 
         footNote.textContent = pulse.statusMessage
           ? `${pulse.statusMessage} · v${pulse.version}`
           : `v${pulse.version || "1.0.0"}`;
-
-        document.getElementById("privacy").textContent = privacyPause
-          ? "Resume captures"
-          : "Privacy pause captures";
 
         if (pulse.user?.email) {
           userChip.textContent = pulse.user.email;
@@ -701,9 +693,6 @@
         showLogin("");
       };
 
-      document.getElementById("pause").onclick = async () => {
-        apply(await window.dreampulse.act({ action: "pause", project: currentProject }));
-      };
       document.getElementById("resume").onclick = async () => {
         const sample = await window.dreampulse.samplePulse();
         const onBreak =
@@ -718,20 +707,10 @@
       document.getElementById("clockout").onclick = async () => {
         apply(await window.dreampulse.act({ action: "clock_out", project: currentProject }));
       };
-      document.getElementById("privacy").onclick = async () => {
-        apply(
-          await window.dreampulse.act({
-            action: "privacy_pause",
-            enabled: !privacyPause,
-            project: currentProject,
-          }),
-        );
-      };
 
       window.addEventListener("keydown", (e) => {
         if (e.target && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
         const key = e.key.toLowerCase();
-        if (key === "p") document.getElementById("pause").click();
         if (key === "b") document.getElementById("resume").click();
       });
 

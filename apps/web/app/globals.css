@@ -2,23 +2,35 @@
 
 :root,
 [data-theme="dark"] {
-  --bg: #090706;
-  --panel: #161616;
-  --panel-2: #1c1c1c;
-  --ink: #f8f7f6;
-  --muted: #9d9894;
+  --dp-bg: #0c0b09;
+  --dp-bg-secondary: #151310;
+  --dp-surface: #211e1a;
+  --dp-border: #302b26;
+  --dp-copper: #513021;
+  --dp-orange: #ff6934;
+  --dp-amber: #ffad52;
+  --dp-warm-white: #f5f1eb;
+  --dp-muted: #a39b91;
+  --dp-success: #34d399;
+  --dp-sidebar-width: 248px;
+  --bg: #0c0b09;
+  --panel: #211e1a;
+  --panel-2: #151310;
+  --ink: #f5f1eb;
+  --muted: #a39b91;
   --nav-muted: #d3cfcc;
-  --line: #2c2724;
+  --line: #302b26;
   --border-soft: #39332f;
   --border-shot: #3d3733;
-  --card-from: #191512;
-  --card-to: #110f0d;
-  --frame-bg: #141210;
-  --pulse: #fa6436;
-  --amber: #faac36;
-  --green: #4ade80;
+  --card-from: #211e1a;
+  --card-to: #151310;
+  --frame-bg: #151310;
+  --pulse: #ff6934;
+  --amber: #ffad52;
+  --green: #34d399;
   --red: #f87171;
   --radius: 10px;
+  --surface: #211e1a;
   --btn-solid-bg: #fff;
   --btn-solid-fg: #0a0807;
   --btn-outline-fg: #fff;
@@ -57,8 +69,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plus-jakarta);
+  --font-display: var(--font-outfit);
 }
 
 * {
@@ -69,7 +81,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-geist-sans), Inter, Arial, sans-serif;
+  font-family: var(--font-plus-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -79,6 +91,7 @@ a {
 }
 
 .display {
+  font-family: var(--font-outfit), Outfit, ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.035em;
   font-weight: 500;
 }

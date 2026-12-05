@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "../_lib/supabase-browser";
-import type { PulseRow } from "../_lib/mock";
+import type { PulseRow } from "../_lib/pulse-types";
 import { PulseTable } from "./pulse-table";
 
 type PulsePayload = {
