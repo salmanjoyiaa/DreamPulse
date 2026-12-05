@@ -2,6 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseRouteClient } from "../_lib/supabase-route";
 
+// Auth cookie check — must not be statically prerendered.
+export const instant = false;
+
 export default async function DownloadPage() {
   const supabase = await createSupabaseRouteClient();
   const {
