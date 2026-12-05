@@ -28,8 +28,11 @@ export default function EmployeeDashboardPage() {
   const [loading, setLoading] = useState(false);
   const [displayName, setDisplayName] = useState("there");
   const [roleLabel, setRoleLabel] = useState("Employee");
+  const [greeting, setGreeting] = useState("Hello");
 
   useEffect(() => {
+    const hour = new Date().getHours();
+    setGreeting(hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
     void (async () => {
       try {
         const res = await fetch("/api/me");
@@ -97,12 +100,7 @@ export default function EmployeeDashboardPage() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">
-                {new Date().getHours() < 12
-                  ? "Good morning"
-                  : new Date().getHours() < 18
-                    ? "Good afternoon"
-                    : "Good evening"}
-                , {displayName}
+                {greeting}, {displayName}
               </h1>
               <p className="mt-1 text-sm text-[color:var(--muted)]">Your attendance dashboard · clock in from web or desktop</p>
               <p className={`mt-4 inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs ${statusTone}`}>
