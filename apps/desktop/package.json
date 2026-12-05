@@ -1,0 +1,62 @@
+{
+  "name": "dreampulse-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DreamPulse desktop attendance tracker",
+  "author": "Dream Stays",
+  "main": "main.js",
+  "scripts": {
+    "prestart": "node scripts/write-runtime-config.js && node scripts/generate-icon.js",
+    "start": "electron .",
+    "icons": "node scripts/generate-icon.js",
+    "predist": "node scripts/write-runtime-config.js && node scripts/generate-icon.js",
+    "dist:win": "electron-builder --win nsis --x64",
+    "postdist:win": "node scripts/copy-installer-to-web.js",
+    "pack:win": "electron-builder --win nsis --x64 --dir"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "electron": "^37.7.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.dreamstays.dreampulse",
+    "productName": "DreamPulse",
+    "copyright": "Copyright © Dream Stays",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "icon": "build/icon.ico",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "lib/**/*",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "DreamPulse-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DreamPulse"
+    }
+  }
+}

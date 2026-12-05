@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.env
+.env.local
+apps/*/.env.local
+groqapi.txt
+*.log
+dist/
+out/
+apps/desktop/dist/
+apps/desktop/lib/runtime-config.json
+apps/web/public/desktop/DreamPulse-Setup.exe
+.vercel-uploads/
+.vercel-*.json
+.upload-one.b64
+*.b64
+

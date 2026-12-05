@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DreamPulse</title>
+    <style>
+      :root {
+        --bg: #090909;
+        --panel: rgba(22, 22, 22, 0.78);
+        --panel-solid: #141414;
+        --line: rgba(255, 255, 255, 0.08);
+        --ink: #f7f4f1;
+        --muted: #9a9590;
+        --pulse: #ff5722;
+        --pulse-2: #ff8a50;
+        --amber: #facc15;
+        --green: #4ade80;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Inter, system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+      .hidden { display: none !important; }
+
+      /* ——— Pulse mark (logo) ——— */
+      .pulse-mark {
+        display: inline-grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+      .pulse-mark svg { display: block; }
+      .pulse-mark.lg svg { width: 72px; height: 72px; filter: drop-shadow(0 0 28px rgba(255,87,34,.35)); }
+      .pulse-mark.sm svg { width: 28px; height: 28px; }
+      .pulse-mark.md svg { width: 36px; height: 36px; }
+      .pulse-wave {
+        stroke-dasharray: 120;
+        stroke-dashoffset: 120;
+        animation: drawPulse 1.4s ease-out forwards, pulseGlow 2.4s ease-in-out 1.2s infinite;
+      }
+      @keyframes drawPulse {
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes pulseGlow {
+        0%, 100% { filter: drop-shadow(0 0 0 rgba(255,87,34,0)); }
+        50% { filter: drop-shadow(0 0 6px rgba(255,87,34,.55)); }
+      }
+
+      /* ——— Login ——— */
+      #loginView {
+        height: 100vh;
+        position: relative;
+        display: grid;
+        place-items: center;
+        isolation: isolate;
+      }
+      .login-atmosphere {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(900px 480px at 50% -10%, rgba(255,87,34,.22), transparent 58%),
+          radial-gradient(520px 320px at 85% 70%, rgba(255,138,80,.08), transparent 60%),
+          radial-gradient(420px 280px at 12% 80%, rgba(255,87,34,.06), transparent 55%),
+          linear-gradient(180deg, #0c0c0c 0%, #090909 100%);
+      }
+      .login-atmosphere::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        opacity: 0.35;
+        background-image:
+          linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
+      }
+      .login-hero-pulse {
+        position: absolute;
+        left: 50%;
+        top: 18%;
+        transform: translateX(-50%);
+        width: min(720px, 90vw);
+        height: 120px;
+        opacity: 0.45;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .login-shell {
+        position: relative;
+        z-index: 1;
+        width: min(440px, 92vw);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+      }
+      .login-brand {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        text-align: center;
+      }
+      .login-brand h1 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: rgba(255,255,255,0.55);
+      }
+      .login-brand p {
+        margin: 0;
+        max-width: 280px;
+        font-size: 15px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+      .login-card {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(28,28,28,.92), rgba(16,16,16,.88));
+        box-shadow:
+          0 0 0 1px rgba(255,87,34,0.06),
+          0 24px 80px rgba(0,0,0,.55);
+        backdrop-filter: blur(18px);
+        padding: 28px 28px 24px;
+      }
+      .login-card h2 {
+        margin: 0 0 6px;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .login-card .lead {
+        margin: 0 0 22px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      input {
+        width: 100%;
+        height: 46px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(0,0,0,.45);
+        color: var(--ink);
+        padding: 0 14px;
+        margin-bottom: 16px;
+        outline: none;
+        font-size: 14px;
+        transition: border-color 160ms ease, box-shadow 160ms ease;
+      }
+      input::placeholder { color: #5c5c5c; }
+      input:focus {
+        border-color: rgba(255,87,34,.55);
+        box-shadow: 0 0 0 3px rgba(255,87,34,.12);
+      }
+      .login-error {
+        color: #fca5a5;
+        font-size: 13px;
+        min-height: 18px;
+        margin: -4px 0 10px;
+      }
+      .btn {
+        height: 42px;
+        padding: 0 16px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: filter 140ms ease, border-color 140ms ease, background 140ms ease, transform 140ms ease;
+      }
+      .btn.primary {
+        background: linear-gradient(135deg, #ff5722, #ff7043);
+        border-color: transparent;
+        color: #111;
+        box-shadow: 0 10px 28px rgba(255,87,34,.28);
+      }
+      .btn.primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+      .btn:hover { border-color: rgba(255,87,34,.45); background: rgba(255,87,34,.08); }
+      .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+      .btn.ghost { font-weight: 500; color: var(--muted); }
+      .login-foot {
+        margin-top: 16px;
+        text-align: center;
+        font-size: 12px;
+        color: #666;
+      }
+
+      /* ——— Tracker shell ——— */
+      #trackerView {
+        height: 100vh;
+        display: grid;
+        grid-template-rows: 1fr auto;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        min-height: 0;
+        height: 100%;
+      }
+      .sidebar {
+        border-right: 1px solid var(--line);
+        background: #0e0e0e;
+        padding: 18px 14px;
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+        padding: 4px 2px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .sidebar-brand span {
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(255,255,255,.5);
+        font-weight: 600;
+      }
+      .sidebar h2 {
+        margin: 0 0 12px;
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .project {
+        border: 1px solid transparent;
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 6px;
+        cursor: pointer;
+        transition: background 140ms ease, border-color 140ms ease;
+      }
+      .project:hover { background: rgba(255,255,255,0.04); }
+      .project.active {
+        background: rgba(255,87,34,0.12);
+        border-color: rgba(255,87,34,0.35);
+      }
+      .project .name { font-size: 14px; }
+      .project .meta {
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+      }
+      .running { color: var(--pulse); display: inline-flex; align-items: center; gap: 6px; }
+      .dot {
+        width: 7px; height: 7px; border-radius: 50%; background: var(--pulse);
+        animation: breathe 1.3s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        0%,100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,87,34,.45); }
+        50% { transform: scale(1.2); box-shadow: 0 0 0 7px rgba(255,87,34,0); }
+      }
+      .note { margin-top: auto; font-size: 12px; color: var(--muted); line-height: 1.4; }
+      .user-chip { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+      .main { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+      .top {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(10,10,10,.65);
+      }
+      .brand { display: flex; align-items: center; gap: 0; justify-content: center; }
+      .badge {
+        justify-self: end;
+        border: 1px solid rgba(255,87,34,.45);
+        color: var(--pulse);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .badge.break { border-color: #facc15; color: var(--amber); }
+      .badge.warn { border-color: var(--pulse); animation: pulseBorder 1s ease-in-out infinite; }
+      @keyframes pulseBorder {
+        0%,100% { box-shadow: 0 0 0 0 rgba(255,87,34,.35); }
+        50% { box-shadow: 0 0 0 4px rgba(255,87,34,0); }
+      }
+      .banner {
+        margin: 0 20px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255,87,34,.5);
+        background: rgba(255,87,34,.1);
+        color: #fecaca;
+        font-size: 13px;
+        display: none;
+      }
+      .banner.show { display: block; }
+      .sub {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 20px 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .center { padding: 18px 24px 12px; }
+      .timer {
+        font-size: 92px;
+        font-weight: 700;
+        letter-spacing: -3px;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+      .timer .sec { font-size: 54px; color: #6b7280; }
+      .label { margin-top: 8px; color: var(--muted); font-size: 14px; }
+      .actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+      .pulse-wrap {
+        margin-top: 22px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+        background: var(--panel-solid);
+      }
+      .hours { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+      .idle { margin-top: 10px; }
+      .idle-bar { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin-top: 6px; }
+      .idle-bar i { height: 8px; border-radius: 2px; background: #2f2f2f; }
+      .idle-bar i.on { background: var(--amber); }
+      .idle-bar i.warn { background: var(--pulse); }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        border-top: 1px solid var(--line);
+        margin-top: 18px;
+      }
+      .metrics div { padding: 14px 8px; border-right: 1px solid var(--line); }
+      .metrics div:last-child { border-right: 0; }
+      .metrics span { display: block; font-size: 12px; color: var(--muted); }
+      .metrics b { display: block; margin-top: 6px; font-size: 20px; font-variant-numeric: tabular-nums; }
+      .metrics .hot { color: var(--pulse); }
+      .status {
+        border-top: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: 1fr 1.2fr 1fr;
+        gap: 10px;
+        padding: 10px 16px;
+        font-size: 12px;
+        color: var(--muted);
+        background: #0b0b0b;
+      }
+      .status .c { text-align: center; }
+      .status .r { text-align: right; }
+      .online-dot { color: var(--green); }
+    </style>
+  </head>
+  <body>
+    <!-- Shared pulse logo SVG defs -->
+    <svg width="0" height="0" aria-hidden style="position:absolute">
+      <defs>
+        <linearGradient id="pulseGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#FF5722" />
+          <stop offset="1" stop-color="#FF8A50" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <section id="loginView">
+      <div class="login-atmosphere"></div>
+      <svg class="login-hero-pulse" viewBox="0 0 720 120" preserveAspectRatio="none" aria-hidden>
+        <defs>
+          <linearGradient id="heroPulse" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#FF5722" stop-opacity="0" />
+            <stop offset=".5" stop-color="#FF7043" stop-opacity="1" />
+            <stop offset="1" stop-color="#FF8A50" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0 70 H180 l22-28 18 42 24-70 20 56 16-20 18 20 H720"
+          fill="none"
+          stroke="url(#heroPulse)"
+          stroke-width="2.5"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <animate attributeName="stroke-dasharray" from="0 1800" to="1800 0" dur="2s" fill="freeze" />
+        </path>
+      </svg>
+
+      <div class="login-shell">
+        <div class="login-brand">
+          <div class="pulse-mark lg" aria-label="DreamPulse">
+            <svg viewBox="0 0 64 64" role="img">
+              <rect width="64" height="64" rx="18" fill="url(#pulseGrad)" />
+              <path
+                class="pulse-wave"
+                d="M10 34h9l5-14 8 28 5.5-16 2.5 4H54"
+                fill="none"
+                stroke="#fff"
+                stroke-width="3.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <h1>Pulse</h1>
+          <p>Workforce time you can trust. Sign in to start tracking.</p>
+        </div>
+
+        <form class="login-card" id="loginForm">
+          <h2>Welcome back</h2>
+          <p class="lead">Use the email your admin assigned. Tracking starts the moment you sign in.</p>
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="username" required placeholder="you@company.com" />
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+          <div class="login-error" id="loginError"></div>
+          <button class="btn primary" style="width:100%" id="loginBtn" type="submit">Sign in &amp; start tracker</button>
+          <p class="login-foot">Visible tracking · no keylogging · screenshots expire in 7 days</p>
+        </form>
+      </div>
+    </section>
+
+    <div id="trackerView" class="hidden">
+      <div class="app">
+        <aside class="sidebar">
+          <div class="sidebar-brand">
+            <div class="pulse-mark sm" aria-hidden>
+              <svg viewBox="0 0 64 64">
+                <rect width="64" height="64" rx="18" fill="url(#pulseGrad)" />
+                <path d="M10 34h9l5-14 8 28 5.5-16 2.5 4H54" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span>Tracker</span>
+          </div>
+          <div class="user-chip" id="userChip">Signed in</div>
+          <h2>Your projects</h2>
+          <div id="projects"></div>
+          <div class="project" data-project="Unassigned">
+            <div class="name">Unassigned time</div>
+            <div class="meta"><span id="unassignedTime">0:00:00</span></div>
+          </div>
+          <p class="note">Only projects an admin assigned to you appear here.</p>
+          <button class="btn ghost" id="signOut" style="margin-top:12px;width:100%">Sign out</button>
+        </aside>
+        <section class="main">
+          <div class="top">
+            <div></div>
+            <div class="brand">
+              <div class="pulse-mark md" aria-label="DreamPulse">
+                <svg viewBox="0 0 64 64">
+                  <rect width="64" height="64" rx="18" fill="url(#pulseGrad)" />
+                  <path d="M10 34h9l5-14 8 28 5.5-16 2.5 4H54" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <div class="badge" id="badge">Tracking on · visible to you</div>
+          </div>
+          <div>
+            <div class="banner" id="idleBanner">Idle warning — move mouse or type to stay on the clock. Auto-break at 5:00 idle.</div>
+            <div class="sub">
+              <span id="status">Working · Guest messaging</span>
+              <span id="shiftMeta"></span>
+            </div>
+            <div class="center">
+              <div class="timer" id="timer">00:00<span class="sec">:00</span></div>
+              <div class="label">Worked today</div>
+              <div class="actions">
+                <button class="btn primary" id="pause">Pause (P)</button>
+                <button class="btn" id="resume">Take a break (B)</button>
+                <button class="btn" id="clockout">Clock out</button>
+                <button class="btn" id="privacy">Privacy pause captures</button>
+              </div>
+              <div class="pulse-wrap">
+                <div class="hours">
+                  <span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span>
+                </div>
+                <svg viewBox="0 0 900 90" width="100%" height="90" aria-label="Pulse trace">
+                  <path id="pulsePath" d="M0 55 H180 l18-8 16 8 h40 l22-42 24 78 18-54 h50 l16-6 18 6 H560" fill="none" stroke="var(--pulse)" stroke-width="2.4" stroke-linejoin="round"/>
+                  <path d="M560 55 H900" fill="none" stroke="#4b5563" stroke-width="2" stroke-dasharray="4 6"/>
+                  <line x1="560" y1="10" x2="560" y2="80" stroke="#6b7280" stroke-width="1"/>
+                  <text x="568" y="22" fill="#9ca3af" font-size="12">Goal</text>
+                  <circle cx="560" cy="55" r="4" fill="var(--pulse)">
+                    <animate attributeName="r" values="3.5;5;3.5" dur="1.2s" repeatCount="indefinite"/>
+                  </circle>
+                </svg>
+                <div class="idle">
+                  <div class="meta" style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+                    <span>Idle check</span>
+                    <span id="idleMeta">last input 0:00 · warning at 4:00 · auto-break at 5:00</span>
+                  </div>
+                  <div class="idle-bar" id="idleBar"></div>
+                </div>
+              </div>
+              <div class="metrics">
+                <div><span>Goal</span><b id="mGoal">7h 30m</b></div>
+                <div><span>Logged</span><b id="mLogged">0h 00m</b></div>
+                <div><span>Unlogged</span><b class="hot" id="mUnlogged">0h 00m</b></div>
+                <div><span>Breaks</span><b id="mBreaks">0h 00m</b></div>
+                <div><span>Left</span><b id="mLeft">7h 30m</b></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="status">
+        <div id="syncStatus"><span class="online-dot">•</span> Checking sync…</div>
+        <div class="c" id="captureStatus">Capture status…</div>
+        <div class="r" id="footNote">Pulse desktop</div>
+      </div>
+    </div>
+
+    <script>
+      const projects = [
+        "Guest messaging",
+        "Check-in operations",
+        "Owner reporting",
+        "Channel manager sync",
+        "Property onboarding",
+      ];
+      const loginView = document.getElementById("loginView");
+      const trackerView = document.getElementById("trackerView");
+      const projectsNode = document.getElementById("projects");
+      const timerNode = document.getElementById("timer");
+      const statusNode = document.getElementById("status");
+      const badgeNode = document.getElementById("badge");
+      const idleBar = document.getElementById("idleBar");
+      const idleMeta = document.getElementById("idleMeta");
+      const idleBanner = document.getElementById("idleBanner");
+      const syncStatus = document.getElementById("syncStatus");
+      const captureStatus = document.getElementById("captureStatus");
+      const footNote = document.getElementById("footNote");
+      const loginError = document.getElementById("loginError");
+      const userChip = document.getElementById("userChip");
+      const shiftMeta = document.getElementById("shiftMeta");
+      let currentProject = "Guest messaging";
+      let privacyPause = false;
+
+      function todayShiftLabel() {
+        const d = new Date();
+        const day = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+        return `${day} · shift 09:00–17:30`;
+      }
+      shiftMeta.textContent = todayShiftLabel();
+
+      function statusLabel(mode) {
+        return String(mode || "working").replaceAll("_", " ");
+      }
+
+      function showTracker(user) {
+        loginView.classList.add("hidden");
+        trackerView.classList.remove("hidden");
+        userChip.textContent = user?.email ? user.email : "Signed in";
+      }
+
+      function showLogin(message) {
+        trackerView.classList.add("hidden");
+        loginView.classList.remove("hidden");
+        if (message) loginError.textContent = message;
+      }
+
+      function renderProjects(pulse) {
+        projectsNode.innerHTML = projects
+          .map((name) => {
+            const active = name === currentProject;
+            const running = active && pulse.status === "working";
+            return `<div class="project ${active ? "active" : ""}" data-project="${name}">
+              <div class="name">${name}</div>
+              <div class="meta">
+                <span class="${running ? "running" : ""}">${running ? '<span class="dot"></span> Running' : "Idle"}</span>
+                <span>${active ? pulse.timer : "0:00:00"}</span>
+              </div>
+            </div>`;
+          })
+          .join("");
+        projectsNode.querySelectorAll(".project").forEach((el) => {
+          el.onclick = async () => {
+            currentProject = el.getAttribute("data-project");
+            apply(await window.dreampulse.act({ project: currentProject }));
+          };
+        });
+      }
+
+      function apply(pulse) {
+        if (!pulse) return;
+        const parts = String(pulse.timer).split(":");
+        timerNode.innerHTML = `${parts[0]}:${parts[1]}<span class="sec">:${parts[2] || "00"}</span>`;
+        statusNode.textContent = `${statusLabel(pulse.status)} · ${pulse.project}`;
+        currentProject = pulse.project;
+        privacyPause = Boolean(pulse.privacyPause);
+
+        badgeNode.className = "badge";
+        if (pulse.status === "working" && pulse.idleWarning) {
+          badgeNode.classList.add("warn");
+          badgeNode.textContent = "Idle warning · still tracking";
+        } else if (pulse.status === "auto_break" || pulse.status === "manual_break") {
+          badgeNode.classList.add("break");
+          badgeNode.textContent = pulse.status === "auto_break" ? "Auto-break · idle" : "On break";
+        } else if (pulse.status === "clocked_out") {
+          badgeNode.textContent = "Clocked out";
+        } else {
+          badgeNode.textContent = "Tracking on · visible to you";
+        }
+
+        idleBanner.classList.toggle("show", Boolean(pulse.idleWarning && pulse.status === "working"));
+        idleMeta.textContent = `last input ${pulse.idleLastInput} · warning at ${pulse.idleWarnAt} · auto-break at ${pulse.idleBreakAt}, resumes when you return`;
+
+        const segments = pulse.idleBar || [];
+        idleBar.innerHTML = segments
+          .map((kind) => `<i class="${kind === "off" ? "" : kind}"></i>`)
+          .join("");
+
+        if (pulse.metrics) {
+          document.getElementById("mGoal").textContent = pulse.metrics.goal;
+          document.getElementById("mLogged").textContent = pulse.metrics.logged;
+          document.getElementById("mUnlogged").textContent = pulse.metrics.unlogged;
+          document.getElementById("mBreaks").textContent = pulse.metrics.breaks;
+          document.getElementById("mLeft").textContent = pulse.metrics.left;
+        }
+
+        const sync = pulse.sync || {};
+        const queueText =
+          sync.queueLength > 0
+            ? `Offline queue · ${sync.queueLength} item${sync.queueLength === 1 ? "" : "s"}`
+            : "Offline queue empty";
+        const syncAge =
+          sync.lastSyncAgoSec == null
+            ? "not synced yet"
+            : sync.lastSyncAgoSec < 5
+              ? "just now"
+              : `${sync.lastSyncAgoSec} s ago`;
+        const netLabel = sync.online ? "Synced" : "Offline";
+        syncStatus.innerHTML = `<span class="online-dot">•</span> ${netLabel} ${syncAge} · ${queueText}`;
+
+        if (pulse.capture?.enabled) {
+          const mins = Math.floor(pulse.capture.nextInSec / 60);
+          const secs = pulse.capture.nextInSec % 60;
+          captureStatus.textContent = `Capture on · next in ${mins}:${String(secs).padStart(2, "0")}`;
+        } else if (privacyPause) {
+          captureStatus.textContent = "Capture paused · privacy mode";
+        } else {
+          captureStatus.textContent = "Capture idle";
+        }
+
+        footNote.textContent = pulse.statusMessage
+          ? `${pulse.statusMessage} · v${pulse.version}`
+          : `v${pulse.version || "1.0.0"}`;
+
+        document.getElementById("privacy").textContent = privacyPause
+          ? "Resume captures"
+          : "Privacy pause captures";
+
+        if (pulse.user?.email) {
+          userChip.textContent = pulse.user.email;
+        }
+
+        renderProjects(pulse);
+      }
+
+      document.getElementById("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        loginError.textContent = "";
+        const btn = document.getElementById("loginBtn");
+        btn.disabled = true;
+        btn.textContent = "Signing in…";
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+        const result = await window.dreampulse.signIn(email, password);
+        btn.disabled = false;
+        btn.textContent = "Sign in & start tracker";
+        if (!result?.ok) {
+          loginError.textContent = result?.error || "Sign-in failed";
+          return;
+        }
+        showTracker(result.user);
+        apply(await window.dreampulse.samplePulse());
+      });
+
+      document.getElementById("signOut").onclick = async () => {
+        await window.dreampulse.signOut();
+        showLogin("");
+      };
+
+      document.getElementById("pause").onclick = async () => {
+        apply(await window.dreampulse.act({ action: "pause", project: currentProject }));
+      };
+      document.getElementById("resume").onclick = async () => {
+        const sample = await window.dreampulse.samplePulse();
+        const onBreak =
+          sample?.status === "manual_break" || sample?.status === "auto_break";
+        apply(
+          await window.dreampulse.act({
+            action: onBreak ? "resume" : "break",
+            project: currentProject,
+          }),
+        );
+      };
+      document.getElementById("clockout").onclick = async () => {
+        apply(await window.dreampulse.act({ action: "clock_out", project: currentProject }));
+      };
+      document.getElementById("privacy").onclick = async () => {
+        apply(
+          await window.dreampulse.act({
+            action: "privacy_pause",
+            enabled: !privacyPause,
+            project: currentProject,
+          }),
+        );
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+        const key = e.key.toLowerCase();
+        if (key === "p") document.getElementById("pause").click();
+        if (key === "b") document.getElementById("resume").click();
+      });
+
+      window.dreampulse.onUpdate((snapshot) => apply(snapshot));
+      window.dreampulse.onAuthChanged((payload) => {
+        if (payload?.authenticated) {
+          showTracker(payload.user);
+          void window.dreampulse.samplePulse().then(apply);
+        } else {
+          showLogin("");
+        }
+      });
+
+      (async () => {
+        const status = await window.dreampulse.getAuthStatus();
+        if (status?.authenticated) {
+          showTracker(status.user);
+          apply(await window.dreampulse.samplePulse());
+        } else {
+          showLogin("");
+        }
+      })();
+    </script>
+  </body>
+</html>

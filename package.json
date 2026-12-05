@@ -1,0 +1,16 @@
+{
+  "name": "dreampulse",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/marketing",
+    "apps/desktop"
+  ],
+  "scripts": {
+    "lint:web": "npm --prefix apps/web run lint",
+    "lint:marketing": "npm --prefix apps/marketing run lint",
+    "build:web": "npm --prefix apps/web run build",
+    "build:marketing": "npm --prefix apps/marketing run build",
+    "test:e2e": "echo \"Manual E2E checklist in docs/LOCAL_E2E.md\""
+  }
+}
