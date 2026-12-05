@@ -271,7 +271,7 @@ function Kpi({
       </p>
       <p className="mt-2 text-xs text-[color:var(--muted)]">{note}</p>
       <div className="mt-3">
-        <Sparkline values={points.length ? points : [0, 0, 1]} />
+        <Sparkline points={points.length ? points : [0, 0, 1]} />
       </div>
     </article>
   );
