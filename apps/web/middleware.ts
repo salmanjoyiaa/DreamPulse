@@ -60,8 +60,19 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && pathname === "/login") {
+    const { data: membership } = await supabase
+      .from("organization_memberships")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    const role = membership?.role as string | undefined;
     const dest = request.nextUrl.clone();
-    dest.pathname = "/dashboard";
+    if (role === "manager") dest.pathname = "/manager";
+    else if (role === "employee" || role === "auditor" || !role) dest.pathname = "/dashboard";
+    else dest.pathname = "/admin";
     return NextResponse.redirect(dest);
   }
 
