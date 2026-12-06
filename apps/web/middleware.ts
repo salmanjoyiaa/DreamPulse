@@ -3,8 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const dreampulseDb = { schema: "dreampulse" as const };
 
-const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/platform", "/download", "/chat"];
-const AUTH_FREE = ["/login", "/onboarding", "/invite", "/auth", "/api"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/admin",
+  "/manager",
+  "/platform",
+  "/download",
+  "/chat",
+];
 
 export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -59,7 +65,25 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  if (user && pathname.startsWith("/platform")) {
+    const { data: platformAdmin } = await supabase
+      .from("platform_admins")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!platformAdmin) {
+      const dest = request.nextUrl.clone();
+      dest.pathname = "/admin";
+      return NextResponse.redirect(dest);
+    }
+  }
+
   if (user && pathname === "/login") {
+    const { data: platformAdmin } = await supabase
+      .from("platform_admins")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
     const { data: membership } = await supabase
       .from("organization_memberships")
       .select("role")
@@ -70,13 +94,13 @@ export async function middleware(request: NextRequest) {
       .maybeSingle();
     const role = membership?.role as string | undefined;
     const dest = request.nextUrl.clone();
-    if (role === "manager") dest.pathname = "/manager";
+    if (platformAdmin) dest.pathname = "/platform";
+    else if (role === "manager") dest.pathname = "/manager";
     else if (role === "employee" || role === "auditor" || !role) dest.pathname = "/dashboard";
     else dest.pathname = "/admin";
     return NextResponse.redirect(dest);
   }
 
-  void AUTH_FREE;
   return supabaseResponse;
 }
 

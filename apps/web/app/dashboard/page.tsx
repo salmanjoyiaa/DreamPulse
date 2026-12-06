@@ -8,12 +8,30 @@ import { employeeNav } from "../_lib/nav-groups";
 
 type AttendanceStatus = "working" | "manual_break" | "clocked_out";
 
-const PROJECTS = [
-  ["Guest messaging", 72],
-  ["Check-in operations", 41],
-  ["Owner reporting", 28],
-  ["Channel manager sync", 18],
-] as const;
+type ProjectRow = { id: string; name: string };
+
+type LivePayload = {
+  status?: AttendanceStatus;
+  projectId?: string | null;
+  projectName?: string | null;
+  startedAt?: string | null;
+  workedSeconds?: number;
+  breakSeconds?: number;
+  goalSeconds?: number;
+  interactionPct?: number;
+};
+
+function formatHms(totalSeconds: number) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return {
+    main: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`,
+    frac: `:${String(sec).padStart(2, "0")}`,
+    label: `${h}h ${String(m).padStart(2, "0")}m`,
+  };
+}
 
 const METRIC_TIPS: Record<string, string> = {
   "Logged to projects": "Time counted while a project is selected.",
@@ -23,34 +41,90 @@ const METRIC_TIPS: Record<string, string> = {
 };
 
 export default function EmployeeDashboardPage() {
-  const [status, setStatus] = useState<AttendanceStatus>("working");
-  const [project, setProject] = useState<string | null>("Guest messaging");
+  const [status, setStatus] = useState<AttendanceStatus>("clocked_out");
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [projectName, setProjectName] = useState<string | null>(null);
+  const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [displayName, setDisplayName] = useState("there");
   const [roleLabel, setRoleLabel] = useState("Employee");
   const [greeting, setGreeting] = useState("Hello");
+  const [elapsed, setElapsed] = useState(0);
+  const [workedSeconds, setWorkedSeconds] = useState(0);
+  const [breakSeconds, setBreakSeconds] = useState(0);
+  const [goalSeconds, setGoalSeconds] = useState(7.5 * 3600);
+  const [interactionPct, setInteractionPct] = useState(0);
+  const [sessionStartedAt, setSessionStartedAt] = useState<string | null>(null);
 
   useEffect(() => {
     const hour = new Date().getHours();
     setGreeting(hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
-    void (async () => {
-      try {
-        const res = await fetch("/api/me");
-        const data = await res.json();
-        if (!res.ok) return;
-        setDisplayName(data.profile?.full_name || data.user?.email || "there");
-        setRoleLabel(data.role || "Employee");
-      } catch {
-        /* ignore */
-      }
-    })();
+    void refresh();
+    const id = window.setInterval(() => void refresh(), 30_000);
+    return () => window.clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    if (status === "clocked_out" || !sessionStartedAt) {
+      return;
+    }
+    const tick = () => {
+      const base = workedSeconds;
+      if (status === "working") {
+        const started = new Date(sessionStartedAt).getTime();
+        const delta = Math.max(0, Math.floor((Date.now() - started) / 1000));
+        setElapsed(base + delta);
+      } else {
+        setElapsed(base);
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [status, sessionStartedAt, workedSeconds]);
+
+  async function refresh() {
+    try {
+      const [meRes, projRes, liveRes] = await Promise.all([
+        fetch("/api/me"),
+        fetch("/api/me/projects"),
+        fetch("/api/me/attendance"),
+      ]);
+      if (meRes.ok) {
+        const data = await meRes.json();
+        setDisplayName(data.profile?.full_name || data.user?.email || "there");
+        setRoleLabel(data.role || "Employee");
+      }
+      if (projRes.ok) {
+        const data = await projRes.json();
+        setProjects(data.projects || data.items || []);
+      }
+      if (liveRes.ok) {
+        const live = (await liveRes.json()) as LivePayload;
+        applyLive(live);
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function applyLive(live: LivePayload) {
+    if (live.status) setStatus(live.status);
+    setProjectId(live.projectId ?? null);
+    setProjectName(live.projectName ?? null);
+    if (typeof live.workedSeconds === "number") setWorkedSeconds(live.workedSeconds);
+    if (typeof live.breakSeconds === "number") setBreakSeconds(live.breakSeconds);
+    if (typeof live.goalSeconds === "number" && live.goalSeconds > 0) setGoalSeconds(live.goalSeconds);
+    if (typeof live.interactionPct === "number") setInteractionPct(live.interactionPct);
+    setSessionStartedAt(live.startedAt ?? null);
+    if (live.status === "clocked_out") setElapsed(live.workedSeconds || 0);
+  }
+
   const statusLabel = useMemo(() => {
-    if (status === "working") return project ? `Working · ${project}` : "Working · Unassigned";
+    if (status === "working") return projectName ? `Working · ${projectName}` : "Working · Unassigned";
     if (status === "manual_break") return "On break";
     return "Clocked out";
-  }, [status, project]);
+  }, [status, projectName]);
 
   const onBreak = status === "manual_break";
   const statusTone =
@@ -60,23 +134,47 @@ export default function EmployeeDashboardPage() {
         ? "border-white/15 text-[color:var(--muted)]"
         : "border-[color:var(--green)]/40 text-[color:var(--green)]";
 
+  const clock = formatHms(elapsed);
+  const goalPct = Math.min(100, Math.round((elapsed / goalSeconds) * 100));
+  const goalLabel = `${formatHms(elapsed).label} / ${formatHms(goalSeconds).label}`;
+
   async function runAction(
     action: "break" | "resume" | "clock_out" | "clock_in" | "set_project",
-    nextProject?: string | null,
+    nextProjectId?: string | null,
   ) {
     setLoading(true);
+    const selected = projects.find((p) => p.id === nextProjectId);
     const res = await fetch("/api/attendance/action", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action,
-        project: action === "set_project" ? nextProject : project,
+        projectId: action === "set_project" ? nextProjectId ?? null : projectId,
+        project: action === "set_project" ? selected?.name ?? null : projectName,
       }),
     });
-    const data = (await res.json()) as { status: AttendanceStatus; project: string | null };
-    setStatus(data.status);
-    setProject(data.project ?? null);
+    const data = (await res.json()) as {
+      status: AttendanceStatus;
+      project: string | null;
+      projectId?: string | null;
+      startedAt?: string;
+    };
+    if (res.ok) {
+      setStatus(data.status);
+      setProjectName(data.project ?? null);
+      setProjectId(data.projectId ?? (action === "set_project" ? nextProjectId ?? null : projectId));
+      if (data.startedAt) setSessionStartedAt(data.startedAt);
+      if (action === "clock_in") {
+        setWorkedSeconds(0);
+        setElapsed(0);
+        setSessionStartedAt(data.startedAt || new Date().toISOString());
+      }
+      if (action === "clock_out") {
+        setSessionStartedAt(null);
+      }
+    }
     setLoading(false);
+    void refresh();
   }
 
   return (
@@ -116,7 +214,8 @@ export default function EmployeeDashboardPage() {
                 {statusLabel}
               </p>
               <p className="mt-4 font-mono text-6xl font-semibold tracking-tight tabular">
-                04:37<span className="text-4xl text-[color:var(--muted)]">:12</span>
+                {clock.main}
+                <span className="text-4xl text-[color:var(--muted)]">{clock.frac}</span>
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {status === "clocked_out" ? (
@@ -155,15 +254,36 @@ export default function EmployeeDashboardPage() {
           </div>
         </section>
         <section className="panel grid place-items-center p-5">
-          <GoalRing pct={76} label="5h 42m / 7h 30m" />
+          <GoalRing pct={goalPct} label={goalLabel} />
         </section>
       </div>
 
       <section className="mt-4 grid gap-3 md:grid-cols-4">
-        <Stat title="Logged to projects" value="4h 54m" note="Time on a selected project" tip={METRIC_TIPS["Logged to projects"]} />
-        <Stat title="Unlogged" value={project ? "0h 48m" : "1h 12m"} note="Assign a project to review" accent tip={METRIC_TIPS.Unlogged} />
-        <Stat title="Breaks" value="38m" note="2 breaks · 1 automatic" tip={METRIC_TIPS.Breaks} />
-        <Stat title="Interaction coverage" value="92%" note="Signal only, not a performance score" tip={METRIC_TIPS["Interaction coverage"]} />
+        <Stat
+          title="Logged to projects"
+          value={formatHms(projectId ? elapsed : 0).label}
+          note="Time on a selected project"
+          tip={METRIC_TIPS["Logged to projects"]}
+        />
+        <Stat
+          title="Unlogged"
+          value={formatHms(projectId ? 0 : elapsed).label}
+          note="Assign a project to review"
+          accent={!projectId && status !== "clocked_out"}
+          tip={METRIC_TIPS.Unlogged}
+        />
+        <Stat
+          title="Breaks"
+          value={formatHms(breakSeconds).label}
+          note="Manual and automatic"
+          tip={METRIC_TIPS.Breaks}
+        />
+        <Stat
+          title="Interaction coverage"
+          value={`${interactionPct}%`}
+          note="Signal only, not a performance score"
+          tip={METRIC_TIPS["Interaction coverage"]}
+        />
       </section>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -172,36 +292,36 @@ export default function EmployeeDashboardPage() {
             <h2 className="text-sm font-medium">Assigned projects</h2>
             <span className="text-xs text-[color:var(--muted)]">Click to select · double-click to clear</span>
           </div>
-          {PROJECTS.map(([name, pct]) => (
-            <button
-              key={name}
-              type="button"
-              disabled={status === "clocked_out" || loading}
-              onClick={() => runAction("set_project", name)}
-              onDoubleClick={() => {
-                if (project === name) void runAction("set_project", null);
-              }}
-              className={`mb-3 w-full rounded-lg border px-3 py-2 text-left transition disabled:opacity-50 ${
-                project === name
-                  ? "border-[color:var(--pulse)] bg-[color:var(--pulse)]/10"
-                  : "border-[color:var(--line)] hover:border-white/20"
-              }`}
-            >
-              <div className="mb-1 flex justify-between text-sm">
-                <span>{name}</span>
-                <span className="text-[color:var(--muted)]">{pct}%</span>
-              </div>
-              <div className="h-1.5 rounded bg-white/10">
-                <div className="h-1.5 rounded bg-[color:var(--pulse)]" style={{ width: `${pct}%` }} />
-              </div>
-            </button>
-          ))}
+          {projects.length === 0 ? (
+            <p className="text-sm text-[color:var(--muted)]">No projects assigned yet.</p>
+          ) : (
+            projects.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={status === "clocked_out" || loading}
+                onClick={() => runAction("set_project", p.id)}
+                onDoubleClick={() => {
+                  if (projectId === p.id) void runAction("set_project", null);
+                }}
+                className={`mb-3 w-full rounded-lg border px-3 py-2 text-left transition disabled:opacity-50 ${
+                  projectId === p.id
+                    ? "border-[color:var(--pulse)] bg-[color:var(--pulse)]/10"
+                    : "border-[color:var(--line)] hover:border-white/20"
+                }`}
+              >
+                <div className="flex justify-between text-sm">
+                  <span>{p.name}</span>
+                </div>
+              </button>
+            ))
+          )}
           <button
             type="button"
             disabled={status === "clocked_out" || loading}
             onClick={() => runAction("set_project", null)}
             className={`w-full rounded-lg border px-3 py-2 text-left text-sm disabled:opacity-50 ${
-              !project
+              !projectId
                 ? "border-[color:var(--pulse)] bg-[color:var(--pulse)]/10 text-[color:var(--pulse)]"
                 : "border-[color:var(--line)] text-[color:var(--muted)]"
             }`}
@@ -213,51 +333,24 @@ export default function EmployeeDashboardPage() {
           <h2 className="mb-3 text-sm font-medium">Today&apos;s timeline</h2>
           <PulseTrace />
           <div className="mt-3 flex h-3 overflow-hidden rounded">
-            <div className="bg-[color:var(--pulse)]" style={{ width: "68%" }} />
-            <div className="bg-[color:var(--red)]" style={{ width: "12%" }} />
-            <div className="bg-zinc-700" style={{ width: "20%" }} />
+            <div className="bg-[color:var(--pulse)]" style={{ width: `${Math.min(100, goalPct)}%` }} />
+            <div className="bg-[color:var(--red)]" style={{ width: `${Math.min(20, Math.round((breakSeconds / goalSeconds) * 100))}%` }} />
+            <div className="bg-zinc-700 flex-1" />
           </div>
-          <p className="mt-2 text-xs text-[color:var(--muted)]">Work · Break · Idle</p>
-          <ul className="mt-4 space-y-2 text-sm">
-            <li className="flex justify-between"><span>Manual break · 11:30</span><span>18m</span></li>
-            <li className="flex justify-between"><span>Auto idle break · 13:42</span><span>15m</span></li>
-            <li className="flex justify-between"><span>Manual break · 15:10</span><span>5m</span></li>
-          </ul>
-        </section>
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="panel p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-medium">Weekly activity</h2>
-          </div>
-          <div className="flex h-36 items-end gap-2">
-            {[
-              ["Mon", 62],
-              ["Tue", 74],
-              ["Wed", 58],
-              ["Thu", 80],
-              ["Fri", 76],
-              ["Sat", 40],
-              ["Sun", 10],
-            ].map(([day, h], idx) => (
-              <div key={String(day)} className="flex flex-1 flex-col items-center gap-1">
-                <div
-                  className={`w-full rounded-t ${idx === 4 ? "bg-[color:var(--pulse)]" : "bg-zinc-700"}`}
-                  style={{ height: `${h}%` }}
-                />
-                <span className="text-[10px] text-[color:var(--muted)]">{day}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="panel p-4">
-          <h2 className="mb-3 text-sm font-medium">Quick links</h2>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/dashboard/timesheet" className="btn-ghost text-sm">Timesheet</Link>
-            <Link href="/dashboard/projects" className="btn-ghost text-sm">Projects</Link>
-            <Link href="/download" className="btn-ghost text-sm">Download tracker</Link>
-            <Link href="/chat" className="btn-ghost text-sm">Ask DreamPulse</Link>
+          <p className="mt-2 text-xs text-[color:var(--muted)]">Work · Break · Remaining</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href="/dashboard/timesheet" className="btn-ghost text-sm">
+              Timesheet
+            </Link>
+            <Link href="/dashboard/leave" className="btn-ghost text-sm">
+              Leave
+            </Link>
+            <Link href="/dashboard/captures" className="btn-ghost text-sm">
+              My captures
+            </Link>
+            <Link href="/download" className="btn-ghost text-sm">
+              Download tracker
+            </Link>
           </div>
         </section>
       </div>

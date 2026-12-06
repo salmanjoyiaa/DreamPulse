@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuthedMembership, requireOrgAdminSession } from "../../_lib/admin-session";
+import { requireAuthedMembership } from "../../_lib/admin-session";
+import { isAdminCapableRole } from "../../_lib/role-redirect";
+import { managerScopedMembershipIds } from "../../_lib/manager-scope";
 
-export async function GET() {
-  const auth = await requireOrgAdminSession();
+export async function GET(request: NextRequest) {
+  const auth = await requireAuthedMembership();
   if ("error" in auth) return auth.error;
 
-  const { data, error } = await auth.service
+  const mineOnly = request.nextUrl.searchParams.get("mine") === "1";
+  let query = auth.service
     .from("screenshots")
     .select(
       `
@@ -29,6 +32,20 @@ export async function GET() {
     .order("captured_at", { ascending: false })
     .limit(48);
 
+  if (mineOnly || auth.role === "employee") {
+    query = query.eq("membership_id", auth.membershipId);
+  } else if (auth.role === "manager") {
+    const ids = await managerScopedMembershipIds(
+      auth.service,
+      auth.organizationId,
+      auth.membershipId,
+    );
+    query = query.in("membership_id", ids);
+  } else if (!isAdminCapableRole(auth.role)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const items = await Promise.all(
@@ -50,11 +67,13 @@ export async function GET() {
         id: row.id,
         membershipId: row.membership_id,
         member: profile?.full_name || "Unknown",
+        memberName: profile?.full_name || "Unknown",
         capturedAt: row.captured_at,
         expiresAt: row.expires_at,
         width: row.width,
         height: row.height,
         url,
+        signedUrl: url,
       };
     }),
   );
@@ -101,5 +120,5 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ screenshot: data });
+  return NextResponse.json({ ok: true, screenshot: data });
 }

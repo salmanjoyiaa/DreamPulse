@@ -117,9 +117,67 @@ export async function POST(request: Request) {
     meta: { slug: body.slug, plan: body.planTier, adminEmail: body.adminEmail },
   });
 
+  await service.from("leave_types").insert([
+    { organization_id: org.id, name: "Annual leave", paid: true },
+    { organization_id: org.id, name: "Sick leave", paid: true },
+    { organization_id: org.id, name: "Unpaid leave", paid: false },
+  ]);
+
   return NextResponse.json({
     ok: true,
     organization: org,
     admin: { email: body.adminEmail, userId: authUser.user.id },
   });
+}
+
+const patchSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["active", "suspended", "onboarding", "churned"]).optional(),
+  planTier: z.enum(["basic", "pro", "enterprise"]).optional(),
+  employeeLimit: z.number().int().positive().optional(),
+});
+
+export async function PATCH(request: Request) {
+  const route = await createSupabaseRouteClient();
+  const service = getSupabaseServiceRoleClient();
+  if (!route || !service) {
+    return NextResponse.json(serviceRoleConfigError(), { status: 503 });
+  }
+  const {
+    data: { user },
+  } = await route.auth.getUser();
+  if (!user || !(await isPlatformAdmin(route, user.id))) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const parsed = patchSchema.safeParse(await request.json());
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const updates: Record<string, unknown> = {};
+  if (parsed.data.status) updates.status = parsed.data.status;
+  if (parsed.data.planTier) updates.plan_tier = parsed.data.planTier;
+  if (parsed.data.employeeLimit) updates.employee_limit = parsed.data.employeeLimit;
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json({ error: "no_updates" }, { status: 400 });
+  }
+
+  const { data, error } = await service
+    .from("organizations")
+    .update(updates)
+    .eq("id", parsed.data.id)
+    .select("id, name, slug, plan_tier, status, employee_limit")
+    .single();
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  await service.from("audit_events").insert({
+    organization_id: parsed.data.id,
+    actor_user_id: user.id,
+    action: "platform.update_tenant",
+    metadata: updates,
+  });
+
+  return NextResponse.json({ ok: true, tenant: data });
 }

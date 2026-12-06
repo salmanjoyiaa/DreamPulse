@@ -2,6 +2,8 @@
 
 DreamPulse desktop builds are produced by GitHub Actions when you push a version tag. Artifacts attach to a GitHub Release; the web app then redirects employees to those URLs via environment variables.
 
+**This build:** Windows NSIS is the supported installer. Point `DESKTOP_WIN_INSTALLER_URL` (see `apps/web/.env.example`) at the Release `.exe`. macOS/Linux packaging remains a follow-on — env vars `DESKTOP_MAC_INSTALLER_URL` / `DESKTOP_LINUX_INSTALLER_URL` are reserved; the download API returns `coming_soon` until those assets exist.
+
 ## Prerequisites
 
 - Code committed on the branch you want to release (usually `main`)

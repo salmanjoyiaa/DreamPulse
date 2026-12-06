@@ -49,8 +49,18 @@ function LoginForm() {
         const meRes = await fetch("/api/me");
         let destination = nextPath ?? "/dashboard";
         if (meRes.ok) {
-          const me = (await meRes.json()) as { role?: string | null };
-          destination = redirectPathForRole(me.role, nextPath);
+          const me = (await meRes.json()) as {
+            role?: string | null;
+            isPlatformAdmin?: boolean;
+            onboardingComplete?: boolean;
+          };
+          if (!me.onboardingComplete) {
+            destination = "/onboarding";
+          } else {
+            destination = redirectPathForRole(me.role, nextPath, {
+              isPlatformAdmin: me.isPlatformAdmin,
+            });
+          }
         }
         router.push(destination);
         router.refresh();

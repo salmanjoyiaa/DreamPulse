@@ -20,12 +20,14 @@ export default function Home() {
             <animate attributeName="stroke-dasharray" from="0 2400" to="2400 0" dur="1.6s" fill="freeze" />
           </path>
         </svg>
-        <p className="relative mb-5 text-xs uppercase tracking-[0.28em] text-[color:var(--muted)]">Attendance for any organization</p>
-        <h1 className="display relative mx-auto max-w-[1080px] text-[56px] leading-[1.01] md:text-[92px]">
+        <p className="display relative mb-4 text-[48px] leading-none tracking-tight text-[color:var(--pulse)] md:text-[72px]">
+          DreamPulse
+        </p>
+        <h1 className="display relative mx-auto max-w-[1080px] text-[36px] leading-[1.08] md:text-[56px]">
           Clock-in, breaks, and project time your whole team can trust.
         </h1>
         <p className="relative mx-auto mt-[30px] mb-[38px] max-w-[640px] text-[18px] text-[color:var(--muted)] md:text-[21px]">
-          DreamPulse is workforce attendance software for companies of any size — desktop tracking, shifts, unlogged time, and manager reports without micromanagement theater.
+          Workforce attendance for companies of any size — desktop tracking, shifts, unlogged time, and manager reports without micromanagement theater.
         </p>
         <div className="relative flex flex-wrap justify-center gap-3.5">
           <Link href="/pricing#contact" className="btn">

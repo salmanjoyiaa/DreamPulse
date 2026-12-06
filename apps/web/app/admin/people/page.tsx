@@ -35,6 +35,7 @@ export default function PeoplePage() {
   const [department, setDepartment] = useState("");
   const [password, setPassword] = useState("");
   const [useInvite, setUseInvite] = useState(true);
+  const [createdPassword, setCreatedPassword] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -70,10 +71,20 @@ export default function PeoplePage() {
           password: useInvite ? undefined : password || undefined,
         }),
       });
-      const body = (await res.json()) as { error?: string; message?: string };
+      const body = (await res.json()) as {
+        error?: string;
+        message?: string;
+        inviteSent?: boolean;
+        pending?: boolean;
+      };
       if (!res.ok) {
         setFormError(body.message ?? body.error ?? "Create failed");
         return;
+      }
+      if (!useInvite && password) {
+        setCreatedPassword(password);
+      } else {
+        setCreatedPassword(null);
       }
       setEmail("");
       setFullName("");
@@ -170,6 +181,24 @@ export default function PeoplePage() {
 
         <section className="panel space-y-4 p-5">
           <h2 className="text-sm font-medium">Add employee</h2>
+          <p className="text-xs text-[color:var(--muted)]">
+            Create with email + password, or send a magic-link invite. First sign-in opens onboarding.
+          </p>
+          {createdPassword ? (
+            <div className="rounded-sm border border-[color:var(--amber)]/40 bg-[color:var(--amber)]/10 p-3 text-xs">
+              <p className="font-medium text-[color:var(--amber)]">Temporary password (copy once)</p>
+              <code className="mt-1 block break-all">{createdPassword}</code>
+              <button
+                type="button"
+                className="mt-2 underline"
+                onClick={() => {
+                  void navigator.clipboard.writeText(createdPassword);
+                }}
+              >
+                Copy
+              </button>
+            </div>
+          ) : null}
           <form onSubmit={onCreate} className="space-y-3 text-sm">
             <label className="block">
               <span className="mb-1 block text-[color:var(--muted)]">Full name</span>

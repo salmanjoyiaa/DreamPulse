@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
     process.env.NEXT_PUBLIC_SITE_URL ??
     request.headers.get("origin") ??
     "http://localhost:3000";
-  const redirectTo = `${siteUrl}/auth/callback?next=${encodeURIComponent("/dashboard")}`;
+  const redirectTo = `${siteUrl}/auth/callback?next=${encodeURIComponent("/onboarding")}`;
 
   let userId: string;
   let inviteSent = false;

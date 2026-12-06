@@ -50,7 +50,12 @@ function createTracker(options = {}) {
     mode: MODES.WORKING,
     project: null,
     privacyPause: false,
-    policyScreenshots: true,
+    policyScreenshots: false,
+    policyAcknowledged: false,
+    onboardingComplete: true,
+    assignedProjects: [],
+    goalSeconds: 7.5 * 3600,
+    deviceId: null,
     workedTodayMs: 0,
     loggedTodayMs: 0,
     unloggedTodayMs: 0,
@@ -87,6 +92,8 @@ function createTracker(options = {}) {
     },
     shouldCapture: () =>
       state.policyScreenshots &&
+      state.policyAcknowledged &&
+      state.onboardingComplete &&
       !state.privacyPause &&
       state.mode === MODES.WORKING,
     onCaptured: ({ filePath, at }) => {
@@ -190,9 +197,13 @@ function createTracker(options = {}) {
     const queueLen = pulseSync.getQueueLength();
     const lastSync = pulseSync.getLastSyncAt();
     const captureOn =
-      state.policyScreenshots && !state.privacyPause && state.mode === MODES.WORKING;
+      state.policyScreenshots &&
+      state.policyAcknowledged &&
+      state.onboardingComplete &&
+      !state.privacyPause &&
+      state.mode === MODES.WORKING;
     const worked = workedSecondsNow();
-    const goal = 7.5 * 3600;
+    const goal = state.goalSeconds || 7.5 * 3600;
     const logged = loggedSecondsNow();
     const unlogged = unloggedSecondsNow();
     const left = Math.max(0, goal - worked);
@@ -201,6 +212,7 @@ function createTracker(options = {}) {
     return {
       status: state.mode,
       project: state.project,
+      projects: state.assignedProjects,
       timer: formatDuration(worked),
       timerSeconds: worked,
       idleSeconds: idleSec,
@@ -211,6 +223,9 @@ function createTracker(options = {}) {
       idleWarning: idleSec >= IDLE_WARN_SECONDS && state.mode === MODES.WORKING,
       privacyPause: state.privacyPause,
       policyScreenshots: state.policyScreenshots,
+      policyAcknowledged: state.policyAcknowledged,
+      onboardingComplete: state.onboardingComplete,
+      deviceId: state.deviceId,
       metrics: {
         goal: formatHm(goal),
         logged: formatHm(logged),
@@ -228,14 +243,83 @@ function createTracker(options = {}) {
       },
       capture: {
         enabled: captureOn,
-        nextInSec: Math.ceil(screenshots.getNextCaptureInMs() / 1000),
+        nextInSec: captureOn ? Math.ceil(screenshots.getNextCaptureInMs() / 1000) : null,
         lastPath: screenshots.getLastPath(),
+        blockedReason: !state.onboardingComplete
+          ? "Complete onboarding in the web app"
+          : !state.policyAcknowledged
+            ? "Acknowledge your org policy before capture"
+            : !state.policyScreenshots
+              ? "Screenshots disabled by policy"
+              : null,
       },
       statusMessage: state.lastStatusLine,
       clientId,
       version: app.getVersion?.() || "1.0.0",
       started: state.started,
     };
+  }
+
+  async function apiFetch(pathname, init = {}) {
+    const token = await getAccessToken?.();
+    if (!token) return null;
+    let apiBase = "http://localhost:3000";
+    try {
+      apiBase = require("./config").config.apiBase || apiBase;
+    } catch {
+      /* ignore */
+    }
+    const res = await fetch(`${apiBase}${pathname}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        ...(init.headers || {}),
+      },
+    });
+    if (!res.ok) return null;
+    return res.json().catch(() => null);
+  }
+
+  async function refreshPolicyAndProjects() {
+    const [policy, projectsPayload] = await Promise.all([
+      apiFetch("/api/policy"),
+      apiFetch("/api/me/projects"),
+    ]);
+    if (policy) {
+      state.policyScreenshots = Boolean(
+        policy.policy?.screenshots_enabled ?? policy.policy?.screenshotsEnabled,
+      );
+      state.policyAcknowledged = Boolean(policy.acknowledged);
+      if (typeof policy.onboardingComplete === "boolean") {
+        state.onboardingComplete = policy.onboardingComplete;
+      }
+    }
+    if (projectsPayload) {
+      state.assignedProjects = (projectsPayload.projects || []).map((p) => ({
+        id: p.id,
+        name: p.name,
+      }));
+      if (projectsPayload.shift?.goalSeconds) {
+        state.goalSeconds = Number(projectsPayload.shift.goalSeconds) || state.goalSeconds;
+      }
+    }
+    broadcast();
+  }
+
+  async function enrollDevice() {
+    const os = require("os");
+    const payload = await apiFetch("/api/devices", {
+      method: "POST",
+      body: JSON.stringify({
+        deviceAlias: os.hostname(),
+        hostname: os.hostname(),
+        osName: process.platform,
+        osVersion: os.release(),
+        appVersion: app.getVersion?.() || "1.0.0",
+      }),
+    });
+    if (payload?.deviceId) state.deviceId = payload.deviceId;
   }
 
   function broadcast() {
@@ -268,7 +352,12 @@ function createTracker(options = {}) {
       timerSeconds: workedSecondsNow(),
       idleSeconds: systemIdleSeconds(),
       privacyPause: state.privacyPause,
-      captureEnabled: state.policyScreenshots && !state.privacyPause && state.mode === MODES.WORKING,
+      captureEnabled:
+        state.policyScreenshots &&
+        state.policyAcknowledged &&
+        state.onboardingComplete &&
+        !state.privacyPause &&
+        state.mode === MODES.WORKING,
     });
     broadcast();
   }
@@ -411,6 +500,7 @@ function createTracker(options = {}) {
     state.mode = MODES.WORKING;
     if (!state.workingSince) startWorkingSpan();
     state.lastStatusLine = "Clocked in — tracking started";
+    await Promise.all([refreshPolicyAndProjects(), enrollDevice()]);
     await emitEvent("clock_in");
     return buildSnapshot();
   }
@@ -423,6 +513,9 @@ function createTracker(options = {}) {
     scheduleHeartbeat();
     idlePollTimer = setInterval(tickIdle, 1000);
     broadcastTimer = setInterval(() => broadcast(), 1000);
+    void refreshPolicyAndProjects();
+    void enrollDevice();
+    setInterval(() => void refreshPolicyAndProjects(), 60_000);
 
     const tryFlush = () => void pulseSync.flushQueue();
     tryFlush();

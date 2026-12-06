@@ -4,6 +4,7 @@ type Pulse = {
   timer?: string;
   status?: string;
   project?: string | null;
+  projects?: Array<{ id: string; name: string } | string>;
   metrics?: {
     goal?: string;
     logged?: string;
@@ -12,6 +13,8 @@ type Pulse = {
     left?: string;
   };
   sync?: { online?: boolean; lastSyncAgoSec?: number | null; queueLength?: number };
+  capture?: { enabled?: boolean; nextInSec?: number | null; blockedReason?: string | null };
+  idleWarning?: boolean;
   user?: { email?: string };
   version?: string;
   statusMessage?: string;
@@ -30,14 +33,6 @@ declare global {
     };
   }
 }
-
-const PROJECTS = [
-  "Guest messaging",
-  "Check-in operations",
-  "Owner reporting",
-  "Channel manager sync",
-  "Property onboarding",
-];
 
 const METRIC_TIPS: Record<string, string> = {
   Goal: "Your planned shift length for today.",
@@ -198,11 +193,12 @@ export function App() {
           <p style={{ fontSize: 11, color: "var(--muted)", marginTop: 0, marginBottom: 10 }}>
             Click to select. Double-click the active project to clear it (unlogged time).
           </p>
-          {PROJECTS.map((name) => {
+          {(pulse?.projects || []).map((p) => {
+            const name = typeof p === "string" ? p : p.name;
             const active = name === activeProject;
             return (
               <button
-                key={name}
+                key={typeof p === "string" ? p : p.id}
                 type="button"
                 disabled={clockedOut}
                 style={{
@@ -224,6 +220,9 @@ export function App() {
               </button>
             );
           })}
+          {(pulse?.projects || []).length === 0 ? (
+            <p style={{ fontSize: 12, color: "var(--muted)" }}>No assigned projects yet.</p>
+          ) : null}
           <button
             type="button"
             className="unassigned-row"
@@ -281,6 +280,11 @@ export function App() {
               </>
             )}
           </div>
+          {pulse?.idleWarning ? (
+            <p style={{ marginTop: 12, color: "var(--amber)", fontSize: 13 }}>
+              Idle warning — auto-break arms soon if you stay away.
+            </p>
+          ) : null}
           <div className="metrics">
             {(["Goal", "Logged", "Unlogged", "Breaks", "Left"] as const).map((label) => {
               const key = label.toLowerCase() as "goal" | "logged" | "unlogged" | "breaks" | "left";
@@ -297,6 +301,11 @@ export function App() {
               );
             })}
           </div>
+          <p style={{ marginTop: 16, fontSize: 12, color: "var(--muted)" }}>
+            {pulse?.capture?.enabled
+              ? `Capture on · next in ${pulse.capture.nextInSec ?? "—"}s`
+              : pulse?.capture?.blockedReason || "Capture off"}
+          </p>
         </section>
       </div>
       <div className="footer">

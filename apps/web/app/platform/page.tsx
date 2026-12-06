@@ -88,7 +88,10 @@ export default function PlatformPage() {
       {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
 
       <div className="grid gap-3 md:grid-cols-5">
-        <Kpi label="Tenants" value={String(tenants.length)} />
+        <Link href="/platform/tenants" className="panel block p-4 transition hover:border-[color:var(--pulse)]/40">
+          <p className="text-xs text-[color:var(--muted)]">Tenants</p>
+          <p className="mt-2 text-2xl font-semibold tabular-nums">{tenants.length}</p>
+        </Link>
         <Kpi label="Active" value={String(tenants.filter((t) => t.status === "active").length)} />
         <Kpi label="Onboarding" value={String(tenants.filter((t) => t.status === "onboarding").length)} />
         <Kpi label="Suspended" value={String(tenants.filter((t) => t.status === "suspended").length)} />
