@@ -9,6 +9,7 @@ const {
 const { getClientId } = require("./persistence");
 const { createPulseSync } = require("./pulse-sync");
 const { createScreenshotService } = require("./screenshot");
+const { sampleForeground } = require("./foreground");
 
 const MODES = {
   WORKING: "working",
@@ -53,9 +54,12 @@ function createTracker(options = {}) {
     policyScreenshots: false,
     policyAcknowledged: false,
     onboardingComplete: true,
+    trackApplications: false,
+    trackWebsites: false,
     assignedProjects: [],
     goalSeconds: 7.5 * 3600,
     deviceId: null,
+    activityAccum: new Map(),
     workedTodayMs: 0,
     loggedTodayMs: 0,
     unloggedTodayMs: 0,
@@ -72,6 +76,7 @@ function createTracker(options = {}) {
   let idlePollTimer = null;
   let broadcastTimer = null;
   let flushTimer = null;
+  let activityTimer = null;
 
   const pulseSync = createPulseSync({
     userDataPath,
@@ -290,6 +295,8 @@ function createTracker(options = {}) {
       state.policyScreenshots = Boolean(
         policy.policy?.screenshots_enabled ?? policy.policy?.screenshotsEnabled,
       );
+      state.trackApplications = Boolean(policy.policy?.track_applications);
+      state.trackWebsites = Boolean(policy.policy?.track_websites);
       state.policyAcknowledged = Boolean(policy.acknowledged);
       if (typeof policy.onboardingComplete === "boolean") {
         state.onboardingComplete = policy.onboardingComplete;
@@ -320,6 +327,35 @@ function createTracker(options = {}) {
       }),
     });
     if (payload?.deviceId) state.deviceId = payload.deviceId;
+  }
+
+  function accumulateActivity(sample) {
+    if (!sample || state.mode !== MODES.WORKING || state.privacyPause) return;
+    if (!state.policyAcknowledged || !state.onboardingComplete) return;
+    const add = (bucket) => {
+      if (!bucket?.label) return;
+      const key = `${bucket.kind}:${bucket.label}`;
+      const cur = state.activityAccum.get(key) || {
+        kind: bucket.kind,
+        label: bucket.label,
+        bundleOrHost: bucket.bundleOrHost || null,
+        seconds: 0,
+      };
+      cur.seconds += 5;
+      state.activityAccum.set(key, cur);
+    };
+    if (state.trackApplications && sample.app) add(sample.app);
+    if (state.trackWebsites && sample.site) add(sample.site);
+  }
+
+  async function flushActivity() {
+    if (!state.activityAccum.size) return;
+    const buckets = [...state.activityAccum.values()];
+    state.activityAccum.clear();
+    await apiFetch("/api/activity", {
+      method: "POST",
+      body: JSON.stringify({ buckets, deviceId: state.deviceId }),
+    });
   }
 
   function broadcast() {
@@ -517,6 +553,13 @@ function createTracker(options = {}) {
     void enrollDevice();
     setInterval(() => void refreshPolicyAndProjects(), 60_000);
 
+    activityTimer = setInterval(() => {
+      void sampleForeground().then((sample) => {
+        accumulateActivity(sample);
+      });
+    }, 5000);
+    setInterval(() => void flushActivity(), 30_000);
+
     const tryFlush = () => void pulseSync.flushQueue();
     tryFlush();
     flushTimer = setInterval(tryFlush, 15000);
@@ -533,6 +576,8 @@ function createTracker(options = {}) {
     if (idlePollTimer) clearInterval(idlePollTimer);
     if (broadcastTimer) clearInterval(broadcastTimer);
     if (flushTimer) clearInterval(flushTimer);
+    if (activityTimer) clearInterval(activityTimer);
+    void flushActivity();
     screenshots.stop();
     state.started = false;
   }

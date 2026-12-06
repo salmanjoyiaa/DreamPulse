@@ -1,4 +1,4 @@
-export function adminNav(active: string) {
+export function adminNav(active: string, badges?: { people?: string; leave?: string; approvals?: string }) {
   return [
     {
       title: "Overview",
@@ -8,42 +8,36 @@ export function adminNav(active: string) {
       ],
     },
     {
-      title: "Team",
+      title: "People",
       items: [
-        { href: "/admin/people", label: "People", active: active === "people" },
-        { href: "/admin/departments", label: "Departments", active: active === "departments" },
+        { href: "/admin/people", label: "People", active: active === "people", badge: badges?.people },
         { href: "/admin/teams", label: "Teams", active: active === "teams" },
+        { href: "/admin/departments", label: "Departments", active: active === "departments" },
       ],
     },
     {
-      title: "Workforce",
+      title: "Time",
       items: [
         { href: "/admin/attendance", label: "Attendance", active: active === "attendance" },
         { href: "/admin/shifts", label: "Shifts", active: active === "shifts" },
-        { href: "/admin/leave", label: "Leave", active: active === "leave" },
-        { href: "/admin/approvals", label: "Approvals", active: active === "approvals" },
+        { href: "/admin/leave", label: "Leave", active: active === "leave", badge: badges?.leave },
+        { href: "/admin/approvals", label: "Approvals", active: active === "approvals", badge: badges?.approvals },
       ],
     },
     {
-      title: "Activity",
+      title: "Work",
       items: [
-        { href: "/admin/screenshots", label: "Screenshots", active: active === "screenshots" },
+        { href: "/admin/projects", label: "Projects", active: active === "projects" },
         { href: "/admin/activity", label: "Activity", active: active === "activity" },
+        { href: "/admin/screenshots", label: "Screenshots", active: active === "screenshots" },
       ],
     },
     {
-      title: "Projects",
-      items: [{ href: "/admin/projects", label: "Projects", active: active === "projects" }],
-    },
-    {
-      title: "Reports",
-      items: [{ href: "/admin/reports", label: "Reports", active: active === "reports" }],
-    },
-    {
-      title: "Administration",
+      title: "Admin",
       items: [
         { href: "/admin/policies", label: "Policies", active: active === "policies" },
-        { href: "/admin/audit", label: "Security & audit", active: active === "audit" },
+        { href: "/admin/devices", label: "Devices", active: active === "devices" },
+        { href: "/admin/reports", label: "Reports", active: active === "reports" },
         { href: "/admin/settings", label: "Settings", active: active === "settings" },
       ],
     },
@@ -100,23 +94,21 @@ export function platformNav(active: string) {
       title: "Platform",
       items: [
         { href: "/platform", label: "Overview", active: active === "overview" },
-        { href: "/platform/tenants", label: "Tenants", active: active === "tenants" },
+        { href: "/platform/tenants", label: "Companies", active: active === "tenants" },
         { href: "/platform/requests", label: "Provisioning", active: active === "requests" },
       ],
     },
     {
       title: "Operations",
       items: [
-        { href: "/platform/health", label: "System health", active: active === "health" },
-        { href: "/platform/jobs", label: "Jobs & retention", active: active === "jobs" },
-        { href: "/platform/storage", label: "Storage", active: active === "storage" },
+        { href: "/platform/health", label: "Infrastructure", active: active === "health" },
+        { href: "/platform/storage", label: "Storage & usage", active: active === "storage" },
+        { href: "/platform/jobs", label: "Jobs", active: active === "jobs" },
       ],
     },
     {
       title: "Security",
-      items: [
-        { href: "/platform/audit", label: "Audit log", active: active === "audit" },
-      ],
+      items: [{ href: "/platform/audit", label: "Audit log", active: active === "audit" }],
     },
     {
       title: "Business",
@@ -149,16 +141,10 @@ export function commandsForRole(role: string | null | undefined): CommandItem[] 
     return [
       { href: "/admin", label: "Admin overview", group: "Admin" },
       { href: "/admin/people", label: "People", group: "Admin" },
-      { href: "/admin/departments", label: "Departments", group: "Admin" },
-      { href: "/admin/teams", label: "Teams", group: "Admin" },
       { href: "/admin/attendance", label: "Attendance", group: "Admin" },
-      { href: "/admin/shifts", label: "Shifts", group: "Admin" },
-      { href: "/admin/leave", label: "Leave", group: "Admin" },
-      { href: "/admin/projects", label: "Projects", group: "Admin" },
-      { href: "/admin/screenshots", label: "Screenshots", group: "Admin" },
+      { href: "/admin/activity", label: "Activity", group: "Admin" },
+      { href: "/admin/devices", label: "Devices", group: "Admin" },
       { href: "/admin/policies", label: "Policies", group: "Admin" },
-      { href: "/admin/reports", label: "Reports", group: "Admin" },
-      { href: "/admin/settings", label: "Settings", group: "Admin" },
       { href: "/platform", label: "Platform console", group: "Platform" },
       ...base,
     ];

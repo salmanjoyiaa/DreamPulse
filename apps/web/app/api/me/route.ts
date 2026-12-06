@@ -29,9 +29,30 @@ export async function GET() {
   const platformAdmin = await isPlatformAdmin(supabase, user.id);
 
   const org = membership?.organizations as
-    | { id: string; name: string; slug: string; plan_tier: string; status: string }
+    | { id: string; name: string; slug: string; plan_tier: string; status: string; employee_limit?: number }
     | null
     | undefined;
+
+  let activeSeatCount = 0;
+  let employeeLimit = org?.employee_limit ?? null;
+  if (membership?.organization_id) {
+    const [{ count }, { data: orgRow }] = await Promise.all([
+      supabase
+        .from("organization_memberships")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", membership.organization_id)
+        .eq("is_active", true),
+      supabase
+        .from("organizations")
+        .select("employee_limit, plan_tier, name, slug, status")
+        .eq("id", membership.organization_id)
+        .maybeSingle(),
+    ]);
+    activeSeatCount = count || 0;
+    if (orgRow) {
+      employeeLimit = orgRow.employee_limit ?? employeeLimit;
+    }
+  }
 
   return NextResponse.json({
     user: {
@@ -62,6 +83,8 @@ export async function GET() {
           slug: org.slug,
           planTier: org.plan_tier,
           status: org.status,
+          employeeLimit,
+          activeSeatCount,
         }
       : null,
     role: membership?.role ?? (platformAdmin ? "platform_admin" : null),

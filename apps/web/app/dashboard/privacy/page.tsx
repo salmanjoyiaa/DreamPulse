@@ -31,6 +31,10 @@ export default function PrivacyPage() {
             retained at most 7 days
           </li>
           <li className="rounded-lg border border-[color:var(--line)] px-4 py-3">
+            <strong>Applications &amp; sites</strong> — foreground app name and browser window title/host while
+            clocked in, only when the published policy enables tracking (not keystrokes or passwords)
+          </li>
+          <li className="rounded-lg border border-[color:var(--line)] px-4 py-3">
             <strong>Device</strong> — enrolled tracker identity for sync and security
           </li>
         </ul>

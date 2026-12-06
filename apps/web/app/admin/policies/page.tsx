@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { DashboardShell } from "../../_components/dashboard-shell";
 import { adminNav } from "../../_lib/nav-groups";
@@ -8,6 +9,8 @@ type Policy = {
   id: string;
   version_label: string;
   screenshots_enabled: boolean;
+  track_applications?: boolean;
+  track_websites?: boolean;
   approved: boolean;
   retention_hours: number;
   created_at: string;
@@ -17,6 +20,8 @@ export default function AdminPoliciesPage() {
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [versionLabel, setVersionLabel] = useState("");
   const [screenshotsEnabled, setScreenshotsEnabled] = useState(false);
+  const [trackApplications, setTrackApplications] = useState(true);
+  const [trackWebsites, setTrackWebsites] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -44,6 +49,8 @@ export default function AdminPoliciesPage() {
       body: JSON.stringify({
         versionLabel,
         screenshotsEnabled,
+        trackApplications,
+        trackWebsites,
         approved: true,
       }),
     });
@@ -75,16 +82,21 @@ export default function AdminPoliciesPage() {
     <DashboardShell
       brand="DreamPulse"
       workspace="Organization"
-      breadcrumb="Security / Policies"
+      breadcrumb="Admin / Policies & devices"
       planBadge="Admin"
       profile={{ name: "Org admin", role: "Admin" }}
       groups={adminNav("policies")}
+      actions={
+        <Link href="/admin/devices" className="btn-ghost text-sm">
+          Devices
+        </Link>
+      }
     >
       {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
       <section className="panel max-w-2xl p-5">
         <h1 className="text-lg font-semibold">Policy versions</h1>
         <p className="mt-1 text-sm text-[color:var(--muted)]">
-          Capture stays off until a published policy is acknowledged by the employee.
+          Capture and app/site tracking stay off until a published policy is acknowledged.
         </p>
         <form onSubmit={onCreate} className="mt-4 space-y-3">
           <input
@@ -102,6 +114,22 @@ export default function AdminPoliciesPage() {
             />
             Enable screenshots (max 7-day retention)
           </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={trackApplications}
+              onChange={(e) => setTrackApplications(e.target.checked)}
+            />
+            Track applications while clocked in
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={trackWebsites}
+              onChange={(e) => setTrackWebsites(e.target.checked)}
+            />
+            Track sites from browser window titles
+          </label>
           <button type="submit" disabled={busy} className="btn-primary disabled:opacity-50">
             Publish policy
           </button>
@@ -113,8 +141,9 @@ export default function AdminPoliciesPage() {
                 <div>
                   <p className="font-medium">{p.version_label}</p>
                   <p className="text-xs text-[color:var(--muted)]">
-                    Screenshots {p.screenshots_enabled ? "on" : "off"} · {p.retention_hours}h retention ·{" "}
-                    {p.approved ? "approved" : "draft"}
+                    Screenshots {p.screenshots_enabled ? "on" : "off"} · Apps{" "}
+                    {p.track_applications ? "on" : "off"} · Sites {p.track_websites ? "on" : "off"} ·{" "}
+                    {p.retention_hours}h retention · {p.approved ? "approved" : "draft"}
                   </p>
                 </div>
                 <button

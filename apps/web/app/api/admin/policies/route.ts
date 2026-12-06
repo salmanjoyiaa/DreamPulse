@@ -41,6 +41,8 @@ export async function POST(request: NextRequest) {
       retention_hours: Math.min(Number(body.retentionHours || 168), 168),
       idle_warning_seconds: Number(body.idleWarningSeconds || 240),
       idle_auto_break_seconds: Number(body.idleAutoBreakSeconds || 300),
+      track_applications: Boolean(body.trackApplications),
+      track_websites: Boolean(body.trackWebsites),
       approved: Boolean(body.approved),
       effective_at: new Date().toISOString(),
     })
@@ -64,6 +66,12 @@ export async function PATCH(request: NextRequest) {
   if (typeof body.approved === "boolean") updates.approved = body.approved;
   if (typeof body.screenshotsEnabled === "boolean") {
     updates.screenshots_enabled = body.screenshotsEnabled;
+  }
+  if (typeof body.trackApplications === "boolean") {
+    updates.track_applications = body.trackApplications;
+  }
+  if (typeof body.trackWebsites === "boolean") {
+    updates.track_websites = body.trackWebsites;
   }
   if (typeof body.retentionHours === "number") {
     updates.retention_hours = Math.min(body.retentionHours, 168);

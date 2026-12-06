@@ -18,6 +18,7 @@ export function DashboardShell({
   children,
   planBadge,
   role,
+  seats,
 }: {
   brand: string;
   workspace: string;
@@ -28,7 +29,11 @@ export function DashboardShell({
   children: ReactNode;
   planBadge?: string;
   role?: string | null;
+  seats?: { used: number; limit: number; planLabel?: string } | null;
 }) {
+  const seatPct =
+    seats && seats.limit > 0 ? Math.min(100, Math.round((seats.used / seats.limit) * 100)) : 0;
+
   return (
     <div className="grid min-h-screen grid-cols-[var(--dp-sidebar-width,248px)_1fr] bg-[color:var(--bg)] text-[color:var(--ink)]">
       <aside className="flex flex-col border-r border-[color:var(--line)] bg-[color:var(--dp-bg-secondary,#151310)] px-4 py-5">
@@ -39,7 +44,7 @@ export function DashboardShell({
             <p className="text-xs text-[color:var(--muted)]">{workspace}</p>
           </div>
         </div>
-        {planBadge ? (
+        {planBadge && !seats ? (
           <div className="mb-5 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface,#211e1a)] px-3 py-2 text-xs uppercase tracking-wider text-[color:var(--pulse)]">
             {planBadge}
           </div>
@@ -73,7 +78,23 @@ export function DashboardShell({
             </div>
           ))}
         </nav>
-        <div className="mt-4 border-t border-[color:var(--line)] pt-4">
+        {seats ? (
+          <div className="mb-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface,#211e1a)] px-3 py-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="capitalize text-[color:var(--pulse)]">
+                {seats.planLabel || planBadge || "Plan"}
+              </span>
+              <span className="text-[color:var(--green)]">Active</span>
+            </div>
+            <p className="mt-2 text-xs text-[color:var(--muted)]">
+              {seats.used} of {seats.limit} seats used
+            </p>
+            <div className="mt-2 h-1.5 rounded bg-white/10">
+              <div className="h-1.5 rounded bg-[color:var(--pulse)]" style={{ width: `${seatPct}%` }} />
+            </div>
+          </div>
+        ) : null}
+        <div className="border-t border-[color:var(--line)] pt-4">
           <p className="text-sm font-medium">{profile.name}</p>
           <p className="text-xs text-[color:var(--muted)]">{profile.role}</p>
         </div>
