@@ -15,11 +15,16 @@ type Row = {
 };
 
 export default function ManagerAttendancePage() {
-  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setDay(new Date().toISOString().slice(0, 10));
+  }, []);
+
+  useEffect(() => {
+    if (!day) return;
     void (async () => {
       const res = await fetch(`/api/admin/attendance?day=${day}`);
       const data = await res.json();

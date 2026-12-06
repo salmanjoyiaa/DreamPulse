@@ -24,11 +24,11 @@ function fmt(seconds = 0) {
 }
 
 export default function AdminAttendancePage() {
-  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  async function load(d = day) {
+  async function load(d: string) {
     const res = await fetch(`/api/admin/attendance?day=${d}`);
     const data = await res.json();
     if (!res.ok) {
@@ -40,6 +40,12 @@ export default function AdminAttendancePage() {
   }
 
   useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    setDay(today);
+  }, []);
+
+  useEffect(() => {
+    if (!day) return;
     void load(day);
   }, [day]);
 
