@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { PulseLogo } from "../_components/pulse-logo";
 import { redirectPathForRole } from "../_lib/role-redirect";
 import { createSupabaseBrowserClient } from "../_lib/supabase-browser";
@@ -22,6 +22,34 @@ function LoginForm() {
       ? "Your invite link has expired. Ask your admin to send a new invite."
       : null,
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const meRes = await fetch("/api/me");
+        if (!meRes.ok || cancelled) return;
+        const me = (await meRes.json()) as {
+          role?: string | null;
+          isPlatformAdmin?: boolean;
+          onboardingComplete?: boolean;
+          inviteExpired?: boolean;
+        };
+        if (me.inviteExpired) return;
+        const destination = !me.onboardingComplete
+          ? "/onboarding"
+          : redirectPathForRole(me.role, nextPath, {
+              isPlatformAdmin: me.isPlatformAdmin,
+            });
+        router.replace(destination);
+      } catch {
+        // Stay on login if session probe fails.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [nextPath, router]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
