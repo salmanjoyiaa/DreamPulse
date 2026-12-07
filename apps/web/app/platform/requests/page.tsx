@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DashboardShell } from "../../_components/dashboard-shell";
+import { StatusBadge } from "../../_components/status-badge";
 import { platformNav } from "../_lib/nav";
 
 type ContactRequest = {
@@ -70,14 +71,21 @@ export default function PlatformRequestsPage() {
       profile={{ name: "Platform admin", role: "Super admin" }}
       groups={platformNav("requests", newCount)}
     >
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Pricing & contact requests</h1>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">Pricing & contact requests</h1>
+          <p className="page-subtitle">
+            Inbound leads from the marketing site
+            {newCount > 0 ? ` · ${newCount} new` : ""}.
+          </p>
+        </div>
         <select
-          className="h-9 rounded-md border border-[color:var(--line)] bg-black/30 px-3 text-sm"
+          className="dp-input h-9 w-auto py-0"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
+          aria-label="Filter by status"
         >
           <option value="all">All</option>
           <option value="new">New</option>
@@ -89,54 +97,73 @@ export default function PlatformRequestsPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <section className="panel overflow-x-auto p-0">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[color:var(--line)] text-[color:var(--muted)]">
-              <tr>
-                <th className="px-4 py-3">When</th>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Company</th>
-                <th className="px-4 py-3">Plan</th>
-                <th className="px-4 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {requests.map((r) => (
-                <tr
-                  key={r.id}
-                  className="cursor-pointer border-b border-[color:var(--line)]/60 hover:bg-white/5"
-                  onClick={() => {
-                    setSelected(r);
-                    if (r.status === "new") void updateStatus(r.id, "read");
-                  }}
-                >
-                  <td className="px-4 py-3 text-xs text-[color:var(--muted)]">
-                    {new Date(r.created_at).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{r.full_name}</div>
-                    <div className="text-xs text-[color:var(--muted)]">{r.email}</div>
-                  </td>
-                  <td className="px-4 py-3">{r.company || "—"}</td>
-                  <td className="px-4 py-3 capitalize">{r.plan_interest || "—"}</td>
-                  <td className="px-4 py-3 capitalize">{r.status}</td>
-                </tr>
-              ))}
-              {requests.length === 0 ? (
+        <section className="panel overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="dp-table">
+              <thead>
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-[color:var(--muted)]">
-                    No requests yet.
-                  </td>
+                  <th>When</th>
+                  <th>Name</th>
+                  <th>Company</th>
+                  <th>Plan</th>
+                  <th>Status</th>
                 </tr>
-              ) : null}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {requests.map((r) => (
+                  <tr
+                    key={r.id}
+                    className="cursor-pointer"
+                    onClick={() => {
+                      setSelected(r);
+                      if (r.status === "new") void updateStatus(r.id, "read");
+                    }}
+                  >
+                    <td className="text-xs text-[color:var(--muted)]">
+                      {new Date(r.created_at).toLocaleString()}
+                    </td>
+                    <td>
+                      <div className="font-medium">{r.full_name}</div>
+                      <div className="text-xs text-[color:var(--muted)]">{r.email}</div>
+                    </td>
+                    <td>{r.company || "—"}</td>
+                    <td className="capitalize">{r.plan_interest || "—"}</td>
+                    <td>
+                      <StatusBadge
+                        status={r.status === "new" ? "pending" : r.status === "replied" ? "approved" : r.status}
+                        label={r.status}
+                      />
+                    </td>
+                  </tr>
+                ))}
+                {requests.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-[color:var(--muted)]">
+                      No requests in this filter.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="panel p-5">
           {selected ? (
             <div className="space-y-3 text-sm">
-              <h2 className="text-lg font-semibold">{selected.full_name}</h2>
+              <div className="section-head">
+                <h2 className="section-title">{selected.full_name}</h2>
+                <StatusBadge
+                  status={
+                    selected.status === "new"
+                      ? "pending"
+                      : selected.status === "replied"
+                        ? "approved"
+                        : selected.status
+                  }
+                  label={selected.status}
+                />
+              </div>
               <p className="text-[color:var(--muted)]">
                 {selected.email}
                 {selected.phone ? ` · ${selected.phone}` : ""}

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { DashboardShell } from "../../_components/dashboard-shell";
+import { EmptyState } from "../../_components/empty-state";
+import { StatusBadge } from "../../_components/status-badge";
 import { employeeNav } from "../../_lib/nav-groups";
 
 type SessionRow = {
@@ -46,43 +48,56 @@ export default function TimesheetPage() {
       groups={employeeNav("timesheet")}
       role="employee"
     >
-      <h1 className="mb-2 text-xl font-semibold">Timesheet</h1>
-      <p className="mb-6 text-sm text-[color:var(--muted)]">
-        Day-level attendance from verified sessions. Open the desktop tracker for the richest capture signal.
-      </p>
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
+      <div className="mb-6">
+        <h1 className="page-title">Timesheet</h1>
+        <p className="page-subtitle">
+          Day-level attendance from verified sessions. Open the desktop tracker for the richest capture signal.
+        </p>
+      </div>
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
       <section className="panel overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-white/[0.03] text-[color:var(--muted)]">
-            <tr>
-              <th className="px-5 py-3 font-medium">Started</th>
-              <th className="px-5 py-3 font-medium">Ended</th>
-              <th className="px-5 py-3 font-medium">Duration</th>
-              <th className="px-5 py-3 font-medium">Project</th>
-              <th className="px-5 py-3 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t border-[color:var(--line)]">
-                <td className="px-5 py-3">{new Date(r.started_at).toLocaleString()}</td>
-                <td className="px-5 py-3">
-                  {r.ended_at ? new Date(r.ended_at).toLocaleString() : "Open"}
-                </td>
-                <td className="px-5 py-3 tabular">{fmtDuration(r.started_at, r.ended_at)}</td>
-                <td className="px-5 py-3">{r.projectName || "Unassigned"}</td>
-                <td className="px-5 py-3 capitalize">{r.status || r.state || "—"}</td>
-              </tr>
-            ))}
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-5 py-8 text-[color:var(--muted)]">
-                  No timesheet rows yet for this account. Clock in from the tracker to start logging.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+        {rows.length === 0 ? (
+          <EmptyState
+            title="No timesheet rows yet"
+            description="Clock in from the tracker to start logging sessions for this account."
+            actionHref="/dashboard"
+            actionLabel="Go to dashboard"
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="dp-table">
+              <thead>
+                <tr>
+                  <th>Started</th>
+                  <th>Ended</th>
+                  <th>Duration</th>
+                  <th>Project</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const liveStatus = r.status || r.state || "";
+                  return (
+                    <tr key={r.id}>
+                      <td>{new Date(r.started_at).toLocaleString()}</td>
+                      <td>{r.ended_at ? new Date(r.ended_at).toLocaleString() : "Open"}</td>
+                      <td className="tabular">{fmtDuration(r.started_at, r.ended_at)}</td>
+                      <td>{r.projectName || "Unassigned"}</td>
+                      <td>
+                        {liveStatus ? (
+                          <StatusBadge status={liveStatus} />
+                        ) : (
+                          <span className="text-[color:var(--muted)]">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </DashboardShell>
   );

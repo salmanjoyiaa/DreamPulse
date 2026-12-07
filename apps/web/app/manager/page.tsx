@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { DashboardShell } from "../_components/dashboard-shell";
+import { EmptyState } from "../_components/empty-state";
+import { StatusBadge } from "../_components/status-badge";
 import { managerNav } from "../_lib/nav-groups";
 
 type Member = {
@@ -40,51 +42,66 @@ export default function ManagerPage() {
       groups={managerNav("overview")}
       role="manager"
     >
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
-      <h1 className="text-2xl font-semibold">Your team</h1>
-      <p className="mt-1 text-sm text-[color:var(--muted)]">
-        Scoped to people who report to you and teams you manage.
-      </p>
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
-        <div className="panel p-4">
-          <p className="text-xs text-[color:var(--muted)]">Working</p>
-          <p className="mt-2 text-2xl font-semibold text-[color:var(--green)]">{summary.working}</p>
-        </div>
-        <div className="panel p-4">
-          <p className="text-xs text-[color:var(--muted)]">On break</p>
-          <p className="mt-2 text-2xl font-semibold text-[color:var(--red)]">{summary.onBreak}</p>
-        </div>
-        <div className="panel p-4">
-          <p className="text-xs text-[color:var(--muted)]">Offline</p>
-          <p className="mt-2 text-2xl font-semibold">{summary.offline}</p>
-        </div>
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
+
+      <div className="mb-6">
+        <h1 className="page-title">Your team</h1>
+        <p className="page-subtitle">Scoped to people who report to you and teams you manage.</p>
       </div>
-      <section className="panel mt-4 overflow-x-auto p-0">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[color:var(--line)] text-[color:var(--muted)]">
-            <tr>
-              <th className="px-4 py-3">Member</th>
-              <th className="px-4 py-3">Department</th>
-              <th className="px-4 py-3">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((m) => (
-              <tr key={m.membershipId} className="border-b border-[color:var(--line)]/50">
-                <td className="px-4 py-3 font-medium">{m.fullName}</td>
-                <td className="px-4 py-3">{m.department || "—"}</td>
-                <td className="px-4 py-3 capitalize">{m.liveStatus.replaceAll("_", " ")}</td>
-              </tr>
-            ))}
-            {!members.length ? (
-              <tr>
-                <td colSpan={3} className="px-4 py-8 text-center text-[color:var(--muted)]">
-                  No direct reports yet. Ask an admin to set reporting relationships or assign you as a team manager.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <article className="panel kpi p-4">
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[color:var(--muted)]">Working</p>
+          <p className="mt-2.5 text-[1.65rem] font-semibold tabular tracking-tight text-[color:var(--green)]">
+            {summary.working}
+          </p>
+        </article>
+        <article className="panel kpi p-4">
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[color:var(--muted)]">On break</p>
+          <p className="mt-2.5 text-[1.65rem] font-semibold tabular tracking-tight text-[color:var(--red)]">
+            {summary.onBreak}
+          </p>
+        </article>
+        <article className="panel kpi p-4">
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[color:var(--muted)]">Offline</p>
+          <p className="mt-2.5 text-[1.65rem] font-semibold tabular tracking-tight">{summary.offline}</p>
+        </article>
+      </div>
+
+      <section className="panel mt-4 overflow-hidden p-5">
+        <div className="section-head mb-4">
+          <h2 className="section-title">Live roster</h2>
+          <span className="text-xs tabular text-[color:var(--muted)]">{members.length} members</span>
+        </div>
+        {members.length ? (
+          <div className="overflow-x-auto">
+            <table className="dp-table">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Department</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {members.map((m) => (
+                  <tr key={m.membershipId}>
+                    <td className="font-medium">{m.fullName}</td>
+                    <td className="text-[color:var(--muted)]">{m.department || "—"}</td>
+                    <td>
+                      <StatusBadge status={m.liveStatus} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            title="No direct reports yet"
+            description="Ask an admin to set reporting relationships or assign you as a team manager."
+          />
+        )}
       </section>
     </DashboardShell>
   );

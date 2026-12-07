@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { DashboardShell } from "../../_components/dashboard-shell";
+import { StatusBadge } from "../../_components/status-badge";
 import { platformNav } from "../_lib/nav";
 
 export default function PlatformSettingsPage() {
@@ -63,30 +64,38 @@ export default function PlatformSettingsPage() {
       profile={{ name: "Platform admin", role: "Super admin" }}
       groups={platformNav("settings", newCount)}
     >
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
       {message ? <p className="mb-4 text-sm text-[color:var(--green)]">{message}</p> : null}
 
+      <div className="mb-6">
+        <h1 className="page-title">Platform settings</h1>
+        <p className="page-subtitle">Contact-for-pricing notifications and delivery configuration.</p>
+      </div>
+
       <section className="panel max-w-xl p-5">
-        <h1 className="text-xl font-semibold">Contact for pricing</h1>
+        <h2 className="section-title">Contact for pricing</h2>
         <p className="mt-2 text-sm text-[color:var(--muted)]">
-          Pricing requests from the public site are stored in Contact inbox. When Resend is configured,
-          a copy is emailed to this address.
+          Pricing requests from the public site are stored in Contact inbox. When Resend is configured, a copy is
+          emailed to this address.
         </p>
         <form onSubmit={onSave} className="mt-5 space-y-3">
-          <label className="block text-xs uppercase tracking-wide text-[color:var(--muted)]">
+          <label className="block text-xs uppercase tracking-wide text-[color:var(--muted)]" htmlFor="notify-email">
             Notify email
           </label>
           <input
+            id="notify-email"
             type="email"
-            className="h-10 w-full rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+            className="dp-input w-full"
             placeholder="sales@yourdomain.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <p className="text-xs text-[color:var(--muted)]">
-            Fallback env CONTACT_NOTIFY_TO: {fallback || "not set"} · Resend:{" "}
-            {hasResend ? "configured" : "missing RESEND_API_KEY / RESEND_FROM_EMAIL"}
-          </p>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[color:var(--muted)]">
+            <span>Fallback env CONTACT_NOTIFY_TO: {fallback || "not set"}</span>
+            <span>·</span>
+            <span>Resend</span>
+            <StatusBadge status={hasResend ? "active" : "inactive"} label={hasResend ? "configured" : "not configured"} />
+          </div>
           <button type="submit" disabled={busy} className="btn-primary disabled:opacity-50">
             {busy ? "Saving…" : "Save"}
           </button>

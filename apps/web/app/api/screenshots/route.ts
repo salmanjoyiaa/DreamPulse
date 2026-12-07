@@ -8,6 +8,11 @@ export async function GET(request: NextRequest) {
   if ("error" in auth) return auth.error;
 
   const mineOnly = request.nextUrl.searchParams.get("mine") === "1";
+  const includeSkipped = request.nextUrl.searchParams.get("includeSkipped") === "1";
+  const recentLimit = Math.min(
+    24,
+    Math.max(1, Number(request.nextUrl.searchParams.get("limit") || "48") || 48),
+  );
   let query = auth.service
     .from("screenshots")
     .select(
@@ -16,6 +21,7 @@ export async function GET(request: NextRequest) {
       membership_id,
       object_path,
       capture_status,
+      skip_reason,
       captured_at,
       expires_at,
       bytes,
@@ -27,10 +33,15 @@ export async function GET(request: NextRequest) {
     `,
     )
     .eq("organization_id", auth.organizationId)
-    .eq("capture_status", "captured")
     .gt("expires_at", new Date().toISOString())
     .order("captured_at", { ascending: false })
-    .limit(48);
+    .limit(recentLimit);
+
+  if (includeSkipped && (mineOnly || auth.role === "employee")) {
+    query = query.in("capture_status", ["captured", "skipped"]);
+  } else {
+    query = query.eq("capture_status", "captured");
+  }
 
   if (mineOnly || auth.role === "employee") {
     query = query.eq("membership_id", auth.membershipId);
@@ -70,6 +81,8 @@ export async function GET(request: NextRequest) {
         memberName: profile?.full_name || "Unknown",
         capturedAt: row.captured_at,
         expiresAt: row.expires_at,
+        captureStatus: row.capture_status,
+        skipReason: row.skip_reason,
         width: row.width,
         height: row.height,
         url,

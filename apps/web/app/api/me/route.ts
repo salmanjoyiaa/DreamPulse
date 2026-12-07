@@ -20,10 +20,16 @@ export async function GET() {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, email, avatar_url, avatar_path, gender, onboarding_complete, profile_completed_at",
+      "id, full_name, email, avatar_url, avatar_path, gender, onboarding_complete, profile_completed_at, invite_expires_at",
     )
     .eq("id", user.id)
     .maybeSingle();
+
+  const inviteExpired =
+    Boolean(profile) &&
+    profile!.onboarding_complete === false &&
+    Boolean(profile!.invite_expires_at) &&
+    new Date(profile!.invite_expires_at as string).getTime() < Date.now();
 
   const membership = await resolveMembership(supabase, user.id);
   const platformAdmin = await isPlatformAdmin(supabase, user.id);
@@ -91,5 +97,7 @@ export async function GET() {
     organizationId: membership?.organization_id ?? null,
     isPlatformAdmin: platformAdmin,
     onboardingComplete: Boolean(profile?.onboarding_complete),
+    inviteExpiresAt: profile?.invite_expires_at ?? null,
+    inviteExpired,
   });
 }

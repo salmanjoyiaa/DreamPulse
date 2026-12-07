@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "../_lib/supabase-browser";
 import type { PulseRow } from "../_lib/pulse-types";
+import { SkeletonBlock } from "./empty-state";
 import { PulseTable } from "./pulse-table";
 
 type PulsePayload = {
@@ -77,7 +78,7 @@ export function LivePulseBoard({ enableRealtime = true }: { enableRealtime?: boo
   }, [enableRealtime, load]);
 
   if (loading || !data) {
-    return <div className="h-36 animate-pulse rounded-sm bg-white/10" />;
+    return <SkeletonBlock className="h-40" />;
   }
 
   return (
@@ -89,7 +90,7 @@ export function LivePulseBoard({ enableRealtime = true }: { enableRealtime?: boo
         </span>
         <span>updated {new Date(data.updatedAt).toLocaleTimeString()}</span>
       </div>
-      <div className="grid grid-cols-5 gap-2 text-xs">
+      <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
         <Badge label="Working" value={data.summary.working} />
         <Badge label="Break" value={data.summary.onBreak} />
         <Badge label="Auto-break" value={data.summary.autoBreak} />
@@ -103,9 +104,9 @@ export function LivePulseBoard({ enableRealtime = true }: { enableRealtime?: boo
 
 function Badge({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-sm border border-white/10 bg-black/20 p-2">
+    <div className="rounded-xl border border-[color:var(--line)] bg-black/20 p-2.5">
       <p className="text-[color:var(--muted)]">{label}</p>
-      <p className="mt-1 text-sm">{value}</p>
+      <p className="mt-1 text-sm font-semibold tabular">{value}</p>
     </div>
   );
 }

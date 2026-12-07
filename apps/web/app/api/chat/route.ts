@@ -4,62 +4,120 @@ import { z } from "zod";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
+  answerFromContextPack,
+  buildAssistantContextPack,
+  contextPackJson,
+  employeePeerPrivateRefusal,
+  loadOrgPeerNamesForPrivacyCheck,
+  normalizeOrgRole,
+  roleHasAssistantUse,
+} from "../../_lib/assistant-context";
+import { resolveMembership } from "../../_lib/org-context";
+import {
   isMutationAttempt,
-  OrgRoleSchema,
   roleSystemPrompt,
   sanitizeQuestion,
 } from "../../_lib/security";
-
-const safeAnswers: Record<string, string> = {
-  "verified hours today":
-    "Today verified net work is 212h 40m across seeded headcount. Source: workforce daily summary / accepted intervals for the current date range.",
-  "pending approvals":
-    "There are open approvals in the queue (time corrections and leave). Source: dreampulse.approvals filtered by status=open.",
-  "live pulses":
-    "Live pulses combine desktop heartbeats, desktop events, and web presence. Managers and admins see org-wide live status; employees see their own pulse plus anonymized totals.",
-};
+import { createSupabaseRouteClient } from "../../_lib/supabase-route";
+import { getSupabaseServiceRoleClient } from "../../_lib/supabase-server";
 
 const requestSchema = z.object({
   question: z.string().min(2).max(800),
-  role: OrgRoleSchema.optional().nullable(),
 });
 
 export async function POST(request: NextRequest) {
+  const supabase = await createSupabaseRouteClient();
+  if (!supabase) {
+    return NextResponse.json({ error: "supabase_unconfigured" }, { status: 503 });
+  }
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
   const parsed = requestSchema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json({ answer: "Invalid question payload." }, { status: 400 });
   }
 
-  const question = sanitizeQuestion(parsed.data.question).toLowerCase();
-  const role = parsed.data.role ?? null;
+  const rawQuestion = sanitizeQuestion(parsed.data.question);
+  const questionLower = rawQuestion.toLowerCase();
 
-  if (isMutationAttempt(question)) {
+  if (isMutationAttempt(rawQuestion)) {
     return NextResponse.json({
       answer:
         "I am read-only (blue-team stance). I explain analytics and policy but never approve, mutate roles, or run privileged actions.",
     });
   }
 
-  const match = Object.keys(safeAnswers).find((k) => question.includes(k));
-  if (match) {
-    return NextResponse.json({ answer: safeAnswers[match], scopedRole: role });
+  const membership = await resolveMembership(supabase, user.id);
+  if (!membership?.organization_id) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const role = String(membership.role || "employee");
+  const orgRole = normalizeOrgRole(role);
+  const db = getSupabaseServiceRoleClient() ?? supabase;
+
+  const mayUse = await roleHasAssistantUse(db, role);
+  if (!mayUse) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const org = membership.organizations as { name?: string } | null | undefined;
+  const contextPack = await buildAssistantContextPack({
+    db,
+    organizationId: membership.organization_id as string,
+    membershipId: membership.id as string,
+    userId: user.id,
+    role,
+    organizationName: org?.name,
+  });
+
+  const viewerName =
+    contextPack.viewer?.fullName ||
+    (await db.from("profiles").select("full_name").eq("id", user.id).maybeSingle()).data
+      ?.full_name ||
+    "You";
+
+  if (role === "employee") {
+    const peerNames = await loadOrgPeerNamesForPrivacyCheck(
+      db,
+      membership.organization_id as string,
+    );
+    const refusal = employeePeerPrivateRefusal(rawQuestion, role, viewerName, peerNames);
+    if (refusal) {
+      return NextResponse.json({ answer: refusal, scopedRole: role });
+    }
+  }
+
+  const derived = answerFromContextPack(questionLower, contextPack);
+  if (derived) {
+    return NextResponse.json({ answer: derived, scopedRole: role });
   }
 
   const groqKey = resolveGroqKey();
   if (!groqKey) {
     return NextResponse.json({
       answer:
-        "I can answer read-only analytics and policy questions. Add GROQ_API_KEY for richer responses.",
+        "I can answer read-only analytics and policy questions from your scoped data. Add GROQ_API_KEY for richer natural-language answers.",
+      scopedRole: role,
     });
   }
 
+  const packText = contextPackJson(contextPack);
   const client = new Groq({ apiKey: groqKey });
   const completion = await client.chat.completions.create({
     model: "llama-3.3-70b-versatile",
     temperature: 0.1,
     messages: [
-      { role: "system", content: roleSystemPrompt(role) },
-      { role: "user", content: sanitizeQuestion(parsed.data.question) },
+      { role: "system", content: roleSystemPrompt(orgRole, packText) },
+      { role: "user", content: rawQuestion },
     ],
   });
 

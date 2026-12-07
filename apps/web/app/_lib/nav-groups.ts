@@ -36,6 +36,7 @@ export function adminNav(active: string, badges?: { people?: string; leave?: str
       title: "Admin",
       items: [
         { href: "/admin/policies", label: "Policies", active: active === "policies" },
+        { href: "/admin/audit", label: "Audit", active: active === "audit" },
         { href: "/admin/devices", label: "Devices", active: active === "devices" },
         { href: "/admin/reports", label: "Reports", active: active === "reports" },
         { href: "/admin/settings", label: "Settings", active: active === "settings" },

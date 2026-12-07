@@ -61,6 +61,42 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ team: data });
 }
 
+const patchSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().trim().min(2).max(80).optional(),
+  departmentId: z.string().uuid().nullable().optional(),
+  managerMembershipId: z.string().uuid().nullable().optional(),
+});
+
+export async function PATCH(request: NextRequest) {
+  const auth = await requireOrgAdminSession();
+  if ("error" in auth) return auth.error;
+
+  const parsed = patchSchema.safeParse(await request.json());
+  if (!parsed.success) return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
+
+  const { id, name, departmentId, managerMembershipId } = parsed.data;
+  const updates: Record<string, unknown> = {};
+  if (name !== undefined) updates.name = name;
+  if (departmentId !== undefined) updates.department_id = departmentId;
+  if (managerMembershipId !== undefined) updates.manager_membership_id = managerMembershipId;
+
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json({ error: "no_updates" }, { status: 400 });
+  }
+
+  const { data, error } = await auth.service
+    .from("teams")
+    .update(updates)
+    .eq("id", id)
+    .eq("organization_id", auth.organizationId)
+    .select("id, name, department_id, manager_membership_id")
+    .single();
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true, team: data });
+}
+
 export async function DELETE(request: NextRequest) {
   const auth = await requireOrgAdminSession();
   if ("error" in auth) return auth.error;

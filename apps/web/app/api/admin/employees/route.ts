@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveMembership } from "../../../_lib/org-context";
 import { isAdminCapableRole } from "../../../_lib/role-redirect";
-import { OrgRoleSchema } from "../../../_lib/security";
+import { OrgRoleSchema, type OrgRole } from "../../../_lib/security";
 import { createSupabaseRouteClient } from "../../../_lib/supabase-route";
 import {
   getSupabaseServiceRoleClient,
@@ -173,6 +173,7 @@ export async function POST(request: NextRequest) {
     request.headers.get("origin") ??
     "http://localhost:3000";
   const redirectTo = `${siteUrl}/auth/callback?next=${encodeURIComponent("/onboarding")}`;
+  const inviteExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
   let userId: string;
   let inviteSent = false;
@@ -192,15 +193,16 @@ export async function POST(request: NextRequest) {
     }
     userId = data.user.id;
   } else {
+    // Admin-only invite: employee completes photo/name/password on /onboarding within 24h.
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo,
-      data: { full_name },
+      data: { full_name, invite_expires_at: inviteExpiresAt },
     });
     if (error || !data.user) {
       const link = await admin.auth.admin.generateLink({
         type: "invite",
         email,
-        options: { redirectTo, data: { full_name } },
+        options: { redirectTo, data: { full_name, invite_expires_at: inviteExpiresAt } },
       });
       if (link.error || !link.data.user) {
         return NextResponse.json(
@@ -223,6 +225,7 @@ export async function POST(request: NextRequest) {
     email,
     full_name,
     onboarding_complete: false,
+    invite_expires_at: password ? null : inviteExpiresAt,
   });
 
   const { data: membershipRow, error: memError } = await admin
@@ -250,7 +253,132 @@ export async function POST(request: NextRequest) {
     membershipId,
     inviteSent,
     pending: !password,
+    inviteExpiresAt: password ? null : inviteExpiresAt,
   });
+}
+
+const PatchBodySchema = {
+  parse(body: Record<string, unknown>) {
+    const membershipId =
+      typeof body.membershipId === "string" ? body.membershipId.trim() : "";
+    if (!membershipId) return { ok: false as const, error: "missing_membershipId" };
+
+    const updates: {
+      role?: OrgRole;
+      department?: string | null;
+      title?: string | null;
+      is_active?: boolean;
+      full_name?: string;
+    } = {};
+
+    if (body.role !== undefined) {
+      const roleResult = OrgRoleSchema.safeParse(body.role);
+      if (!roleResult.success || roleResult.data === "owner" || roleResult.data === "superadmin") {
+        return { ok: false as const, error: "invalid_role" };
+      }
+      updates.role = roleResult.data;
+    }
+    if (body.department !== undefined) {
+      updates.department =
+        typeof body.department === "string" && body.department.trim()
+          ? body.department.trim()
+          : null;
+    }
+    if (body.title !== undefined) {
+      updates.title =
+        typeof body.title === "string" && body.title.trim() ? body.title.trim() : null;
+    }
+    if (typeof body.is_active === "boolean") {
+      updates.is_active = body.is_active;
+    }
+    if (typeof body.full_name === "string" && body.full_name.trim()) {
+      updates.full_name = body.full_name.trim();
+    }
+
+    if (
+      updates.role === undefined &&
+      updates.department === undefined &&
+      updates.title === undefined &&
+      updates.is_active === undefined &&
+      updates.full_name === undefined
+    ) {
+      return { ok: false as const, error: "no_updates" };
+    }
+
+    return { ok: true as const, data: { membershipId, updates } };
+  },
+};
+
+export async function PATCH(request: NextRequest) {
+  const auth = await requireAdminSession();
+  if ("error" in auth && auth.error) return auth.error;
+
+  const admin = getSupabaseServiceRoleClient();
+  if (!admin) {
+    return NextResponse.json(serviceRoleConfigError(), { status: 503 });
+  }
+
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const parsed = PatchBodySchema.parse(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  const { membershipId, updates } = parsed.data;
+  const organizationId = auth.organizationId!;
+
+  const { data: membership, error: fetchError } = await admin
+    .from("organization_memberships")
+    .select("id, user_id, organization_id, role")
+    .eq("id", membershipId)
+    .eq("organization_id", organizationId)
+    .maybeSingle();
+
+  if (fetchError || !membership) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+
+  const memPatch: Record<string, unknown> = {};
+  if (updates.role !== undefined) memPatch.role = updates.role;
+  if (updates.department !== undefined) memPatch.department = updates.department;
+  if (updates.title !== undefined) memPatch.title = updates.title;
+  if (updates.is_active !== undefined) memPatch.is_active = updates.is_active;
+
+  if (Object.keys(memPatch).length > 0) {
+    const { error: updateError } = await admin
+      .from("organization_memberships")
+      .update(memPatch)
+      .eq("id", membershipId);
+    if (updateError) {
+      return NextResponse.json({ error: updateError.message }, { status: 500 });
+    }
+  }
+
+  if (updates.full_name !== undefined) {
+    const { error: profileError } = await admin
+      .from("profiles")
+      .update({ full_name: updates.full_name })
+      .eq("id", membership.user_id);
+    if (profileError) {
+      return NextResponse.json({ error: profileError.message }, { status: 500 });
+    }
+  }
+
+  if (updates.is_active === true) {
+    await admin
+      .from("member_live_status")
+      .upsert(
+        {
+          membership_id: membershipId,
+          organization_id: organizationId,
+          status: "offline",
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "membership_id" },
+      );
+  }
+
+  return NextResponse.json({ ok: true, membershipId });
 }
 
 export async function DELETE(request: NextRequest) {

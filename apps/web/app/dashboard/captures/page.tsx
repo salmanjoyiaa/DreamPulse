@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DashboardShell } from "../../_components/dashboard-shell";
+import { EmptyState } from "../../_components/empty-state";
 import { employeeNav } from "../../_lib/nav-groups";
 
 type Shot = {
@@ -37,15 +38,21 @@ export default function EmployeeCapturesPage() {
       groups={employeeNav("captures")}
       role="employee"
     >
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
-      <section className="panel p-5">
-        <h1 className="text-lg font-semibold">My captures</h1>
-        <p className="mt-1 text-sm text-[color:var(--muted)]">
+      <div className="mb-6">
+        <h1 className="page-title">My captures</h1>
+        <p className="page-subtitle">
           Screenshots expire after 7 days. Only you and your org admins can see these.
         </p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      </div>
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
+      {items.length === 0 && !error ? (
+        <section className="panel overflow-hidden">
+          <EmptyState title="No captures yet" description="Desktop tracker uploads appear here when policy allows." />
+        </section>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((shot) => (
-            <article key={shot.id} className="overflow-hidden rounded-lg border border-[color:var(--line)]">
+            <article key={shot.id} className="panel overflow-hidden">
               {shot.url || shot.signedUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -64,10 +71,7 @@ export default function EmployeeCapturesPage() {
             </article>
           ))}
         </div>
-        {items.length === 0 ? (
-          <p className="mt-6 text-sm text-[color:var(--muted)]">No captures yet for your account.</p>
-        ) : null}
-      </section>
+      )}
     </DashboardShell>
   );
 }

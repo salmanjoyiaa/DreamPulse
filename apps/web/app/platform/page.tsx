@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DashboardShell } from "../_components/dashboard-shell";
+import { StatusBadge } from "../_components/status-badge";
 import { platformNav } from "./_lib/nav";
 
 type Tenant = {
@@ -85,44 +86,49 @@ export default function PlatformPage() {
       profile={{ name: "Platform admin", role: "Super admin" }}
       groups={platformNav("overview", newRequests)}
     >
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
+
+      <div className="mb-6">
+        <h1 className="page-title">Platform overview</h1>
+        <p className="page-subtitle">Provision tenants, monitor status, and triage pricing requests.</p>
+      </div>
 
       <div className="grid gap-3 md:grid-cols-5">
-        <Link href="/platform/tenants" className="panel block p-4 transition hover:border-[color:var(--pulse)]/40">
+        <Link href="/platform/tenants" className="panel kpi block p-4 transition">
           <p className="text-xs text-[color:var(--muted)]">Tenants</p>
           <p className="mt-2 text-2xl font-semibold tabular-nums">{tenants.length}</p>
         </Link>
         <Kpi label="Active" value={String(tenants.filter((t) => t.status === "active").length)} />
         <Kpi label="Onboarding" value={String(tenants.filter((t) => t.status === "onboarding").length)} />
         <Kpi label="Suspended" value={String(tenants.filter((t) => t.status === "suspended").length)} />
-        <Link href="/platform/requests" className="panel block p-4 transition hover:border-[color:var(--pulse)]/40">
+        <Link href="/platform/requests" className="panel kpi block p-4 transition">
           <p className="text-xs text-[color:var(--muted)]">New pricing requests</p>
           <p className="mt-2 text-2xl font-semibold tabular-nums text-[color:var(--pulse)]">{newRequests}</p>
         </Link>
       </div>
 
       <section className="panel mt-6 p-5">
-        <h2 className="text-lg font-semibold">Create organization</h2>
+        <h2 className="section-title">Create organization</h2>
         <p className="mt-1 text-sm text-[color:var(--muted)]">
           Assign a plan and issue org admin email + password. No billing checkout.
         </p>
         <form onSubmit={createTenant} className="mt-4 grid gap-3 md:grid-cols-2">
           <input
-            className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+            className="dp-input"
             placeholder="Company name"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
           />
           <input
-            className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+            className="dp-input"
             placeholder="slug-lowercase"
             value={form.slug}
             onChange={(e) => setForm({ ...form, slug: e.target.value })}
             required
           />
           <select
-            className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+            className="dp-input"
             value={form.planTier}
             onChange={(e) => setForm({ ...form, planTier: e.target.value })}
           >
@@ -131,7 +137,7 @@ export default function PlatformPage() {
             <option value="enterprise">Enterprise</option>
           </select>
           <input
-            className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+            className="dp-input"
             placeholder="Admin full name"
             value={form.adminFullName}
             onChange={(e) => setForm({ ...form, adminFullName: e.target.value })}
@@ -139,7 +145,7 @@ export default function PlatformPage() {
           />
           <input
             type="email"
-            className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+            className="dp-input"
             placeholder="Admin email"
             value={form.adminEmail}
             onChange={(e) => setForm({ ...form, adminEmail: e.target.value })}
@@ -147,7 +153,7 @@ export default function PlatformPage() {
           />
           <input
             type="password"
-            className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+            className="dp-input"
             placeholder="Admin password"
             value={form.adminPassword}
             onChange={(e) => setForm({ ...form, adminPassword: e.target.value })}
@@ -155,7 +161,7 @@ export default function PlatformPage() {
             minLength={8}
           />
           <select
-            className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+            className="dp-input"
             value={form.adminGender}
             onChange={(e) => setForm({ ...form, adminGender: e.target.value })}
           >
@@ -169,30 +175,47 @@ export default function PlatformPage() {
         </form>
       </section>
 
-      <section className="panel mt-6 overflow-x-auto p-0">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[color:var(--line)] text-[color:var(--muted)]">
-            <tr>
-              <th className="px-4 py-3">Tenant</th>
-              <th className="px-4 py-3">Plan</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Limit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tenants.map((t) => (
-              <tr key={t.id} className="border-b border-[color:var(--line)]/60">
-                <td className="px-4 py-3">
-                  <div className="font-medium">{t.name}</div>
-                  <div className="text-xs text-[color:var(--muted)]">{t.slug}</div>
-                </td>
-                <td className="px-4 py-3 capitalize">{t.plan_tier}</td>
-                <td className="px-4 py-3 capitalize">{t.status}</td>
-                <td className="px-4 py-3">{t.employee_limit}</td>
+      <section className="panel mt-6 overflow-hidden">
+        <div className="section-head border-b border-[color:var(--line)] px-5 py-4">
+          <h2 className="section-title">Recent tenants</h2>
+          <Link href="/platform/tenants" className="section-link">
+            Manage all
+          </Link>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="dp-table">
+            <thead>
+              <tr>
+                <th>Tenant</th>
+                <th>Plan</th>
+                <th>Status</th>
+                <th>Limit</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {tenants.map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    <div className="font-medium">{t.name}</div>
+                    <div className="text-xs text-[color:var(--muted)]">{t.slug}</div>
+                  </td>
+                  <td className="capitalize">{t.plan_tier}</td>
+                  <td>
+                    <StatusBadge status={t.status} />
+                  </td>
+                  <td className="tabular-nums">{t.employee_limit}</td>
+                </tr>
+              ))}
+              {tenants.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-[color:var(--muted)]">
+                    No tenants yet. Create one above.
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
       </section>
     </DashboardShell>
   );
@@ -200,7 +223,7 @@ export default function PlatformPage() {
 
 function Kpi({ label, value }: { label: string; value: string }) {
   return (
-    <div className="panel p-4">
+    <div className="panel kpi p-4">
       <p className="text-xs text-[color:var(--muted)]">{label}</p>
       <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
     </div>

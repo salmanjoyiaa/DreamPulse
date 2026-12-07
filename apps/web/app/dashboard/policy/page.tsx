@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DashboardShell } from "../../_components/dashboard-shell";
+import { StatusBadge } from "../../_components/status-badge";
 import { employeeNav } from "../../_lib/nav-groups";
 
 type PolicyPayload = {
@@ -65,24 +66,31 @@ export default function EmployeePolicyPage() {
       groups={employeeNav("policy")}
       role="employee"
     >
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
-      <section className="panel max-w-2xl p-6">
-        <h1 className="text-xl font-semibold">Policy & devices</h1>
+      <div className="mb-6">
+        <h1 className="page-title">Policy & devices</h1>
+        <p className="page-subtitle">Organization capture policy and your acknowledgement status.</p>
+      </div>
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
+      <section className="panel max-w-2xl p-5">
         {!policy ? (
-          <p className="mt-3 text-sm text-[color:var(--muted)]">
+          <p className="text-sm text-[color:var(--muted)]">
             Your organization has not published a capture policy yet. Screenshots stay off.
           </p>
         ) : (
           <>
-            <p className="mt-3 text-sm text-[color:var(--muted)]">
-              Version <strong className="text-white">{label}</strong>
-              {" · "}
+            <div className="section-head">
+              <h2 className="section-title">{label}</h2>
+              {payload.acknowledged ? (
+                <StatusBadge status="approved" label="Acknowledged" />
+              ) : (
+                <StatusBadge status="pending" label="Acknowledgement required" />
+              )}
+            </div>
+            <p className="text-sm text-[color:var(--muted)]">
               Screenshots {shots ? "enabled" : "disabled"}
               {policy.retention_hours ? ` · ${policy.retention_hours}h retention` : ""}
             </p>
-            {payload.acknowledged ? (
-              <p className="mt-4 text-sm text-[color:var(--green)]">You have acknowledged this policy.</p>
-            ) : (
+            {!payload.acknowledged ? (
               <button
                 type="button"
                 disabled={busy}
@@ -91,6 +99,8 @@ export default function EmployeePolicyPage() {
               >
                 Acknowledge policy
               </button>
+            ) : (
+              <p className="mt-4 text-sm text-[color:var(--muted)]">You have acknowledged this policy version.</p>
             )}
           </>
         )}

@@ -1,23 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "../_components/app-shell";
 
 type Message = { role: "user" | "assistant"; text: string };
-type Role = "superadmin" | "admin" | "manager" | "employee";
 
-const roles: { id: Role; label: string }[] = [
-  { id: "superadmin", label: "Superadmin" },
-  { id: "admin", label: "Admin" },
-  { id: "manager", label: "Manager" },
-  { id: "employee", label: "Employee" },
-];
+function roleLabel(role: string | null | undefined): string {
+  if (!role) return "Member";
+  return role.replace(/_/g, " ");
+}
 
 export default function ChatPage() {
   const [question, setQuestion] = useState("");
-  const [role, setRole] = useState<Role>("admin");
+  const [scopedRole, setScopedRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+
+  useEffect(() => {
+    void (async () => {
+      const res = await fetch("/api/me");
+      if (!res.ok) return;
+      const data = (await res.json()) as { role?: string | null };
+      setScopedRole(data.role ?? null);
+    })();
+  }, []);
 
   async function ask() {
     if (!question.trim()) return;
@@ -29,32 +35,28 @@ export default function ChatPage() {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: userMessage.text, role }),
+      body: JSON.stringify({ question: userMessage.text }),
     });
-    const data = (await res.json()) as { answer: string };
-    setMessages((prev) => [...prev, { role: "assistant", text: data.answer }]);
+    const data = (await res.json()) as { answer?: string; error?: string; scopedRole?: string };
+    if (data.scopedRole) setScopedRole(data.scopedRole);
+    const answer =
+      res.status === 401
+        ? "Sign in to use Ask DreamPulse."
+        : data.answer || data.error || "No answer available.";
+    setMessages((prev) => [...prev, { role: "assistant", text: answer }]);
     setLoading(false);
   }
 
   return (
     <AppShell title="Ask DreamPulse" subtitle="Read-only analytics · role-scoped · OWASP-hardened">
       <div className="panel mt-6 p-4">
-        <div className="mb-4 flex flex-wrap gap-2">
-          {roles.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => setRole(r.id)}
-              className={`rounded-md border px-3 py-1.5 text-xs transition ${
-                role === r.id
-                  ? "border-[color:var(--pulse)] bg-[color:var(--pulse)]/15 text-white"
-                  : "border-[color:var(--line)] text-[color:var(--muted)] hover:border-white/25"
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        <p className="mb-4 text-xs text-[color:var(--muted)]">
+          Scoped as{" "}
+          <span className="rounded-md border border-[color:var(--line)] px-2 py-0.5 uppercase tracking-wide text-[color:var(--pulse)]">
+            {roleLabel(scopedRole)}
+          </span>
+          . Answers use live org data for your permission level only.
+        </p>
         <div className="space-y-3">
           {messages.map((m, i) => (
             <div key={`${m.role}-${i}`} className="rounded-lg border border-[color:var(--line)] p-3">

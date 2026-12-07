@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DashboardShell } from "../../_components/dashboard-shell";
+import { EmptyState } from "../../_components/empty-state";
+import { StatusBadge } from "../../_components/status-badge";
 import { platformNav } from "../_lib/nav";
 
 type Tenant = {
@@ -65,74 +67,86 @@ export default function PlatformTenantsPage() {
         </Link>
       }
     >
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
+
+      <div className="mb-6">
+        <h1 className="page-title">Tenants</h1>
+        <p className="page-subtitle">Change plan tier, activate, or suspend organizations.</p>
+      </div>
+
       <section className="panel overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-white/[0.03] text-[color:var(--muted)]">
-            <tr>
-              <th className="px-5 py-3 font-medium">Tenant</th>
-              <th className="px-5 py-3 font-medium">Plan</th>
-              <th className="px-5 py-3 font-medium">Status</th>
-              <th className="px-5 py-3 font-medium">Seats</th>
-              <th className="px-5 py-3 font-medium" />
-            </tr>
-          </thead>
-          <tbody>
-            {tenants.map((t) => (
-              <tr key={t.id} className="border-t border-[color:var(--line)]">
-                <td className="px-5 py-3">
-                  <div className="font-medium">{t.name}</div>
-                  <div className="text-xs text-[color:var(--muted)]">{t.slug}</div>
-                </td>
-                <td className="px-5 py-3">
-                  <select
-                    className="h-9 rounded-md border border-[color:var(--line)] bg-black/30 px-2"
-                    value={t.plan_tier}
-                    disabled={busyId === t.id}
-                    onChange={(e) => void patch(t.id, { planTier: e.target.value })}
-                  >
-                    <option value="basic">basic</option>
-                    <option value="pro">pro</option>
-                    <option value="enterprise">enterprise</option>
-                  </select>
-                </td>
-                <td className="px-5 py-3 capitalize">{t.status}</td>
-                <td className="px-5 py-3">{t.employee_limit}</td>
-                <td className="px-5 py-3 text-right">
-                  <div className="flex justify-end gap-2">
-                    {t.status !== "active" ? (
-                      <button
-                        type="button"
-                        className="btn-primary text-xs"
+        {tenants.length === 0 ? (
+          <EmptyState
+            title="No tenants yet"
+            description="Provision your first organization from the overview."
+            actionHref="/platform"
+            actionLabel="Go to overview"
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="dp-table">
+              <thead>
+                <tr>
+                  <th>Tenant</th>
+                  <th>Plan</th>
+                  <th>Status</th>
+                  <th>Seats</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {tenants.map((t) => (
+                  <tr key={t.id}>
+                    <td>
+                      <div className="font-medium">{t.name}</div>
+                      <div className="text-xs text-[color:var(--muted)]">{t.slug}</div>
+                    </td>
+                    <td>
+                      <select
+                        className="dp-input h-9 w-auto min-w-[7rem] py-0"
+                        value={t.plan_tier}
                         disabled={busyId === t.id}
-                        onClick={() => void patch(t.id, { status: "active" })}
+                        onChange={(e) => void patch(t.id, { planTier: e.target.value })}
                       >
-                        Activate
-                      </button>
-                    ) : null}
-                    {t.status !== "suspended" ? (
-                      <button
-                        type="button"
-                        className="btn-ghost text-xs"
-                        disabled={busyId === t.id}
-                        onClick={() => void patch(t.id, { status: "suspended" })}
-                      >
-                        Suspend
-                      </button>
-                    ) : null}
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {tenants.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-5 py-8 text-[color:var(--muted)]">
-                  No tenants yet. Provision from Overview.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+                        <option value="basic">basic</option>
+                        <option value="pro">pro</option>
+                        <option value="enterprise">enterprise</option>
+                      </select>
+                    </td>
+                    <td>
+                      <StatusBadge status={t.status} />
+                    </td>
+                    <td className="tabular-nums">{t.employee_limit}</td>
+                    <td className="text-right">
+                      <div className="flex justify-end gap-2">
+                        {t.status !== "active" ? (
+                          <button
+                            type="button"
+                            className="btn-primary text-xs disabled:opacity-50"
+                            disabled={busyId === t.id}
+                            onClick={() => void patch(t.id, { status: "active" })}
+                          >
+                            Activate
+                          </button>
+                        ) : null}
+                        {t.status !== "suspended" ? (
+                          <button
+                            type="button"
+                            className="btn-ghost text-xs disabled:opacity-50"
+                            disabled={busyId === t.id}
+                            onClick={() => void patch(t.id, { status: "suspended" })}
+                          >
+                            Suspend
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </DashboardShell>
   );

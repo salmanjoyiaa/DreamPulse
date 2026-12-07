@@ -2,82 +2,67 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
+import { PulseLogo } from "../_components/pulse-logo";
 import { redirectPathForRole } from "../_lib/role-redirect";
 import { createSupabaseBrowserClient } from "../_lib/supabase-browser";
-
-type AuthMode = "password" | "magic_link";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
+  const inviteExpired = searchParams.get("invite") === "expired";
 
-  const [mode, setMode] = useState<AuthMode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const redirectTo = useMemo(() => {
-    if (typeof window === "undefined") return undefined;
-    const origin = window.location.origin;
-    const dest = nextPath ?? "/dashboard";
-    return `${origin}/auth/callback?next=${encodeURIComponent(dest)}`;
-  }, [nextPath]);
+  const [error, setError] = useState<string | null>(
+    inviteExpired
+      ? "Your invite link has expired. Ask your admin to send a new invite."
+      : null,
+  );
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setMessage(null);
 
     try {
       const supabase = createSupabaseBrowserClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
 
-      if (mode === "password") {
-        const identifier = email.trim();
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: identifier,
-          password,
-        });
-        if (signInError) {
-          setError(signInError.message);
+      const meRes = await fetch("/api/me");
+      let destination = nextPath ?? "/dashboard";
+      if (meRes.ok) {
+        const me = (await meRes.json()) as {
+          role?: string | null;
+          isPlatformAdmin?: boolean;
+          onboardingComplete?: boolean;
+          inviteExpired?: boolean;
+        };
+        if (me.inviteExpired) {
+          await supabase.auth.signOut();
+          setError("Your invite link has expired. Ask your admin to send a new invite.");
           return;
         }
-        const meRes = await fetch("/api/me");
-        let destination = nextPath ?? "/dashboard";
-        if (meRes.ok) {
-          const me = (await meRes.json()) as {
-            role?: string | null;
-            isPlatformAdmin?: boolean;
-            onboardingComplete?: boolean;
-          };
-          if (!me.onboardingComplete) {
-            destination = "/onboarding";
-          } else {
-            destination = redirectPathForRole(me.role, nextPath, {
-              isPlatformAdmin: me.isPlatformAdmin,
-            });
-          }
+        if (!me.onboardingComplete) {
+          destination = "/onboarding";
+        } else {
+          destination = redirectPathForRole(me.role, nextPath, {
+            isPlatformAdmin: me.isPlatformAdmin,
+          });
         }
-        router.push(destination);
-        router.refresh();
-        return;
       }
-
-      const { error: otpError } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
-        options: {
-          emailRedirectTo: redirectTo,
-        },
-      });
-      if (otpError) {
-        setError(otpError.message);
-        return;
-      }
-      setMessage("Check your email for the magic link.");
+      router.push(destination);
+      router.refresh();
     } catch {
       setError(
         "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to apps/web/.env.local.",
@@ -88,88 +73,137 @@ function LoginForm() {
   }
 
   return (
-    <main className="mx-auto flex min-h-full max-w-md flex-col justify-center px-6 py-16">
-      <div className="mb-6 flex items-center gap-2">
-        <span className="pulse-dot" />
-        <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-      </div>
-      <p className="mb-8 text-sm text-[color:var(--muted)]">
-        Email and password, or a one-time magic link.
-      </p>
-
-      <div className="mb-4 flex gap-2 text-sm">
-        <button
-          type="button"
-          className={`rounded-sm border px-3 py-1.5 ${mode === "password" ? "border-[color:var(--pulse)] text-[color:var(--pulse)]" : "border-white/10 text-[color:var(--muted)]"}`}
-          onClick={() => setMode("password")}
-        >
-          Password
-        </button>
-        <button
-          type="button"
-          className={`rounded-sm border px-3 py-1.5 ${mode === "magic_link" ? "border-[color:var(--pulse)] text-[color:var(--pulse)]" : "border-white/10 text-[color:var(--muted)]"}`}
-          onClick={() => setMode("magic_link")}
-        >
-          Magic link
-        </button>
-      </div>
-
-      <form onSubmit={onSubmit} className="panel space-y-4 p-6">
-        <label className="block text-sm">
-          <span className="mb-1 block text-[color:var(--muted)]">Email (username)</span>
-          <input
-            type="text"
-            required
-            autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-sm border border-white/10 bg-black/30 px-3 py-2 outline-none focus:border-[color:var(--pulse)]"
-          />
-        </label>
-
-        {mode === "password" ? (
-          <label className="block text-sm">
-            <span className="mb-1 block text-[color:var(--muted)]">Password</span>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-sm border border-white/10 bg-black/30 px-3 py-2 outline-none focus:border-[color:var(--pulse)]"
-            />
-          </label>
-        ) : (
-          <p className="text-xs text-[color:var(--muted)]">
-            We will email a secure link. No password required.
+    <main className="relative grid min-h-screen lg:grid-cols-2">
+      <section className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(900px 520px at 20% 10%, rgba(255,105,52,.28), transparent 55%), radial-gradient(700px 420px at 80% 80%, rgba(255,173,82,.12), transparent 50%), linear-gradient(165deg, #120e0c 0%, #090909 45%, #0c0a09 100%)",
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.22]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+            maskImage: "radial-gradient(ellipse at 40% 30%, black 10%, transparent 70%)",
+          }}
+        />
+        <div className="relative z-10 flex items-center gap-3">
+          <PulseLogo size={36} />
+          <div>
+            <p className="display text-lg tracking-tight">DreamPulse</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-[color:var(--muted)]">Workforce attendance</p>
+          </div>
+        </div>
+        <div className="relative z-10 max-w-md">
+          <p className="display text-4xl leading-[1.08] tracking-tight xl:text-5xl">
+            Clock in with confidence.
           </p>
-        )}
-
-        {error ? (
-          <p className="text-sm text-[color:var(--red)]" role="alert">
-            {error}
+          <p className="mt-5 text-base leading-relaxed text-[color:var(--muted)]">
+            Secure email and password access for your organization. New teammates join through an admin invite — never a
+            public magic link.
           </p>
-        ) : null}
-        {message ? (
-          <p className="text-sm text-[color:var(--green)]" role="status">
-            {message}
+          <ul className="mt-8 space-y-3 text-sm text-[color:var(--muted)]">
+            <li className="flex gap-2">
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--pulse)]" />
+              Desktop tracker with idle auto-break
+            </li>
+            <li className="flex gap-2">
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--pulse)]" />
+              Project time, leave, and policy-aware capture
+            </li>
+            <li className="flex gap-2">
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--pulse)]" />
+              Invite links expire in 24 hours
+            </li>
+          </ul>
+        </div>
+        <p className="relative z-10 text-xs text-[color:var(--muted)]">© Dream Stays · DreamPulse</p>
+      </section>
+
+      <section className="relative flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-16">
+        <div
+          className="pointer-events-none absolute inset-0 lg:hidden"
+          style={{
+            background:
+              "radial-gradient(600px 320px at 50% 0%, rgba(255,105,52,.18), transparent 60%), #090909",
+          }}
+        />
+        <div className="relative z-10 mx-auto w-full max-w-[420px]">
+          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
+            <PulseLogo size={32} />
+            <span className="display text-lg">DreamPulse</span>
+          </div>
+
+          <h1 className="display text-3xl tracking-tight sm:text-4xl">Welcome back</h1>
+          <p className="mt-2 text-sm text-[color:var(--muted)]">
+            Sign in with the work email and password your organization provided.
           </p>
-        ) : null}
 
-        <button type="submit" disabled={busy} className="btn-primary w-full text-sm">
-          {busy
-            ? "Working…"
-            : mode === "password"
-              ? "Sign in"
-              : "Send magic link"}
-        </button>
-      </form>
+          <form
+            onSubmit={onSubmit}
+            className="mt-8 space-y-5 rounded-2xl border border-[color:var(--line)] bg-[color:var(--panel)]/80 p-6 shadow-[0_24px_80px_rgba(0,0,0,.35)] backdrop-blur-sm sm:p-8"
+          >
+            <label className="block text-sm">
+              <span className="mb-1.5 block text-[color:var(--muted)]">Work email</span>
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@company.com"
+                className="dp-input h-12 rounded-xl"
+              />
+            </label>
 
-      <p className="mt-6 text-center text-xs text-[color:var(--muted)]">
-        <Link href="/" className="underline underline-offset-2">
-          Back to console
-        </Link>
-      </p>
+            <label className="block text-sm">
+              <span className="mb-1.5 block text-[color:var(--muted)]">Password</span>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="dp-input h-12 rounded-xl pr-20"
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-xs text-[color:var(--muted)] hover:text-white"
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </label>
+
+            {error ? (
+              <p className="rounded-lg border border-[color:var(--red)]/30 bg-[color:var(--red)]/10 px-3 py-2 text-sm text-[color:var(--red)]" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <button type="submit" disabled={busy} className="btn-primary h-12 w-full text-sm disabled:opacity-50">
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+
+            <p className="text-center text-xs leading-relaxed text-[color:var(--muted)]">
+              New here? Your admin invites you by email. That link expires in 24 hours and opens profile setup (photo,
+              name, password).
+            </p>
+          </form>
+
+          <p className="mt-8 text-center text-xs text-[color:var(--muted)]">
+            <Link href="/" className="transition hover:text-white">
+              ← Back to DreamPulse
+            </Link>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }
@@ -178,8 +212,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-md px-6 py-16">
-          <div className="h-40 animate-pulse rounded-sm bg-white/10" />
+        <main className="grid min-h-screen place-items-center px-6">
+          <div className="h-40 w-full max-w-md animate-pulse rounded-2xl bg-white/5" />
         </main>
       }
     >

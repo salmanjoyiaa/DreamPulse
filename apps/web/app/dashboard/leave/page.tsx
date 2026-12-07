@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { DashboardShell } from "../../_components/dashboard-shell";
+import { EmptyState } from "../../_components/empty-state";
+import { StatusBadge } from "../../_components/status-badge";
 import { employeeNav } from "../../_lib/nav-groups";
 
 type LeaveType = { id: string; name: string; paid?: boolean };
@@ -68,13 +70,19 @@ export default function EmployeeLeavePage() {
       groups={employeeNav("leave")}
       role="employee"
     >
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="mb-6">
+        <h1 className="page-title">Leave</h1>
+        <p className="page-subtitle">Submit time-off requests and track approval status.</p>
+      </div>
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
+      <div className="grid gap-3 lg:grid-cols-2">
         <section className="panel p-5">
-          <h1 className="text-lg font-semibold">Request leave</h1>
-          <form onSubmit={onSubmit} className="mt-4 grid gap-3">
+          <div className="section-head">
+            <h2 className="section-title">Request leave</h2>
+          </div>
+          <form onSubmit={onSubmit} className="grid gap-3">
             <select
-              className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+              className="dp-input"
               value={leaveTypeId}
               onChange={(e) => setLeaveTypeId(e.target.value)}
             >
@@ -88,21 +96,21 @@ export default function EmployeeLeavePage() {
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="date"
-                className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+                className="dp-input"
                 value={startsOn}
                 onChange={(e) => setStartsOn(e.target.value)}
                 required
               />
               <input
                 type="date"
-                className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+                className="dp-input"
                 value={endsOn}
                 onChange={(e) => setEndsOn(e.target.value)}
                 required
               />
             </div>
             <textarea
-              className="min-h-24 rounded-md border border-[color:var(--line)] bg-black/30 px-3 py-2"
+              className="dp-input min-h-24 h-auto py-2"
               placeholder="Reason (optional)"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -113,22 +121,26 @@ export default function EmployeeLeavePage() {
           </form>
         </section>
         <section className="panel p-5">
-          <h2 className="text-lg font-semibold">Your requests</h2>
-          <ul className="mt-4 space-y-2">
-            {items.map((item) => (
-              <li key={item.id} className="rounded-lg border border-[color:var(--line)] px-3 py-2 text-sm">
-                <div className="font-medium">
-                  {item.leaveType || "Leave"} · {item.status}
-                </div>
-                <div className="text-[color:var(--muted)]">
-                  {item.startsOn} → {item.endsOn}
-                </div>
-              </li>
-            ))}
-            {items.length === 0 ? (
-              <li className="text-sm text-[color:var(--muted)]">No leave requests yet.</li>
-            ) : null}
-          </ul>
+          <div className="section-head">
+            <h2 className="section-title">Your requests</h2>
+          </div>
+          {items.length === 0 ? (
+            <EmptyState title="No leave requests yet" description="Submit a request when you need time off." />
+          ) : (
+            <ul className="space-y-2">
+              {items.map((item) => (
+                <li key={item.id} className="rounded-lg border border-[color:var(--line)] px-3 py-2.5 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">{item.leaveType || "Leave"}</span>
+                    <StatusBadge status={item.status} />
+                  </div>
+                  <div className="text-[color:var(--muted)]">
+                    {item.startsOn} → {item.endsOn}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </DashboardShell>

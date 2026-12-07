@@ -28,10 +28,15 @@ export default function PlatformPlansPage() {
       profile={{ name: "Platform", role: "Superadmin" }}
       groups={platformNav("plans")}
     >
+      <div className="mb-6">
+        <h1 className="page-title">Plans</h1>
+        <p className="page-subtitle">Tiers assigned at provisioning — no Stripe checkout in this build.</p>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-3">
         {PLANS.map((plan) => (
           <article key={plan.tier} className="panel p-5">
-            <h2 className="text-lg font-semibold capitalize">{plan.tier}</h2>
+            <h2 className="section-title capitalize">{plan.tier}</h2>
             <ul className="mt-4 space-y-2 text-sm text-[color:var(--muted)]">
               {plan.features.map((f) => (
                 <li key={f}>· {f}</li>
@@ -40,7 +45,6 @@ export default function PlatformPlansPage() {
           </article>
         ))}
       </div>
-      <p className="mt-6 text-sm text-[color:var(--muted)]">Billing is contact-for-pricing — no Stripe in this build.</p>
     </DashboardShell>
   );
 }

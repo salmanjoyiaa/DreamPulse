@@ -86,6 +86,12 @@ export async function GET(request: NextRequest) {
       liveStatus: live?.status || "offline",
       firstClockIn: firstStart || null,
       sessionCount: daySessions.length,
+      sessions: daySessions.map((s) => ({
+        id: s.id,
+        startedAt: s.started_at,
+        endedAt: s.ended_at,
+        state: s.state,
+      })),
       shiftName: shift?.name || null,
       shiftStart: shift?.start_time || null,
       late,
@@ -94,4 +100,79 @@ export async function GET(request: NextRequest) {
   });
 
   return NextResponse.json({ day, rows });
+}
+
+async function sessionInScope(
+  auth: Awaited<ReturnType<typeof requireOrgAdminSession>> & { organizationId: string },
+  sessionId: string,
+) {
+  if ("error" in auth) return { error: auth.error } as const;
+  const { data: session, error } = await auth.service
+    .from("attendance_sessions")
+    .select("id, membership_id, organization_id, started_at, ended_at")
+    .eq("id", sessionId)
+    .eq("organization_id", auth.organizationId)
+    .maybeSingle();
+  if (error || !session) {
+    return { error: NextResponse.json({ error: "not_found" }, { status: 404 }) } as const;
+  }
+  if (auth.role === "manager") {
+    const scoped = await managerScopedMembershipIds(
+      auth.service,
+      auth.organizationId,
+      auth.membershipId,
+    );
+    if (!scoped.includes(session.membership_id)) {
+      return { error: NextResponse.json({ error: "forbidden" }, { status: 403 }) } as const;
+    }
+  }
+  return { session } as const;
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await requireOrgAdminSession();
+  if ("error" in auth) return auth.error;
+
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const sessionId = String(body.sessionId || "");
+  if (!sessionId) return NextResponse.json({ error: "missing_sessionId" }, { status: 400 });
+
+  const scope = await sessionInScope(auth, sessionId);
+  if ("error" in scope && scope.error) return scope.error;
+
+  const updates: Record<string, unknown> = {};
+  if (typeof body.startedAt === "string") updates.started_at = body.startedAt;
+  if (typeof body.endedAt === "string") updates.ended_at = body.endedAt;
+  if (body.endSession === true) updates.ended_at = new Date().toISOString();
+
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json({ error: "no_updates" }, { status: 400 });
+  }
+
+  const { error } = await auth.service
+    .from("attendance_sessions")
+    .update(updates)
+    .eq("id", sessionId)
+    .eq("organization_id", auth.organizationId);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true, sessionId });
+}
+
+export async function DELETE(request: NextRequest) {
+  const auth = await requireOrgAdminSession();
+  if ("error" in auth) return auth.error;
+
+  const sessionId = request.nextUrl.searchParams.get("sessionId");
+  if (!sessionId) return NextResponse.json({ error: "missing_sessionId" }, { status: 400 });
+
+  const scope = await sessionInScope(auth, sessionId);
+  if ("error" in scope && scope.error) return scope.error;
+
+  const { error } = await auth.service
+    .from("attendance_sessions")
+    .delete()
+    .eq("id", sessionId)
+    .eq("organization_id", auth.organizationId);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true, sessionId });
 }

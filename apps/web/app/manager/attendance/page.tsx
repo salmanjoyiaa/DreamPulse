@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { DashboardShell } from "../../_components/dashboard-shell";
+import { EmptyState } from "../../_components/empty-state";
+import { StatusBadge } from "../../_components/status-badge";
 import { managerNav } from "../../_lib/nav-groups";
 
 type Row = {
@@ -47,51 +49,60 @@ export default function ManagerAttendancePage() {
       groups={managerNav("attendance")}
       role="manager"
     >
-      {error ? <p className="mb-4 text-sm text-red-300">{error}</p> : null}
-      <div className="mb-4">
+      {error ? <p className="mb-4 text-sm text-[color:var(--red)]">{error}</p> : null}
+
+      <div className="mb-6">
+        <h1 className="page-title">Attendance</h1>
+        <p className="page-subtitle">Daily roster and clock-in times for people you manage.</p>
+      </div>
+
+      <div className="mb-4 flex items-center gap-3">
+        <label className="text-sm text-[color:var(--muted)]">Day</label>
         <input
           type="date"
-          className="h-10 rounded-md border border-[color:var(--line)] bg-black/30 px-3"
+          className="dp-input w-auto"
           value={day}
           onChange={(e) => setDay(e.target.value)}
         />
       </div>
+
       <section className="panel overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-white/[0.03] text-[color:var(--muted)]">
-            <tr>
-              <th className="px-5 py-3 font-medium">Member</th>
-              <th className="px-5 py-3 font-medium">Status</th>
-              <th className="px-5 py-3 font-medium">Clock in</th>
-              <th className="px-5 py-3 font-medium">Shift</th>
-              <th className="px-5 py-3 font-medium">Flags</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.membershipId} className="border-t border-[color:var(--line)]">
-                <td className="px-5 py-3">{r.fullName}</td>
-                <td className="px-5 py-3 capitalize">{r.liveStatus || "—"}</td>
-                <td className="px-5 py-3">
-                  {r.firstClockIn ? new Date(r.firstClockIn).toLocaleTimeString() : "—"}
-                </td>
-                <td className="px-5 py-3">{r.shiftName || "—"}</td>
-                <td className="px-5 py-3 text-[color:var(--muted)]">
-                  {r.late ? "Late " : ""}
-                  {r.absent ? "Absent" : ""}
-                  {!r.late && !r.absent ? "—" : null}
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-5 py-8 text-[color:var(--muted)]">
-                  No scoped attendance rows.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+        {rows.length ? (
+          <div className="overflow-x-auto">
+            <table className="dp-table">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Status</th>
+                  <th>Clock in</th>
+                  <th>Shift</th>
+                  <th>Flags</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.membershipId}>
+                    <td className="font-medium">{r.fullName}</td>
+                    <td>
+                      {r.liveStatus ? <StatusBadge status={r.liveStatus} /> : "—"}
+                    </td>
+                    <td className="tabular">
+                      {r.firstClockIn ? new Date(r.firstClockIn).toLocaleTimeString() : "—"}
+                    </td>
+                    <td>{r.shiftName || "—"}</td>
+                    <td className="text-[color:var(--muted)]">
+                      {r.late ? "Late " : ""}
+                      {r.absent ? "Absent" : ""}
+                      {!r.late && !r.absent ? "—" : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState title="No scoped attendance rows" description="No attendance records for this day in your scope." />
+        )}
       </section>
     </DashboardShell>
   );

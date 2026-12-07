@@ -54,9 +54,23 @@ export async function middleware(request: NextRequest) {
   if (user && needsAuth) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("onboarding_complete")
+      .select("onboarding_complete, invite_expires_at")
       .eq("id", user.id)
       .maybeSingle();
+
+    const inviteExpired =
+      profile &&
+      profile.onboarding_complete === false &&
+      profile.invite_expires_at &&
+      new Date(profile.invite_expires_at).getTime() < Date.now();
+
+    if (inviteExpired) {
+      await supabase.auth.signOut();
+      const login = request.nextUrl.clone();
+      login.pathname = "/login";
+      login.searchParams.set("invite", "expired");
+      return NextResponse.redirect(login);
+    }
 
     if (profile && profile.onboarding_complete === false && pathname !== "/onboarding") {
       const onboard = request.nextUrl.clone();

@@ -13,9 +13,14 @@ export default function PlatformStoragePage() {
       profile={{ name: "Platform", role: "Superadmin" }}
       groups={platformNav("storage")}
     >
-      <section className="panel max-w-2xl p-6">
-        <h1 className="text-lg font-semibold">Storage</h1>
-        <p className="mt-2 text-sm text-[color:var(--muted)]">
+      <div className="mb-6">
+        <h1 className="page-title">Storage</h1>
+        <p className="page-subtitle">Screenshot buckets and org-scoped paths — byte dashboards not wired yet.</p>
+      </div>
+
+      <section className="panel max-w-2xl p-5">
+        <h2 className="section-title">Screenshots</h2>
+        <p className="mt-3 text-sm text-[color:var(--muted)]">
           Screenshots land in the configured Supabase storage bucket with org-scoped paths. Byte-level dashboards are
           not instrumented yet — open the Supabase project for raw usage.
         </p>
