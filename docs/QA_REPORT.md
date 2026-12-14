@@ -41,6 +41,21 @@ Status of DreamPulse v1 against `TEST_PLAN.md`, 15 December 2026. Local stack: S
 
 Feature switches per company, platform settings (sales email, installer links), super-admin management, adding company admins, permanent deletion of people and projects, apps and websites CSV exports, members-only installer pages, "Contact us" pricing, logo splash and route loaders, favicon and web manifest. Typecheck and lint pass; E2E tests were written for each (`marketing`, `admin`, `platform`, `employee` specs). The new migration `20261215000100_admin_controls.sql` has not yet been applied locally because Docker is down; CI applies it on a fresh stack and runs the tests.
 
+## Verification run, 16 December (local stack, production build)
+
+| Suite | Result |
+|---|---|
+| Typecheck, all packages | pass |
+| ESLint (web) | pass, 0 warnings |
+| Unit tests (core 15, web 13, config 3, desktop 4) | 35 pass |
+| pgTAP (5 files) | 100/100 pass |
+| Playwright (setup, chromium, mobile) incl. assistant, admin, platform flows | 63 pass, 1 skipped (mobile-only test in the desktop project) |
+| `cargo check` of the desktop native layer (Linux container) | pass |
+| `pnpm security:probe` (~40 forbidden actions as an employee) | all refused |
+| Desktop sign-in endpoint | foreign origins get no CORS grant; 9th wrong password for one identifier returns 429; injection-style input gets the generic error |
+
+Found and fixed in this run: an open redirect through control characters in `next` (`/\t/evil.example`), the assistant page crashing in current Chromium (an effect returned the Promise from `scrollIntoView`), `platform_settings` not forcing RLS, demo reset blocked by demo users' own activity, and the desktop app signing people out when started offline.
+
 ## Open
 
 1. **Docker Desktop stopped responding** while `cargo check` compiled the Tauri crate in a Linux container (likely memory). Until it is restarted, the local Supabase stack is down, so the final Playwright re-run after the lint refactor and the containerised `cargo check` could not complete. CI runs both (`e2e` and `desktop-native` jobs); the first CI run is the gate for the native layer, which has not yet been compiled anywhere.
