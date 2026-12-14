@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@dreampulse/ui/tokens.css";
+@import "@dreampulse/ui/theme.css";
+
+/* Scan the shared UI package for class names. */
+@source "../../../../packages/ui/src";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+  html.light {
+    color-scheme: light;
+  }
+  body {
+    background: var(--dp-bg);
+    color: var(--dp-text);
+    font-family: var(--dp-font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: rgb(250 100 54 / 0.35);
+  }
+  :focus-visible {
+    outline: 2px solid var(--dp-primary);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3d3733 transparent;
+  }
+}
+
+@utility display {
+  font-weight: 500;
+  letter-spacing: var(--dp-tracking-display);
+}
+
+/* Skip link for keyboard users. */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--dp-primary);
+  color: #fff;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* ---------------------------------------------------------------- brand splash and loader */
+.dp-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(60% 50% at 50% 45%, rgb(250 100 54 / 0.14), transparent 70%), var(--dp-bg);
+  pointer-events: none;
+  animation: dp-splash-out 0.45s ease 1.25s forwards;
+}
+.dp-splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.dp-splash-mark,
+.dp-loader-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ff8c4a, #f2512a);
+  box-shadow: 0 14px 44px -12px rgb(250 100 54 / 0.8);
+}
+.dp-splash-mark {
+  width: 76px;
+  height: 76px;
+  animation: dp-beat 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.75s both;
+}
+.dp-loader-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+.dp-splash-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: dp-draw 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.1s forwards;
+}
+.dp-loader-line {
+  stroke-dasharray: 1;
+  animation: dp-trace 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.dp-splash-word {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--dp-text);
+  opacity: 0;
+  animation: dp-rise 0.5s ease 0.55s forwards;
+}
+@keyframes dp-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes dp-trace {
+  0% { stroke-dashoffset: 1; }
+  55% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
+}
+@keyframes dp-beat {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes dp-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dp-splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dp-splash { display: none; }
+  .dp-loader-line { animation: none; stroke-dashoffset: 0; }
+}

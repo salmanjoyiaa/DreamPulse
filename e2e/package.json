@@ -1,0 +1,21 @@
+{
+  "name": "@dreampulse/e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --project=setup --project=chromium --project=mobile",
+    "test:visual": "playwright test --project=visual",
+    "test:ui": "playwright test --ui",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
+    "@dreampulse/config": "workspace:*",
+    "@playwright/test": "^1.57.0",
+    "@supabase/supabase-js": "^2.86.0",
+    "@types/node": "^22.19.0",
+    "dotenv": "^17.2.3",
+    "typescript": "^5.9.3"
+  }
+}

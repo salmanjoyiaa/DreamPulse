@@ -1,0 +1,36 @@
+{
+  "name": "@dreampulse/scripts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "tsx seed/cli.ts load",
+    "seed:delete": "tsx seed/cli.ts delete",
+    "seed:status": "tsx seed/cli.ts status",
+    "install:cli": "tsx install/cli.ts",
+    "db:types": "tsx db-types.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:bundle": "tsx db-bundle.ts"
+  },
+  "dependencies": {
+    "@dreampulse/config": "workspace:*",
+    "@dreampulse/core": "workspace:*",
+    "@dreampulse/db": "workspace:*",
+    "@inquirer/prompts": "^7.10.0",
+    "@supabase/supabase-js": "^2.86.0",
+    "dotenv": "^17.2.3",
+    "picocolors": "^1.1.1",
+    "sharp": "^0.34.5",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  },
+  "exports": {
+    "./seed": "./seed/index.ts"
+  }
+}

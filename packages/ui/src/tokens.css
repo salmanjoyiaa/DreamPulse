@@ -1,16 +1,145 @@
-:root {
-  --dp-bg: #0c0b09;
-  --dp-bg-secondary: #151310;
-  --dp-surface: #211e1a;
-  --dp-border: #302b26;
-  --dp-copper: #513021;
-  --dp-orange: #ff6934;
-  --dp-amber: #ffad52;
-  --dp-warm-white: #f5f1eb;
-  --dp-muted: #a39b91;
+/*
+ * DreamPulse design tokens.
+ * Source: design-references/*.png and DreamPulse-homepage.html (see docs/DESIGN_INVENTORY.md).
+ * Dark is the default and the design. Light values exist for next-themes but are not designed.
+ */
+:root,
+[data-theme="dark"],
+.dark {
+  /* Surfaces */
+  --dp-bg: #0b0907;
+  --dp-bg-raised: #100d0b;
+  --dp-surface: #1c1815;
+  --dp-surface-2: #141110;
+  --dp-surface-hover: #231e1a;
+  --dp-copper: #3a2218;
+  --dp-track: #2a2521;
+
+  /* Lines */
+  --dp-border: #2c2724;
+  --dp-border-strong: #3d3733;
+
+  /* Text */
+  --dp-text: #f8f7f6;
+  --dp-text-muted: #9d9894;
+  --dp-text-faint: #8a837d; /* 5:1 on bg, 4.8:1 on raised surfaces (WCAG AA) */
+
+  /* Brand */
+  --dp-primary: #fa6436;
+  --dp-primary-hover: #ff7446;
+  --dp-accent: #faac36;
+  --dp-gradient: linear-gradient(90deg, #fa6436 0%, #faac36 100%);
+  --dp-gradient-button: linear-gradient(180deg, #ff7a45 0%, #f45a2c 100%);
+
+  /* Status */
   --dp-success: #34d399;
-  --dp-danger: #f87171;
-  --dp-sidebar-width: 248px;
-  --dp-font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --dp-font-display: Outfit, ui-sans-serif, system-ui, sans-serif;
+  --dp-success-bg: rgb(52 211 153 / 0.1);
+  --dp-warning: #faac36;
+  --dp-warning-bg: rgb(250 172 54 / 0.1);
+  --dp-danger: #f0517a;
+  --dp-danger-bg: rgb(240 81 122 / 0.1);
+  --dp-violet: #a78bfa;
+  --dp-violet-bg: rgb(167 139 250 / 0.12);
+  --dp-neutral: #9d9894;
+  --dp-neutral-bg: rgb(157 152 148 / 0.1);
+
+  /* Chart series (project colours in 03, 06, 09) */
+  --dp-series-1: #fa6436;
+  --dp-series-2: #faac36;
+  --dp-series-3: #c8673d;
+  --dp-series-4: #e8527a;
+  --dp-series-5: #e3cfae;
+  --dp-series-6: #a78bfa;
+
+  /* Radii */
+  --dp-radius-sm: 8px;
+  --dp-radius-md: 10px;
+  --dp-radius-lg: 12px;
+  --dp-radius-xl: 16px;
+  --dp-radius-full: 9999px;
+
+  /* Spacing */
+  --dp-space-card: 24px;
+  --dp-space-gutter: 40px;
+  --dp-space-grid: 20px;
+  --dp-sidebar-width: 256px;
+  --dp-topbar-height: 68px;
+
+  /* Type scale (px) */
+  --dp-text-2xs: 12px;
+  --dp-text-xs: 13px;
+  --dp-text-sm: 14px;
+  --dp-text-base: 16px;
+  --dp-text-lg: 18px;
+  --dp-text-xl: 22px;
+  --dp-text-2xl: 28px;
+  --dp-text-3xl: 36px;
+  --dp-text-4xl: 56px;
+  --dp-text-hero: 92px;
+  --dp-text-timer: 96px;
+  --dp-text-timer-xl: 128px;
+  --dp-tracking-display: -0.035em;
+
+  /* Fonts (variables set by next/font in apps/web/app/layout.tsx) */
+  --dp-font-sans: var(--font-familjen), "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --dp-font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+
+  /* Effects */
+  --dp-shadow-card: 0 18px 48px -28px rgb(0 0 0 / 0.65);
+  --dp-glow-primary: 0 10px 30px -8px rgb(250 100 54 / 0.55);
+  --dp-glow-page: radial-gradient(900px 420px at 50% 0, rgb(250 100 54 / 0.14), transparent 70%);
+  --dp-card-bg: linear-gradient(180deg, var(--dp-surface) 0%, var(--dp-surface-2) 100%);
+}
+
+[data-theme="light"],
+.light {
+  --dp-bg: #faf8f6;
+  --dp-bg-raised: #f3f0ed;
+  --dp-surface: #ffffff;
+  --dp-surface-2: #f7f4f1;
+  --dp-surface-hover: #efebe7;
+  --dp-copper: #fbe3d8;
+  --dp-track: #e5e0db;
+  --dp-border: #e5e0db;
+  --dp-border-strong: #d4cdc6;
+  --dp-text: #0c0a09;
+  --dp-text-muted: #57514c;
+  --dp-text-faint: #6e6761;
+  --dp-primary: #e84f24;
+  --dp-accent: #d4921a;
+  --dp-success: #16a34a;
+  --dp-danger: #dc2626;
+  --dp-violet: #7c3aed;
+  --dp-glow-page: none;
+}
+
+/* Pulse animation: a slow travelling highlight on beats; the "now" dot breathes. */
+@keyframes dp-beat {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -400; }
+}
+@keyframes dp-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+.dp-pulse-beat {
+  stroke-dasharray: 360 40;
+  animation: dp-beat 6s linear infinite;
+}
+.dp-pulse-now {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dp-breathe 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dp-pulse-beat,
+  .dp-pulse-now {
+    animation: none;
+    stroke-dasharray: none;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

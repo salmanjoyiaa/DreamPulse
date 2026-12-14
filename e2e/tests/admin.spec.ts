@@ -1,0 +1,134 @@
+import { expect, test } from "@playwright/test";
+import { expectAccessible, visitAll } from "./helpers";
+import { stateFile } from "./env";
+
+test.use({ storageState: stateFile("admin") });
+
+const PAGES = [
+  "/app",
+  "/app/live",
+  "/app/people",
+  "/app/teams",
+  "/app/attendance",
+  "/app/approvals",
+  "/app/leave",
+  "/app/shifts",
+  "/app/projects",
+  "/app/activity",
+  "/app/captures",
+  "/app/policies",
+  "/app/devices",
+  "/app/reports",
+  "/app/audit",
+  "/app/settings",
+  "/app/download",
+];
+
+test("every admin page renders", async ({ page }) => {
+  test.setTimeout(180_000);
+  await visitAll(page, PAGES);
+});
+
+test("dashboard is accessible", async ({ page }, info) => {
+  await page.goto("/app");
+  await expectAccessible(page, info);
+});
+
+test("people search filters the list", async ({ page }) => {
+  await page.goto("/app/people?q=daniel");
+  await expect(
+    page.getByRole("link", { name: /Daniel Reyes/ }).first(),
+  ).toBeVisible();
+});
+
+test("viewing a capture needs a reason", async ({ page }) => {
+  await page.goto("/app/captures");
+  const reveal = page.getByRole("button", { name: /^View capture of/ }).first();
+  test.skip((await reveal.count()) === 0, "no captures in this dataset");
+  await reveal.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Reason").fill("short");
+  await dialog.getByRole("button", { name: "Log reason and view" }).click();
+  expect(
+    await dialog
+      .getByLabel("Reason")
+      .evaluate((el: HTMLTextAreaElement) => el.validity.tooShort),
+  ).toBe(true);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("img[src*='token=']")).toHaveCount(0);
+});
+
+test("timesheet export downloads a CSV", async ({ page }) => {
+  const res = await page.request.get("/api/export/timesheet");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("text/csv");
+  expect((await res.text()).slice(0, 200)).toMatch(/Date|Person|Name/);
+});
+
+test("apps and websites exports are CSV with time per person", async ({ page }) => {
+  for (const [kind, column] of [["apps", "App"], ["sites", "Website"]] as const) {
+    const res = await page.request.get(`/api/export/${kind}`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("text/csv");
+    const head = (await res.text()).split("\n")[0]!;
+    expect(head).toContain(column);
+    expect(head).toContain("Hours");
+  }
+});
+
+test("desktop download is offered inside the dashboard", async ({ page }) => {
+  await page.goto("/app/download");
+  await expect(page.getByRole("heading", { name: "Desktop app" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Download for Windows/ })).toBeVisible();
+});
+
+test("a project can be created, edited and deleted", async ({ page }) => {
+  const name = `E2E project ${Date.now().toString(36)}`;
+  await page.goto("/app/projects");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByLabel("Code", { exact: true }).fill(`E${Date.now().toString(36).slice(-5).toUpperCase()}`);
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page.getByText("Project created")).toBeVisible();
+
+  await page.getByRole("button", { name: `Edit ${name}` }).click();
+  await page.getByLabel("Monthly budget (hours)").fill("40");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Project saved")).toBeVisible();
+
+  await page.getByRole("button", { name: `Edit ${name}` }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete project" }).click();
+  await expect(page.getByText("Project deleted")).toBeVisible();
+  await expect(page.getByRole("button", { name: `Edit ${name}` })).toHaveCount(0);
+});
+
+test("an employee can be created, deactivated and deleted permanently", async ({ page }) => {
+  const stamp = Date.now().toString(36);
+  const name = `E2E Person ${stamp}`;
+  await page.goto("/app/people");
+  await page.getByRole("button", { name: "New employee" }).click();
+  const sheet = page.getByRole("dialog");
+  test.skip(!(await sheet.isVisible().catch(() => false)), "no free seats in this dataset");
+  await sheet.getByLabel("Full name").fill(name);
+  await sheet.getByLabel("Username").fill(`e2e-${stamp}`);
+  await sheet.getByRole("button", { name: "Create employee" }).click();
+  await expect(sheet.getByText("Employee created")).toBeVisible();
+  await sheet.getByRole("button", { name: "Done" }).click();
+
+  await page.getByRole("button", { name: `Actions for ${name}` }).click();
+  await page.getByRole("menuitem", { name: "Deactivate" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Deactivate" }).click();
+  await expect(page.getByText("Deactivated", { exact: true }).first()).toBeVisible();
+
+  await page.goto(`/app/people?status=deactivated&q=${encodeURIComponent(name)}`);
+  await page.getByRole("button", { name: `Actions for ${name}` }).click();
+  await page.getByRole("menuitem", { name: "Delete permanently" }).click();
+  const confirm = page.getByRole("alertdialog");
+  await confirm.getByLabel("Reason").fill("End-to-end test clean-up");
+  await confirm.getByLabel(/Type DELETE/).fill("DELETE");
+  await confirm.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(page.getByText("Deleted permanently")).toBeVisible();
+  await page.goto(`/app/people?status=deactivated&q=${encodeURIComponent(name)}`);
+  await expect(page.getByRole("button", { name: `Actions for ${name}` })).toHaveCount(0);
+});

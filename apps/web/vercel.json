@@ -1,5 +1,11 @@
 {
-  "installCommand": "npm install --include=optional",
-  "buildCommand": "npm run build",
-  "framework": "nextjs"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm turbo run build --filter=@dreampulse/web",
+  "crons": [
+    { "path": "/api/cron/retention", "schedule": "15 * * * *" },
+    { "path": "/api/cron/rollup", "schedule": "5 * * * *" },
+    { "path": "/api/cron/health", "schedule": "*/10 * * * *" }
+  ]
 }

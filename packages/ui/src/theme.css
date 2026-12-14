@@ -1,0 +1,82 @@
+/*
+ * Tailwind v4 theme for DreamPulse. Import after tailwindcss:
+ *   @import "tailwindcss";
+ *   @import "@dreampulse/ui/tokens.css";
+ *   @import "@dreampulse/ui/theme.css";
+ * Utilities then read the runtime CSS variables, so themes switch without a rebuild.
+ */
+@theme inline {
+  --color-bg: var(--dp-bg);
+  --color-bg-raised: var(--dp-bg-raised);
+  --color-surface: var(--dp-surface);
+  --color-surface-2: var(--dp-surface-2);
+  --color-surface-hover: var(--dp-surface-hover);
+  --color-copper: var(--dp-copper);
+  --color-track: var(--dp-track);
+  --color-border: var(--dp-border);
+  --color-border-strong: var(--dp-border-strong);
+  --color-fg: var(--dp-text);
+  --color-muted: var(--dp-text-muted);
+  --color-faint: var(--dp-text-faint);
+  --color-primary: var(--dp-primary);
+  --color-primary-hover: var(--dp-primary-hover);
+  --color-accent: var(--dp-accent);
+  --color-success: var(--dp-success);
+  --color-warning: var(--dp-warning);
+  --color-danger: var(--dp-danger);
+  --color-violet: var(--dp-violet);
+  --color-series-1: var(--dp-series-1);
+  --color-series-2: var(--dp-series-2);
+  --color-series-3: var(--dp-series-3);
+  --color-series-4: var(--dp-series-4);
+  --color-series-5: var(--dp-series-5);
+  --color-series-6: var(--dp-series-6);
+
+  --radius-sm: var(--dp-radius-sm);
+  --radius-md: var(--dp-radius-md);
+  --radius-lg: var(--dp-radius-lg);
+  --radius-xl: var(--dp-radius-xl);
+
+  --font-sans: var(--dp-font-sans);
+  --font-display: var(--dp-font-sans);
+  --font-mono: var(--dp-font-mono);
+
+  --text-2xs: var(--dp-text-2xs);
+  --text-xs: var(--dp-text-xs);
+  --text-sm: var(--dp-text-sm);
+  --text-base: var(--dp-text-base);
+  --text-lg: var(--dp-text-lg);
+  --text-xl: var(--dp-text-xl);
+  --text-2xl: var(--dp-text-2xl);
+  --text-3xl: var(--dp-text-3xl);
+  --text-4xl: var(--dp-text-4xl);
+  --text-hero: var(--dp-text-hero);
+  --text-timer: var(--dp-text-timer);
+  --text-timer-xl: var(--dp-text-timer-xl);
+
+  --tracking-display: var(--dp-tracking-display);
+
+  --spacing-sidebar: var(--dp-sidebar-width);
+  --spacing-topbar: var(--dp-topbar-height);
+  --spacing-gutter: var(--dp-space-gutter);
+
+  --shadow-card: var(--dp-shadow-card);
+  --shadow-glow: var(--dp-glow-primary);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+@utility card {
+  background: var(--dp-card-bg);
+  border: 1px solid var(--dp-border);
+  border-radius: var(--dp-radius-xl);
+  box-shadow: var(--dp-shadow-card);
+}
+
+@utility page-glow {
+  background-image: var(--dp-glow-page);
+  background-repeat: no-repeat;
+}

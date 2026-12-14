@@ -1,0 +1,69 @@
+import { PLANS } from "@dreampulse/config";
+import { AppShell, type ShellNotification } from "@/components/shell/app-shell";
+import type { NavGroup } from "@/components/shell/nav";
+import { adminCounts } from "@/lib/data/admin-counts";
+import { companyFeatures, featureFor, requireArea } from "@/lib/session";
+import { orgOf, roleLabel, withFeatures } from "@/lib/shell-data";
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { session, supabase, company, companies } = await requireArea("app");
+  const n = await adminCounts(supabase, company.company_id);
+
+  const notifications: ShellNotification[] = [];
+  if (n.leave) notifications.push({ id: "leave", title: `${n.leave} leave request${n.leave === 1 ? "" : "s"} waiting`, href: "/app/approvals?tab=leave" });
+  if (n.corrections) notifications.push({ id: "corr", title: `${n.corrections} time correction${n.corrections === 1 ? "" : "s"} to review`, href: "/app/approvals?tab=corrections" });
+  if (n.swaps) notifications.push({ id: "swaps", title: `${n.swaps} shift swap${n.swaps === 1 ? "" : "s"} to review`, href: "/app/approvals?tab=swaps" });
+  if (n.privacy) notifications.push({ id: "privacy", title: `${n.privacy} privacy request${n.privacy === 1 ? "" : "s"}`, detail: "Respond within 30 days", href: "/app/approvals?tab=privacy" });
+  if (n.devices) notifications.push({ id: "devices", title: `${n.devices} device${n.devices === 1 ? "" : "s"} waiting for approval`, href: "/app/devices" });
+  if (n.policy?.status === "rejected") notifications.push({ id: "policy", title: `Policy v${n.policy.version} was not approved`, detail: "See the reviewer’s note", href: "/app/policies" });
+
+  const features = await companyFeatures(company.company_id);
+  const groups: NavGroup[] = withFeatures<NavGroup>([
+    { label: "Overview", items: [{ href: "/app", label: "Dashboard", icon: "dashboard", exact: true }, { href: "/app/live", label: "Live board", icon: "live" }] },
+    { label: "People", items: [{ href: "/app/people", label: "People", icon: "people", count: n.members }, { href: "/app/teams", label: "Teams", icon: "teams" }] },
+    {
+      label: "Time",
+      items: [
+        { href: "/app/attendance", label: "Attendance", icon: "attendance" },
+        { href: "/app/approvals", label: "Approvals", icon: "approvals", count: n.approvals || undefined, countTone: "primary" },
+        { href: "/app/leave", label: "Leave", icon: "leave" },
+        { href: "/app/shifts", label: "Shifts", icon: "shifts" },
+      ],
+    },
+    {
+      label: "Work",
+      items: [
+        { href: "/app/projects", label: "Projects", icon: "projects" },
+        { href: "/app/activity", label: "Activity", icon: "activity" },
+        { href: "/app/captures", label: "Captures", icon: "captures" },
+      ],
+    },
+    {
+      label: "Admin",
+      items: [
+        { href: "/app/policies", label: "Policies", icon: "policies", count: n.policy?.status === "pending_approval" ? 1 : undefined, countTone: "primary" },
+        { href: "/app/devices", label: "Devices", icon: "devices", count: n.devices || undefined, countTone: "primary" },
+        { href: "/app/reports", label: "Reports", icon: "reports" },
+        { href: "/app/download", label: "Desktop app", icon: "download" },
+        { href: "/app/audit", label: "Audit log", icon: "audit" },
+        { href: "/app/settings", label: "Settings", icon: "settings" },
+      ],
+    },
+  ], features, featureFor);
+
+  return (
+    <AppShell
+      area="app"
+      brandSubline={`by ${company.company_name}`}
+      groups={groups}
+      org={{ ...orgOf(company), subline: `${PLANS[company.plan_id].name} plan` }}
+      orgs={companies.map(orgOf)}
+      user={{ name: session.full_name, role: roleLabel(company) }}
+      plan={{ name: `${PLANS[company.plan_id].name} plan`, status: company.company_status, used: n.members, total: company.seat_limit }}
+      notifications={notifications}
+    >
+      {children}
+      <p className="mt-12 text-center text-xs text-faint">All times in {company.timezone}</p>
+    </AppShell>
+  );
+}

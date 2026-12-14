@@ -1,0 +1,89 @@
+-- Fixture: two tenants, an admin and two employees in A, an admin in B, and a super admin.
+create schema if not exists tests;
+
+create or replace function tests.make_user(p_id uuid, p_email text, p_name text, p_seed boolean default false)
+returns uuid language plpgsql as $$
+begin
+  insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values (p_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email,
+          crypt('password-123', gen_salt('bf')), now(),
+          jsonb_build_object('provider', 'email', 'is_seed', p_seed), '{}', now(), now());
+  insert into dreampulse.profiles (id, full_name, email) values (p_id, p_name, p_email);
+  return p_id;
+end $$;
+
+create or replace function tests.login(p_user uuid) returns void language plpgsql as $$
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+end $$;
+
+create or replace function tests.login_anon() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+end $$;
+
+create or replace function tests.logout() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+grant usage on schema tests to anon, authenticated;
+grant execute on all functions in schema tests to anon, authenticated;
+
+-- ids
+select tests.make_user('aaaaaaaa-0000-0000-0000-000000000001', 'admin.a@test.dev', 'Admin A');
+select tests.make_user('aaaaaaaa-0000-0000-0000-000000000002', 'emp1.a@test.dev', 'Employee A1');
+select tests.make_user('aaaaaaaa-0000-0000-0000-000000000003', 'emp2.a@test.dev', 'Employee A2');
+select tests.make_user('bbbbbbbb-0000-0000-0000-000000000001', 'admin.b@test.dev', 'Admin B');
+select tests.make_user('99999999-0000-0000-0000-000000000001', 'root@test.dev', 'Super Admin');
+insert into dreampulse.platform_admins (user_id) values ('99999999-0000-0000-0000-000000000001');
+
+insert into dreampulse.companies (id, slug, name, timezone, plan_id, seat_limit) values
+  ('a0000000-0000-0000-0000-000000000000', 'tenant-a', 'Tenant A', 'UTC', 'pro', 10),
+  ('b0000000-0000-0000-0000-000000000000', 'tenant-b', 'Tenant B', 'UTC', 'pro', 10);
+
+insert into dreampulse.memberships (company_id, user_id, role, is_owner, username) values
+  ('a0000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'admin', true, 'admin.a'),
+  ('a0000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000002', 'employee', false, 'emp1'),
+  ('a0000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000003', 'employee', false, 'emp2'),
+  ('b0000000-0000-0000-0000-000000000000', 'bbbbbbbb-0000-0000-0000-000000000001', 'admin', true, 'admin.b');
+
+insert into dreampulse.projects (id, company_id, code, name) values
+  ('a1000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'GM', 'Guest messaging'),
+  ('a2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'OR', 'Owner reporting'),
+  ('b1000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000', 'BX', 'Tenant B project');
+insert into dreampulse.project_assignments (company_id, project_id, user_id) values
+  ('a0000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000002'),
+  ('a0000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000003');
+
+insert into dreampulse.capture_policies (id, company_id, version, status, screenshots_enabled) values
+  ('a3000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 1, 'active', true),
+  ('b3000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000', 1, 'active', true);
+
+insert into dreampulse.devices (id, company_id, user_id, name, os, fingerprint, status) values
+  ('a4000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000002',
+   'Laptop A1', 'macos', 'fp-a1-0000000000000000', 'active');
+
+-- Each employee in A has one closed work entry and one capture; B has one entry.
+insert into dreampulse.time_entries (company_id, user_id, project_id, kind, started_at, ended_at, source) values
+  ('a0000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000002', 'a1000000-0000-0000-0000-000000000000',
+   'work', now() - interval '3 hours', now() - interval '2 hours', 'web'),
+  ('a0000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000003', null,
+   'work', now() - interval '3 hours', now() - interval '2 hours', 'web'),
+  ('b0000000-0000-0000-0000-000000000000', 'bbbbbbbb-0000-0000-0000-000000000001', null,
+   'work', now() - interval '3 hours', now() - interval '2 hours', 'web');
+
+insert into dreampulse.captures (id, company_id, user_id, captured_at, storage_path, expires_at) values
+  ('a5000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000002',
+   now() - interval '150 minutes', 'a0000000-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-000000000002/x.webp',
+   now() + interval '7 days'),
+  ('a5000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000003',
+   now() - interval '150 minutes', 'a0000000-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-000000000003/y.webp',
+   now() + interval '7 days');
+
+insert into dreampulse.leave_types (id, company_id, name, annual_days) values
+  ('a6000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Annual leave', 22);

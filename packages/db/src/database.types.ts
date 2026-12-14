@@ -1,0 +1,2157 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "dreampulse": {
+          Tables: {
+            "activity_samples": {
+                  Row: {
+                    "active_seconds": number,"company_id": string,"device_id": string | null,"id": number,"seconds": number,"seed_batch_id": string | null,"started_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active_seconds": number,"company_id": string,"device_id"?: string | null,"id"?: never,"seconds": number,"seed_batch_id"?: string | null,"started_at": string,"user_id": string
+                  }
+                  Update: {
+                    "active_seconds"?: number,"company_id"?: string,"device_id"?: string | null,"id"?: never,"seconds"?: number,"seed_batch_id"?: string | null,"started_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "activity_samples_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activity_samples_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "devices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activity_samples_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activity_samples_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"app_rules": {
+                  Row: {
+                    "category": string,"company_id": string,"created_at": string,"id": string,"kind": string,"pattern": string,"seed_batch_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"company_id": string,"created_at"?: string,"id"?: string,"kind": string,"pattern": string,"seed_batch_id"?: string | null
+                  }
+                  Update: {
+                    "category"?: string,"company_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"pattern"?: string,"seed_batch_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_rules_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "app_rules_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"app_usage": {
+                  Row: {
+                    "app_name": string,"company_id": string,"day": string,"hour": number,"id": string,"project_id": string | null,"seconds": number,"seed_batch_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_name": string,"company_id": string,"day": string,"hour": number,"id"?: string,"project_id"?: string | null,"seconds": number,"seed_batch_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "app_name"?: string,"company_id"?: string,"day"?: string,"hour"?: number,"id"?: string,"project_id"?: string | null,"seconds"?: number,"seed_batch_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_usage_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "app_usage_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "app_usage_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "app_usage_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"attendance_days": {
+                  Row: {
+                    "break_seconds": number,"company_id": string,"first_in": string | null,"goal_seconds": number,"id": string,"idle_seconds": number,"last_out": string | null,"late_minutes": number,"logged_seconds": number,"scheduled_start": string | null,"seed_batch_id": string | null,"status": string,"updated_at": string,"user_id": string,"work_date": string,"work_seconds": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "break_seconds"?: number,"company_id": string,"first_in"?: string | null,"goal_seconds"?: number,"id"?: string,"idle_seconds"?: number,"last_out"?: string | null,"late_minutes"?: number,"logged_seconds"?: number,"scheduled_start"?: string | null,"seed_batch_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id": string,"work_date": string,"work_seconds"?: number
+                  }
+                  Update: {
+                    "break_seconds"?: number,"company_id"?: string,"first_in"?: string | null,"goal_seconds"?: number,"id"?: string,"idle_seconds"?: number,"last_out"?: string | null,"late_minutes"?: number,"logged_seconds"?: number,"scheduled_start"?: string | null,"seed_batch_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string,"work_date"?: string,"work_seconds"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_days_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_days_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_days_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
+                  Row: {
+                    "action": string,"actor_label": string,"actor_user_id": string | null,"company_id": string | null,"created_at": string,"id": number,"metadata": NonNullable<Json>,"reason": string | null,"seed_batch_id": string | null,"subject_user_id": string | null,"target_id": string | null,"target_type": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_label": string,"actor_user_id"?: string | null,"company_id"?: string | null,"created_at"?: string,"id"?: never,"metadata"?: NonNullable<Json>,"reason"?: string | null,"seed_batch_id"?: string | null,"subject_user_id"?: string | null,"target_id"?: string | null,"target_type"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_label"?: string,"actor_user_id"?: string | null,"company_id"?: string | null,"created_at"?: string,"id"?: never,"metadata"?: NonNullable<Json>,"reason"?: string | null,"seed_batch_id"?: string | null,"subject_user_id"?: string | null,"target_id"?: string | null,"target_type"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "audit_log_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"breaks": {
+                  Row: {
+                    "company_id": string,"ended_at": string | null,"id": string,"kind": string,"seed_batch_id": string | null,"started_at": string,"time_entry_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"ended_at"?: string | null,"id"?: string,"kind": string,"seed_batch_id"?: string | null,"started_at": string,"time_entry_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"ended_at"?: string | null,"id"?: string,"kind"?: string,"seed_batch_id"?: string | null,"started_at"?: string,"time_entry_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "breaks_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "breaks_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "breaks_time_entry_id_fkey"
+      columns: ["time_entry_id"]
+isOneToOne: false
+      referencedRelation: "time_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "breaks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"capture_policies": {
+                  Row: {
+                    "activated_at": string | null,"approved_at": string | null,"approved_by": string | null,"auto_break_seconds": number,"auto_resume": boolean,"backdate_idle": boolean,"blur_by_default": boolean,"capture_interval_minutes": number,"company_id": string,"created_at": string,"created_by": string | null,"id": string,"idle_warning_seconds": number,"notify_on_admin_view": boolean,"pause_on_lock": boolean,"require_acknowledgement": boolean,"retention_days": number,"review_note": string | null,"screenshots_enabled": boolean,"seed_batch_id": string | null,"skip_private_windows": boolean,"status": string,"submitted_at": string | null,"track_apps": boolean,"track_websites": boolean,"version": number,"work_window_only": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activated_at"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"auto_break_seconds"?: number,"auto_resume"?: boolean,"backdate_idle"?: boolean,"blur_by_default"?: boolean,"capture_interval_minutes"?: number,"company_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"idle_warning_seconds"?: number,"notify_on_admin_view"?: boolean,"pause_on_lock"?: boolean,"require_acknowledgement"?: boolean,"retention_days"?: number,"review_note"?: string | null,"screenshots_enabled"?: boolean,"seed_batch_id"?: string | null,"skip_private_windows"?: boolean,"status"?: string,"submitted_at"?: string | null,"track_apps"?: boolean,"track_websites"?: boolean,"version": number,"work_window_only"?: boolean
+                  }
+                  Update: {
+                    "activated_at"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"auto_break_seconds"?: number,"auto_resume"?: boolean,"backdate_idle"?: boolean,"blur_by_default"?: boolean,"capture_interval_minutes"?: number,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"idle_warning_seconds"?: number,"notify_on_admin_view"?: boolean,"pause_on_lock"?: boolean,"require_acknowledgement"?: boolean,"retention_days"?: number,"review_note"?: string | null,"screenshots_enabled"?: boolean,"seed_batch_id"?: string | null,"skip_private_windows"?: boolean,"status"?: string,"submitted_at"?: string | null,"track_apps"?: boolean,"track_websites"?: boolean,"version"?: number,"work_window_only"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "capture_policies_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "capture_policies_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "capture_policies_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"captures": {
+                  Row: {
+                    "app_name": string | null,"bytes": number | null,"captured_at": string,"company_id": string,"created_at": string,"delete_reason": string | null,"deleted_at": string | null,"device_id": string | null,"domain": string | null,"expires_at": string,"flag_reason": string | null,"flagged": boolean,"flagged_by": string | null,"height": number | null,"id": string,"policy_id": string | null,"project_id": string | null,"seed_batch_id": string | null,"skipped_reason": string | null,"slot": number | null,"storage_path": string | null,"user_id": string,"width": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_name"?: string | null,"bytes"?: number | null,"captured_at": string,"company_id": string,"created_at"?: string,"delete_reason"?: string | null,"deleted_at"?: string | null,"device_id"?: string | null,"domain"?: string | null,"expires_at": string,"flag_reason"?: string | null,"flagged"?: boolean,"flagged_by"?: string | null,"height"?: number | null,"id"?: string,"policy_id"?: string | null,"project_id"?: string | null,"seed_batch_id"?: string | null,"skipped_reason"?: string | null,"slot"?: number | null,"storage_path"?: string | null,"user_id": string,"width"?: number | null
+                  }
+                  Update: {
+                    "app_name"?: string | null,"bytes"?: number | null,"captured_at"?: string,"company_id"?: string,"created_at"?: string,"delete_reason"?: string | null,"deleted_at"?: string | null,"device_id"?: string | null,"domain"?: string | null,"expires_at"?: string,"flag_reason"?: string | null,"flagged"?: boolean,"flagged_by"?: string | null,"height"?: number | null,"id"?: string,"policy_id"?: string | null,"project_id"?: string | null,"seed_batch_id"?: string | null,"skipped_reason"?: string | null,"slot"?: number | null,"storage_path"?: string | null,"user_id"?: string,"width"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "captures_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "captures_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "devices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "captures_flagged_by_fkey"
+      columns: ["flagged_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "captures_policy_id_fkey"
+      columns: ["policy_id"]
+isOneToOne: false
+      referencedRelation: "capture_policies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "captures_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "captures_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "captures_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"companies": {
+                  Row: {
+                    "billing": string,"created_at": string,"feature_overrides": Json,"id": string,"name": string,"plan_id": string,"region": string,"require_mfa": boolean,"seat_limit": number,"seed_batch_id": string | null,"slug": string,"status": string,"storage_limit_gb": number,"timezone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing"?: string,"created_at"?: string,"feature_overrides"?: Json,"id"?: string,"name": string,"plan_id"?: string,"region"?: string,"require_mfa"?: boolean,"seat_limit"?: number,"seed_batch_id"?: string | null,"slug": string,"status"?: string,"storage_limit_gb"?: number,"timezone"?: string
+                  }
+                  Update: {
+                    "billing"?: string,"created_at"?: string,"feature_overrides"?: Json,"id"?: string,"name"?: string,"plan_id"?: string,"region"?: string,"require_mfa"?: boolean,"seat_limit"?: number,"seed_batch_id"?: string | null,"slug"?: string,"status"?: string,"storage_limit_gb"?: number,"timezone"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "companies_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "companies_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"demo_requests": {
+                  Row: {
+                    "company": string,"created_at": string,"email": string,"full_name": string,"id": string,"ip_hash": string | null,"message": string | null,"team_size": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company": string,"created_at"?: string,"email": string,"full_name": string,"id"?: string,"ip_hash"?: string | null,"message"?: string | null,"team_size": string
+                  }
+                  Update: {
+                    "company"?: string,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"ip_hash"?: string | null,"message"?: string | null,"team_size"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"departments": {
+                  Row: {
+                    "company_id": string,"created_at": string,"id": string,"name": string,"seed_batch_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"id"?: string,"name": string,"seed_batch_id"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"seed_batch_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "departments_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "departments_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"device_heartbeats": {
+                  Row: {
+                    "app_version": string | null,"at": string,"company_id": string,"device_id": string,"id": number,"queue_depth": number,"seed_batch_id": string | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version"?: string | null,"at"?: string,"company_id": string,"device_id": string,"id"?: never,"queue_depth"?: number,"seed_batch_id"?: string | null,"status": string,"user_id": string
+                  }
+                  Update: {
+                    "app_version"?: string | null,"at"?: string,"company_id"?: string,"device_id"?: string,"id"?: never,"queue_depth"?: number,"seed_batch_id"?: string | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "device_heartbeats_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "device_heartbeats_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "devices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "device_heartbeats_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "device_heartbeats_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"devices": {
+                  Row: {
+                    "app_version": string | null,"approved_at": string | null,"company_id": string,"enrolled_at": string,"fingerprint": string,"id": string,"last_heartbeat_at": string | null,"name": string,"os": string,"os_version": string | null,"ownership": string,"revoked_at": string | null,"seed_batch_id": string | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version"?: string | null,"approved_at"?: string | null,"company_id": string,"enrolled_at"?: string,"fingerprint": string,"id"?: string,"last_heartbeat_at"?: string | null,"name": string,"os": string,"os_version"?: string | null,"ownership"?: string,"revoked_at"?: string | null,"seed_batch_id"?: string | null,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "app_version"?: string | null,"approved_at"?: string | null,"company_id"?: string,"enrolled_at"?: string,"fingerprint"?: string,"id"?: string,"last_heartbeat_at"?: string | null,"name"?: string,"os"?: string,"os_version"?: string | null,"ownership"?: string,"revoked_at"?: string | null,"seed_batch_id"?: string | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "devices_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "devices_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "devices_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"health_checks": {
+                  Row: {
+                    "at": string,"component": string,"detail": string | null,"id": number,"latency_ms": number | null,"seed_batch_id": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"component": string,"detail"?: string | null,"id"?: never,"latency_ms"?: number | null,"seed_batch_id"?: string | null,"status": string
+                  }
+                  Update: {
+                    "at"?: string,"component"?: string,"detail"?: string | null,"id"?: never,"latency_ms"?: number | null,"seed_batch_id"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "health_checks_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"holidays": {
+                  Row: {
+                    "company_id": string,"id": string,"name": string,"on_date": string,"seed_batch_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"id"?: string,"name": string,"on_date": string,"seed_batch_id"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"id"?: string,"name"?: string,"on_date"?: string,"seed_batch_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "holidays_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "holidays_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invites": {
+                  Row: {
+                    "accepted_at": string | null,"company_id": string,"created_at": string,"email": string,"expires_at": string,"full_name": string,"id": string,"invited_by": string | null,"revoked_at": string | null,"role": string,"seed_batch_id": string | null,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"company_id": string,"created_at"?: string,"email": string,"expires_at"?: string,"full_name": string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"role"?: string,"seed_batch_id"?: string | null,"token_hash": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"company_id"?: string,"created_at"?: string,"email"?: string,"expires_at"?: string,"full_name"?: string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"role"?: string,"seed_batch_id"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invites_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invites_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"jobs": {
+                  Row: {
+                    "attempts": number,"description": string,"id": string,"last_error": string | null,"last_run_at": string | null,"last_status": string | null,"next_run_at": string | null,"schedule": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"description": string,"id": string,"last_error"?: string | null,"last_run_at"?: string | null,"last_status"?: string | null,"next_run_at"?: string | null,"schedule": string
+                  }
+                  Update: {
+                    "attempts"?: number,"description"?: string,"id"?: string,"last_error"?: string | null,"last_run_at"?: string | null,"last_status"?: string | null,"next_run_at"?: string | null,"schedule"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"leave_balances": {
+                  Row: {
+                    "company_id": string,"entitled_days": number,"id": string,"leave_type_id": string,"seed_batch_id": string | null,"used_days": number,"user_id": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"entitled_days"?: number,"id"?: string,"leave_type_id": string,"seed_batch_id"?: string | null,"used_days"?: number,"user_id": string,"year": number
+                  }
+                  Update: {
+                    "company_id"?: string,"entitled_days"?: number,"id"?: string,"leave_type_id"?: string,"seed_batch_id"?: string | null,"used_days"?: number,"user_id"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leave_balances_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leave_balances_leave_type_id_fkey"
+      columns: ["leave_type_id"]
+isOneToOne: false
+      referencedRelation: "leave_types"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leave_balances_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leave_balances_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"leave_requests": {
+                  Row: {
+                    "company_id": string,"created_at": string,"days": number,"ends_on": string,"half_day": boolean,"id": string,"leave_type_id": string,"reason": string,"review_note": string | null,"reviewed_at": string | null,"reviewer_id": string | null,"seed_batch_id": string | null,"starts_on": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"days": number,"ends_on": string,"half_day"?: boolean,"id"?: string,"leave_type_id": string,"reason"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"starts_on": string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"days"?: number,"ends_on"?: string,"half_day"?: boolean,"id"?: string,"leave_type_id"?: string,"reason"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"starts_on"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leave_requests_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leave_requests_leave_type_id_fkey"
+      columns: ["leave_type_id"]
+isOneToOne: false
+      referencedRelation: "leave_types"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leave_requests_reviewer_id_fkey"
+      columns: ["reviewer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leave_requests_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leave_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"leave_types": {
+                  Row: {
+                    "annual_days": number,"carry_over_days": number,"color": string,"company_id": string,"id": string,"is_active": boolean,"name": string,"notice_days": number,"paid": boolean,"seed_batch_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "annual_days"?: number,"carry_over_days"?: number,"color"?: string,"company_id": string,"id"?: string,"is_active"?: boolean,"name": string,"notice_days"?: number,"paid"?: boolean,"seed_batch_id"?: string | null
+                  }
+                  Update: {
+                    "annual_days"?: number,"carry_over_days"?: number,"color"?: string,"company_id"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"notice_days"?: number,"paid"?: boolean,"seed_batch_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leave_types_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leave_types_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"live_status": {
+                  Row: {
+                    "company_id": string,"device_id": string | null,"last_heartbeat_at": string | null,"project_id": string | null,"seed_batch_id": string | null,"since": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"device_id"?: string | null,"last_heartbeat_at"?: string | null,"project_id"?: string | null,"seed_batch_id"?: string | null,"since"?: string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"device_id"?: string | null,"last_heartbeat_at"?: string | null,"project_id"?: string | null,"seed_batch_id"?: string | null,"since"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "live_status_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_status_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "devices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_status_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_status_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_status_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"memberships": {
+                  Row: {
+                    "company_id": string,"deactivated_at": string | null,"department_id": string | null,"id": string,"is_owner": boolean,"joined_at": string,"role": string,"seed_batch_id": string | null,"status": string,"title": string | null,"track_apps": boolean,"user_id": string,"username": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"deactivated_at"?: string | null,"department_id"?: string | null,"id"?: string,"is_owner"?: boolean,"joined_at"?: string,"role"?: string,"seed_batch_id"?: string | null,"status"?: string,"title"?: string | null,"track_apps"?: boolean,"user_id": string,"username": string
+                  }
+                  Update: {
+                    "company_id"?: string,"deactivated_at"?: string | null,"department_id"?: string | null,"id"?: string,"is_owner"?: boolean,"joined_at"?: string,"role"?: string,"seed_batch_id"?: string | null,"status"?: string,"title"?: string | null,"track_apps"?: boolean,"user_id"?: string,"username"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "memberships_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "memberships_department_id_fkey"
+      columns: ["department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "memberships_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "memberships_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"plans": {
+                  Row: {
+                    "features": (string)[],"id": string,"name": string,"price_per_seat_cents": number,"sort_order": number,"summary": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "features"?: (string)[],"id": string,"name": string,"price_per_seat_cents": number,"sort_order"?: number,"summary": string
+                  }
+                  Update: {
+                    "features"?: (string)[],"id"?: string,"name"?: string,"price_per_seat_cents"?: number,"sort_order"?: number,"summary"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"platform_settings": {
+                  Row: {
+                    "key": string,"updated_at": string,"updated_by": string | null,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"updated_at"?: string,"updated_by"?: string | null,"value"?: string
+                  }
+                  Update: {
+                    "key"?: string,"updated_at"?: string,"updated_by"?: string | null,"value"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"platform_admins": {
+                  Row: {
+                    "created_at": string,"seed_batch_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"seed_batch_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"seed_batch_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "platform_admins_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"policy_acknowledgements": {
+                  Row: {
+                    "acknowledged_at": string,"company_id": string,"id": string,"policy_id": string,"seed_batch_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acknowledged_at"?: string,"company_id": string,"id"?: string,"policy_id": string,"seed_batch_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "acknowledged_at"?: string,"company_id"?: string,"id"?: string,"policy_id"?: string,"seed_batch_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "policy_acknowledgements_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "policy_acknowledgements_policy_id_fkey"
+      columns: ["policy_id"]
+isOneToOne: false
+      referencedRelation: "capture_policies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "policy_acknowledgements_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "policy_acknowledgements_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"privacy_requests": {
+                  Row: {
+                    "capture_id": string | null,"company_id": string,"created_at": string,"handled_at": string | null,"handled_by": string | null,"id": string,"kind": string,"reason": string,"response": string | null,"seed_batch_id": string | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "capture_id"?: string | null,"company_id": string,"created_at"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"kind": string,"reason"?: string,"response"?: string | null,"seed_batch_id"?: string | null,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "capture_id"?: string | null,"company_id"?: string,"created_at"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"kind"?: string,"reason"?: string,"response"?: string | null,"seed_batch_id"?: string | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "privacy_requests_capture_id_fkey"
+      columns: ["capture_id"]
+isOneToOne: false
+      referencedRelation: "captures"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "privacy_requests_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "privacy_requests_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "privacy_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "avatar_url": string | null,"created_at": string,"email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"seed_batch_id": string | null,"timezone": string | null,"updated_at": string,"username": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"full_name": string,"id": string,"must_change_password"?: boolean,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
+                  }
+                  Update: {
+                    "avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string,"id"?: string,"must_change_password"?: boolean,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profiles_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"project_assignments": {
+                  Row: {
+                    "company_id": string,"created_at": string,"id": string,"project_id": string,"seed_batch_id": string | null,"team_id": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"id"?: string,"project_id": string,"seed_batch_id"?: string | null,"team_id"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"project_id"?: string,"seed_batch_id"?: string | null,"team_id"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_assignments_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_assignments_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_assignments_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_assignments_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_assignments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"projects": {
+                  Row: {
+                    "allow_unassigned": boolean,"billable": boolean,"budget_hours": number | null,"code": string,"color": string,"company_id": string,"created_at": string,"due_on": string | null,"id": string,"name": string,"owner_user_id": string | null,"seed_batch_id": string | null,"status": string,"team_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allow_unassigned"?: boolean,"billable"?: boolean,"budget_hours"?: number | null,"code": string,"color"?: string,"company_id": string,"created_at"?: string,"due_on"?: string | null,"id"?: string,"name": string,"owner_user_id"?: string | null,"seed_batch_id"?: string | null,"status"?: string,"team_id"?: string | null
+                  }
+                  Update: {
+                    "allow_unassigned"?: boolean,"billable"?: boolean,"budget_hours"?: number | null,"code"?: string,"color"?: string,"company_id"?: string,"created_at"?: string,"due_on"?: string | null,"id"?: string,"name"?: string,"owner_user_id"?: string | null,"seed_batch_id"?: string | null,"status"?: string,"team_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "projects_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "projects_owner_user_id_fkey"
+      columns: ["owner_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "projects_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "projects_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"provisioning_requests": {
+                  Row: {
+                    "company_id": string | null,"company_name": string,"contact_email": string,"contact_name": string,"created_at": string,"handled_at": string | null,"handled_by": string | null,"id": string,"plan_id": string,"seats": number,"seed_batch_id": string | null,"source": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id"?: string | null,"company_name": string,"contact_email": string,"contact_name": string,"created_at"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"plan_id"?: string,"seats": number,"seed_batch_id"?: string | null,"source": string,"status"?: string
+                  }
+                  Update: {
+                    "company_id"?: string | null,"company_name"?: string,"contact_email"?: string,"contact_name"?: string,"created_at"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"plan_id"?: string,"seats"?: number,"seed_batch_id"?: string | null,"source"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "provisioning_requests_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "provisioning_requests_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "provisioning_requests_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"rate_limits": {
+                  Row: {
+                    "hits": number,"key": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hits"?: number,"key": string,"window_start": string
+                  }
+                  Update: {
+                    "hits"?: number,"key"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"retention_runs": {
+                  Row: {
+                    "bytes_freed": number,"captures_deleted": number,"error": string | null,"finished_at": string | null,"id": string,"objects_deleted": number,"seed_batch_id": string | null,"started_at": string,"status": string,"triggered_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bytes_freed"?: number,"captures_deleted"?: number,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"objects_deleted"?: number,"seed_batch_id"?: string | null,"started_at"?: string,"status"?: string,"triggered_by"?: string
+                  }
+                  Update: {
+                    "bytes_freed"?: number,"captures_deleted"?: number,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"objects_deleted"?: number,"seed_batch_id"?: string | null,"started_at"?: string,"status"?: string,"triggered_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "retention_runs_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"seed_batches": {
+                  Row: {
+                    "counts": NonNullable<Json>,"created_at": string,"created_by": string | null,"deleted_at": string | null,"id": string,"label": string,"status": string,"storage_paths": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "counts"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"id"?: string,"label": string,"status"?: string,"storage_paths"?: (string)[]
+                  }
+                  Update: {
+                    "counts"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"id"?: string,"label"?: string,"status"?: string,"storage_paths"?: (string)[]
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"shift_assignments": {
+                  Row: {
+                    "company_id": string,"created_at": string,"effective_from": string,"effective_to": string | null,"id": string,"seed_batch_id": string | null,"shift_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"effective_from"?: string,"effective_to"?: string | null,"id"?: string,"seed_batch_id"?: string | null,"shift_id": string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"effective_from"?: string,"effective_to"?: string | null,"id"?: string,"seed_batch_id"?: string | null,"shift_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shift_assignments_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_assignments_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_assignments_shift_id_fkey"
+      columns: ["shift_id"]
+isOneToOne: false
+      referencedRelation: "shifts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_assignments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shift_swaps": {
+                  Row: {
+                    "company_id": string,"counterpart_user_id": string,"created_at": string,"id": string,"note": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewer_id": string | null,"seed_batch_id": string | null,"shift_date": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"counterpart_user_id": string,"created_at"?: string,"id"?: string,"note"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"shift_date": string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"counterpart_user_id"?: string,"created_at"?: string,"id"?: string,"note"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"shift_date"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shift_swaps_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_swaps_counterpart_user_id_fkey"
+      columns: ["counterpart_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_swaps_reviewer_id_fkey"
+      columns: ["reviewer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_swaps_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_swaps_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shifts": {
+                  Row: {
+                    "break_minutes": number,"company_id": string,"created_at": string,"department_id": string | null,"ends_at": string,"id": string,"is_active": boolean,"name": string,"seed_batch_id": string | null,"starts_at": string,"weekdays": (number)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "break_minutes"?: number,"company_id": string,"created_at"?: string,"department_id"?: string | null,"ends_at": string,"id"?: string,"is_active"?: boolean,"name": string,"seed_batch_id"?: string | null,"starts_at": string,"weekdays"?: (number)[]
+                  }
+                  Update: {
+                    "break_minutes"?: number,"company_id"?: string,"created_at"?: string,"department_id"?: string | null,"ends_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"seed_batch_id"?: string | null,"starts_at"?: string,"weekdays"?: (number)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shifts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shifts_department_id_fkey"
+      columns: ["department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shifts_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"site_usage": {
+                  Row: {
+                    "company_id": string,"day": string,"domain": string,"hour": number,"id": string,"seconds": number,"seed_batch_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"day": string,"domain": string,"hour": number,"id"?: string,"seconds": number,"seed_batch_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"day"?: string,"domain"?: string,"hour"?: number,"id"?: string,"seconds"?: number,"seed_batch_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "site_usage_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "site_usage_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "site_usage_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"team_members": {
+                  Row: {
+                    "company_id": string,"created_at": string,"seed_batch_id": string | null,"team_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"seed_batch_id"?: string | null,"team_id": string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"seed_batch_id"?: string | null,"team_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_members_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_members_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_members_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"teams": {
+                  Row: {
+                    "company_id": string,"created_at": string,"description": string | null,"id": string,"lead_user_id": string | null,"name": string,"seed_batch_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"lead_user_id"?: string | null,"name": string,"seed_batch_id"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"lead_user_id"?: string | null,"name"?: string,"seed_batch_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "teams_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_lead_user_id_fkey"
+      columns: ["lead_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"time_corrections": {
+                  Row: {
+                    "company_id": string,"created_at": string,"ended_at": string | null,"id": string,"kind": string,"minutes": number | null,"project_id": string | null,"reason": string,"review_note": string | null,"reviewed_at": string | null,"reviewer_id": string | null,"seed_batch_id": string | null,"started_at": string | null,"status": string,"time_entry_id": string | null,"user_id": string,"work_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"ended_at"?: string | null,"id"?: string,"kind": string,"minutes"?: number | null,"project_id"?: string | null,"reason": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"started_at"?: string | null,"status"?: string,"time_entry_id"?: string | null,"user_id": string,"work_date": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"ended_at"?: string | null,"id"?: string,"kind"?: string,"minutes"?: number | null,"project_id"?: string | null,"reason"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"started_at"?: string | null,"status"?: string,"time_entry_id"?: string | null,"user_id"?: string,"work_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "time_corrections_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_corrections_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_corrections_reviewer_id_fkey"
+      columns: ["reviewer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_corrections_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_corrections_time_entry_id_fkey"
+      columns: ["time_entry_id"]
+isOneToOne: false
+      referencedRelation: "time_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_corrections_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"time_entries": {
+                  Row: {
+                    "company_id": string,"correction_id": string | null,"created_at": string,"device_id": string | null,"ended_at": string | null,"id": string,"kind": string,"project_id": string | null,"seed_batch_id": string | null,"source": string,"started_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"correction_id"?: string | null,"created_at"?: string,"device_id"?: string | null,"ended_at"?: string | null,"id"?: string,"kind": string,"project_id"?: string | null,"seed_batch_id"?: string | null,"source"?: string,"started_at": string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"correction_id"?: string | null,"created_at"?: string,"device_id"?: string | null,"ended_at"?: string | null,"id"?: string,"kind"?: string,"project_id"?: string | null,"seed_batch_id"?: string | null,"source"?: string,"started_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "time_entries_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_entries_correction_fk"
+      columns: ["correction_id"]
+isOneToOne: false
+      referencedRelation: "time_corrections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_entries_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "devices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_entries_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_entries_seed_batch_id_fkey"
+      columns: ["seed_batch_id"]
+isOneToOne: false
+      referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_entries_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "acknowledge_policy":
+{ Args: { "p_policy": string }; Returns: undefined
+                           },
+"activity_summary":
+{ Args: { "p_company": string,"p_from": string,"p_to": string,"p_user"?: string }; Returns: Json
+                           },
+"attendance_daily":
+{ Args: { "p_company": string,"p_from": string,"p_to": string }; Returns: {
+              "goal_seconds": number,"late": number,"on_leave": number,"people": number,"work_date": string,"work_seconds": number
+            }[]
+                           },
+"attendance_summary":
+{ Args: { "p_company": string,"p_from": string,"p_to": string }; Returns: {
+              "absent_days": number,"break_seconds": number,"days_worked": number,"goal_seconds": number,"idle_seconds": number,"late_days": number,"late_minutes": number,"leave_days": number,"missing_clock_outs": number,"user_id": string,"work_seconds": number
+            }[]
+                           },
+"cancel_request":
+{ Args: { "p_id": string,"p_table": string }; Returns: undefined
+                           },
+"clear_password_flag":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"clock_in":
+{ Args: { "p_at"?: string,"p_company": string,"p_device"?: string,"p_project"?: string,"p_source"?: string }; Returns: {
+              "company_id": string,
+"correction_id": string | null,
+"created_at": string,
+"device_id": string | null,
+"ended_at": string | null,
+"id": string,
+"kind": string,
+"project_id": string | null,
+"seed_batch_id": string | null,
+"source": string,
+"started_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "time_entries"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"clock_out":
+{ Args: { "p_at"?: string,"p_company": string,"p_device"?: string,"p_source"?: string }; Returns: {
+              "company_id": string,
+"correction_id": string | null,
+"created_at": string,
+"device_id": string | null,
+"ended_at": string | null,
+"id": string,
+"kind": string,
+"project_id": string | null,
+"seed_batch_id": string | null,
+"source": string,
+"started_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "time_entries"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"colleagues":
+{ Args: { "p_company": string }; Returns: {
+              "full_name": string,"user_id": string
+            }[]
+                           },
+"company_features":
+{ Args: { "p_company": string }; Returns: string[]
+                           },
+"delete_member":
+{ Args: { "p_company": string,"p_reason": string,"p_user": string }; Returns: Json
+                           },
+"delete_project":
+{ Args: { "p_project": string }; Returns: undefined
+                           },
+"download_links":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"public_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"set_company_features":
+{ Args: { "p_company": string,"p_overrides": Json,"p_reason"?: string }; Returns: string[]
+                           },
+"set_platform_admin":
+{ Args: { "p_grant": boolean,"p_user": string }; Returns: undefined
+                           },
+"set_platform_settings":
+{ Args: { "p_values": Json }; Returns: Json
+                           },
+"company_slug_available":
+{ Args: { "p_slug": string }; Returns: boolean
+                           },
+"delete_capture":
+{ Args: { "p_capture": string,"p_reason": string }; Returns: string
+                           },
+"enroll_device":
+{ Args: { "p_app_version": string,"p_company": string,"p_fingerprint": string,"p_name": string,"p_os": string,"p_os_version": string,"p_ownership"?: string }; Returns: {
+              "app_version": string | null,
+"approved_at": string | null,
+"company_id": string,
+"enrolled_at": string,
+"fingerprint": string,
+"id": string,
+"last_heartbeat_at": string | null,
+"name": string,
+"os": string,
+"os_version": string | null,
+"ownership": string,
+"revoked_at": string | null,
+"seed_batch_id": string | null,
+"status": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "devices"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"flag_capture":
+{ Args: { "p_capture": string,"p_flag": boolean,"p_reason"?: string }; Returns: {
+              "app_name": string | null,
+"bytes": number | null,
+"captured_at": string,
+"company_id": string,
+"created_at": string,
+"delete_reason": string | null,
+"deleted_at": string | null,
+"device_id": string | null,
+"domain": string | null,
+"expires_at": string,
+"flag_reason": string | null,
+"flagged": boolean,
+"flagged_by": string | null,
+"height": number | null,
+"id": string,
+"policy_id": string | null,
+"project_id": string | null,
+"seed_batch_id": string | null,
+"skipped_reason": string | null,
+"slot": number | null,
+"storage_path": string | null,
+"user_id": string,
+"width": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "captures"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"heartbeat":
+{ Args: { "p_app_version"?: string,"p_company": string,"p_device": string,"p_queue_depth"?: number }; Returns: Json
+                           },
+"my_context":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"pause_tracking":
+{ Args: { "p_at"?: string,"p_company": string,"p_device"?: string,"p_source"?: string }; Returns: {
+              "company_id": string,
+"correction_id": string | null,
+"created_at": string,
+"device_id": string | null,
+"ended_at": string | null,
+"id": string,
+"kind": string,
+"project_id": string | null,
+"seed_batch_id": string | null,
+"source": string,
+"started_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "time_entries"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"pending_policy_reviews":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "blur_by_default": boolean,"capture_interval_minutes": number,"company_id": string,"company_name": string,"policy_id": string,"retention_days": number,"screenshots_enabled": boolean,"submitted_at": string,"track_apps": boolean,"track_websites": boolean,"version": number
+            }[]
+                           },
+"platform_admins_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "company_id": string,"company_name": string,"email": string,"full_name": string,"is_owner": boolean,"joined_at": string,"last_sign_in_at": string,"mfa": boolean,"user_id": string
+            }[]
+                           },
+"platform_companies":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "admins_without_mfa": number,"capture_policy": string,"created_at": string,"devices_enrolled": number,"devices_online": number,"id": string,"last_active_at": string,"mrr_cents": number,"name": string,"owner_email": string,"owner_name": string,"plan_id": string,"policy_version": number,"region": string,"require_mfa": boolean,"seat_limit": number,"seats_used": number,"slug": string,"status": string,"storage_bytes": number,"timezone": string
+            }[]
+                           },
+"platform_series":
+{ Args: { "p_months"?: number }; Returns: {
+              "companies": number,"devices": number,"members": number,"month": string,"mrr_cents": number
+            }[]
+                           },
+"platform_storage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bytes": number,"company_id": string,"objects": number
+            }[]
+                           },
+"project_hours":
+{ Args: { "p_company": string,"p_from": string,"p_to": string }; Returns: {
+              "people": number,"project_id": string,"seconds": number
+            }[]
+                           },
+"prune_operational":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"purge_seed_batch":
+{ Args: { "p_batch": string }; Returns: Json
+                           },
+"rate_limit_hit":
+{ Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: Json
+                           },
+"recompute_company_range":
+{ Args: { "p_company": string,"p_from": string,"p_to": string }; Returns: number
+                           },
+"record_activity":
+{ Args: { "p_apps"?: Json,"p_company": string,"p_device": string,"p_samples"?: Json,"p_sites"?: Json }; Returns: Json
+                           },
+"record_capture":
+{ Args: { "p_app_name"?: string,"p_bytes"?: number,"p_captured_at": string,"p_company": string,"p_device": string,"p_domain"?: string,"p_height"?: number,"p_skipped_reason": string,"p_storage_path": string,"p_width"?: number }; Returns: {
+              "app_name": string | null,
+"bytes": number | null,
+"captured_at": string,
+"company_id": string,
+"created_at": string,
+"delete_reason": string | null,
+"deleted_at": string | null,
+"device_id": string | null,
+"domain": string | null,
+"expires_at": string,
+"flag_reason": string | null,
+"flagged": boolean,
+"flagged_by": string | null,
+"height": number | null,
+"id": string,
+"policy_id": string | null,
+"project_id": string | null,
+"seed_batch_id": string | null,
+"skipped_reason": string | null,
+"slot": number | null,
+"storage_path": string | null,
+"user_id": string,
+"width": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "captures"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"refresh_role_claims":
+{ Args: { "p_users": (string)[] }; Returns: number
+                           },
+"request_correction":
+{ Args: { "p_company": string,"p_ended_at"?: string,"p_kind": string,"p_minutes"?: number,"p_project"?: string,"p_reason": string,"p_started_at"?: string,"p_time_entry"?: string,"p_work_date": string }; Returns: {
+              "company_id": string,
+"created_at": string,
+"ended_at": string | null,
+"id": string,
+"kind": string,
+"minutes": number | null,
+"project_id": string | null,
+"reason": string,
+"review_note": string | null,
+"reviewed_at": string | null,
+"reviewer_id": string | null,
+"seed_batch_id": string | null,
+"started_at": string | null,
+"status": string,
+"time_entry_id": string | null,
+"user_id": string,
+"work_date": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "time_corrections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"request_leave":
+{ Args: { "p_company": string,"p_ends_on": string,"p_half_day"?: boolean,"p_leave_type": string,"p_reason"?: string,"p_starts_on": string }; Returns: {
+              "company_id": string,
+"created_at": string,
+"days": number,
+"ends_on": string,
+"half_day": boolean,
+"id": string,
+"leave_type_id": string,
+"reason": string,
+"review_note": string | null,
+"reviewed_at": string | null,
+"reviewer_id": string | null,
+"seed_batch_id": string | null,
+"starts_on": string,
+"status": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "leave_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"request_privacy":
+{ Args: { "p_capture"?: string,"p_company": string,"p_kind": string,"p_reason"?: string }; Returns: {
+              "capture_id": string | null,
+"company_id": string,
+"created_at": string,
+"handled_at": string | null,
+"handled_by": string | null,
+"id": string,
+"kind": string,
+"reason": string,
+"response": string | null,
+"seed_batch_id": string | null,
+"status": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "privacy_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"request_shift_swap":
+{ Args: { "p_company": string,"p_counterpart": string,"p_note"?: string,"p_shift_date": string }; Returns: {
+              "company_id": string,
+"counterpart_user_id": string,
+"created_at": string,
+"id": string,
+"note": string | null,
+"review_note": string | null,
+"reviewed_at": string | null,
+"reviewer_id": string | null,
+"seed_batch_id": string | null,
+"shift_date": string,
+"status": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "shift_swaps"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"resolve_login":
+{ Args: { "p_company_slug": string,"p_username": string }; Returns: string
+                           },
+"resume_work":
+{ Args: { "p_at"?: string,"p_company": string,"p_device"?: string,"p_project"?: string,"p_source"?: string }; Returns: {
+              "company_id": string,
+"correction_id": string | null,
+"created_at": string,
+"device_id": string | null,
+"ended_at": string | null,
+"id": string,
+"kind": string,
+"project_id": string | null,
+"seed_batch_id": string | null,
+"source": string,
+"started_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "time_entries"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"retention_candidates":
+{ Args: { "p_limit"?: number }; Returns: {
+              "bytes": number,"company_id": string,"id": string,"storage_path": string
+            }[]
+                           },
+"retention_finish":
+{ Args: { "p_bytes": number,"p_error"?: string,"p_ids": (string)[],"p_objects": number,"p_run": string }; Returns: undefined
+                           },
+"reveal_capture":
+{ Args: { "p_capture": string,"p_reason": string }; Returns: Json
+                           },
+"review_correction":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: {
+              "company_id": string,
+"created_at": string,
+"ended_at": string | null,
+"id": string,
+"kind": string,
+"minutes": number | null,
+"project_id": string | null,
+"reason": string,
+"review_note": string | null,
+"reviewed_at": string | null,
+"reviewer_id": string | null,
+"seed_batch_id": string | null,
+"started_at": string | null,
+"status": string,
+"time_entry_id": string | null,
+"user_id": string,
+"work_date": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "time_corrections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"review_leave":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: {
+              "company_id": string,
+"created_at": string,
+"days": number,
+"ends_on": string,
+"half_day": boolean,
+"id": string,
+"leave_type_id": string,
+"reason": string,
+"review_note": string | null,
+"reviewed_at": string | null,
+"reviewer_id": string | null,
+"seed_batch_id": string | null,
+"starts_on": string,
+"status": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "leave_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"review_policy":
+{ Args: { "p_approve": boolean,"p_note"?: string,"p_policy": string }; Returns: {
+              "activated_at": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"auto_break_seconds": number,
+"auto_resume": boolean,
+"backdate_idle": boolean,
+"blur_by_default": boolean,
+"capture_interval_minutes": number,
+"company_id": string,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"idle_warning_seconds": number,
+"notify_on_admin_view": boolean,
+"pause_on_lock": boolean,
+"require_acknowledgement": boolean,
+"retention_days": number,
+"review_note": string | null,
+"screenshots_enabled": boolean,
+"seed_batch_id": string | null,
+"skip_private_windows": boolean,
+"status": string,
+"submitted_at": string | null,
+"track_apps": boolean,
+"track_websites": boolean,
+"version": number,
+"work_window_only": boolean
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "capture_policies"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"review_privacy":
+{ Args: { "p_approve": boolean,"p_id": string,"p_response"?: string }; Returns: Json
+                           },
+"review_shift_swap":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: {
+              "company_id": string,
+"counterpart_user_id": string,
+"created_at": string,
+"id": string,
+"note": string | null,
+"review_note": string | null,
+"reviewed_at": string | null,
+"reviewer_id": string | null,
+"seed_batch_id": string | null,
+"shift_date": string,
+"status": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "shift_swaps"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"run_attendance_rollup":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"run_stale_devices":
+{ Args: { "p_minutes"?: number }; Returns: number
+                           },
+"save_policy_draft":
+{ Args: { "p_company": string,"p_settings": Json }; Returns: {
+              "activated_at": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"auto_break_seconds": number,
+"auto_resume": boolean,
+"backdate_idle": boolean,
+"blur_by_default": boolean,
+"capture_interval_minutes": number,
+"company_id": string,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"idle_warning_seconds": number,
+"notify_on_admin_view": boolean,
+"pause_on_lock": boolean,
+"require_acknowledgement": boolean,
+"retention_days": number,
+"review_note": string | null,
+"screenshots_enabled": boolean,
+"seed_batch_id": string | null,
+"skip_private_windows": boolean,
+"status": string,
+"submitted_at": string | null,
+"track_apps": boolean,
+"track_websites": boolean,
+"version": number,
+"work_window_only": boolean
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "capture_policies"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"seed_mfa_factors":
+{ Args: { "p_users": (string)[] }; Returns: number
+                           },
+"set_company_plan":
+{ Args: { "p_company": string,"p_plan": string,"p_seats": number }; Returns: {
+              "billing": string,
+"created_at": string,
+"id": string,
+"name": string,
+"plan_id": string,
+"region": string,
+"require_mfa": boolean,
+"seat_limit": number,
+"seed_batch_id": string | null,
+"slug": string,
+"status": string,
+"storage_limit_gb": number,
+"timezone": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "companies"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_company_status":
+{ Args: { "p_company": string,"p_reason": string,"p_status": string }; Returns: {
+              "billing": string,
+"created_at": string,
+"id": string,
+"name": string,
+"plan_id": string,
+"region": string,
+"require_mfa": boolean,
+"seat_limit": number,
+"seed_batch_id": string | null,
+"slug": string,
+"status": string,
+"storage_limit_gb": number,
+"timezone": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "companies"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_device_status":
+{ Args: { "p_device": string,"p_status": string }; Returns: {
+              "app_version": string | null,
+"approved_at": string | null,
+"company_id": string,
+"enrolled_at": string,
+"fingerprint": string,
+"id": string,
+"last_heartbeat_at": string | null,
+"name": string,
+"os": string,
+"os_version": string | null,
+"ownership": string,
+"revoked_at": string | null,
+"seed_batch_id": string | null,
+"status": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "devices"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"start_break":
+{ Args: { "p_at"?: string,"p_auto"?: boolean,"p_company": string,"p_device"?: string,"p_source"?: string }; Returns: {
+              "company_id": string,
+"correction_id": string | null,
+"created_at": string,
+"device_id": string | null,
+"ended_at": string | null,
+"id": string,
+"kind": string,
+"project_id": string | null,
+"seed_batch_id": string | null,
+"source": string,
+"started_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "time_entries"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"submit_policy":
+{ Args: { "p_policy": string }; Returns: {
+              "activated_at": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"auto_break_seconds": number,
+"auto_resume": boolean,
+"backdate_idle": boolean,
+"blur_by_default": boolean,
+"capture_interval_minutes": number,
+"company_id": string,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"idle_warning_seconds": number,
+"notify_on_admin_view": boolean,
+"pause_on_lock": boolean,
+"require_acknowledgement": boolean,
+"retention_days": number,
+"review_note": string | null,
+"screenshots_enabled": boolean,
+"seed_batch_id": string | null,
+"skip_private_windows": boolean,
+"status": string,
+"submitted_at": string | null,
+"track_apps": boolean,
+"track_websites": boolean,
+"version": number,
+"work_window_only": boolean
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "capture_policies"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"username_available":
+{ Args: { "p_company": string,"p_username": string }; Returns: boolean
+                           },
+"withdraw_policy":
+{ Args: { "p_policy": string }; Returns: {
+              "activated_at": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"auto_break_seconds": number,
+"auto_resume": boolean,
+"backdate_idle": boolean,
+"blur_by_default": boolean,
+"capture_interval_minutes": number,
+"company_id": string,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"idle_warning_seconds": number,
+"notify_on_admin_view": boolean,
+"pause_on_lock": boolean,
+"require_acknowledgement": boolean,
+"retention_days": number,
+"review_note": string | null,
+"screenshots_enabled": boolean,
+"seed_batch_id": string | null,
+"skip_private_windows": boolean,
+"status": string,
+"submitted_at": string | null,
+"track_apps": boolean,
+"track_websites": boolean,
+"version": number,
+"work_window_only": boolean
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "capture_policies"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "dreampulse">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "dreampulse": {
+          Enums: {
+            
+          }
+        }
+} as const

@@ -1,0 +1,17 @@
+{
+  "name": "@dreampulse/db",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.86.0"
+  },
+  "devDependencies": {
+    "@dreampulse/config": "workspace:*",
+    "typescript": "^5.9.3"
+  }
+}

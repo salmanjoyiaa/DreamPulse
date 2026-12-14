@@ -1,17 +1,45 @@
+# deps and builds
 node_modules/
 .next/
-.env
-.env.local
-apps/*/.env.local
-groqapi.txt
-*.log
+.turbo/
 dist/
 out/
-apps/desktop/dist/
-apps/desktop/lib/runtime-config.json
-apps/web/public/desktop/DreamPulse-Setup.exe
+coverage/
+storybook-static/
+*.tsbuildinfo
+next-env.d.ts
+
+# env and secrets
+.env
+.env.*
+!.env.example
+groqapi.txt
+.cursor/mcp.json
+
+# test output
+e2e/test-results/
+e2e/playwright-report/
+e2e/.auth/
+supabase/.temp/
+supabase/.branches/
+
+# desktop
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+legacy/desktop-electron/dist/
+legacy/desktop-electron/lib/runtime-config.json
+apps/web/public/desktop/*.exe
+
+# local artifacts
+*.log
+*.zip
+.tmp-*
+.vercel
 .vercel-uploads/
 .vercel-*.json
 .upload-one.b64
 *.b64
 
+# Old Electron installer build output (kept locally, never committed)
+legacy/desktop-electron/release/
+supabase/bundle/

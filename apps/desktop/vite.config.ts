@@ -1,17 +1,16 @@
-import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import path from "node:path";
+import tailwindcss from "@tailwindcss/vite";
+import { defineConfig } from "vite";
+import pkg from "./package.json" with { type: "json" };
+
+const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig({
-  root: path.join(__dirname, "src/renderer"),
-  base: "./",
-  plugins: [react()],
-  build: {
-    outDir: path.join(__dirname, "dist-renderer"),
-    emptyOutDir: true,
-  },
-  server: {
-    port: 5173,
-    strictPort: true,
-  },
-});
+  plugins: [react(), tailwindcss()],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  clearScreen: false,
+  server: { port: 1420, strictPort: true, host: host || false, hmr: host ? { protocol: "ws", host, port: 1421 } : undefined, watch: { ignored: ["**/src-tauri/**"] } },
+  envPrefix: ["VITE_", "TAURI_ENV_"],
+  build: { target: process.env.TAURI_ENV_PLATFORM === "windows" ? "chrome105" : "safari15", minify: !process.env.TAURI_ENV_DEBUG, sourcemap: !!process.env.TAURI_ENV_DEBUG },
+  test: { environment: "node" },
+} as never);
