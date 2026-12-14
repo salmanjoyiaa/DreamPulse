@@ -1,6 +1,6 @@
 # Design inventory
 
-Source of truth for look and feel. Every image in `design-references/` maps to a route below. Behaviour comes from `DREAMPULSE_MASTER_PROMPT.md`; where they disagree, the image wins on look and the prompt wins on behaviour.
+Source of truth for look and feel. Every image in `docs/design/references/` maps to a route below. Behaviour comes from `DREAMPULSE_MASTER_PROMPT.md`; where they disagree, the image wins on look and the prompt wins on behaviour.
 
 All screens are dark, warm-black, with a soft orange radial glow at the top of the content area and an "Synthetic demo data" caption at the bottom of admin pages.
 

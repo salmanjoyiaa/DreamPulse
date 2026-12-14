@@ -287,14 +287,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "billing": string,"created_at": string,"feature_overrides": Json,"id": string,"name": string,"plan_id": string,"region": string,"require_mfa": boolean,"seat_limit": number,"seed_batch_id": string | null,"slug": string,"status": string,"storage_limit_gb": number,"timezone": string
+                    "billing": string,"created_at": string,"feature_overrides": NonNullable<Json>,"id": string,"name": string,"plan_id": string,"region": string,"require_mfa": boolean,"seat_limit": number,"seed_batch_id": string | null,"slug": string,"status": string,"storage_limit_gb": number,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing"?: string,"created_at"?: string,"feature_overrides"?: Json,"id"?: string,"name": string,"plan_id"?: string,"region"?: string,"require_mfa"?: boolean,"seat_limit"?: number,"seed_batch_id"?: string | null,"slug": string,"status"?: string,"storage_limit_gb"?: number,"timezone"?: string
+                    "billing"?: string,"created_at"?: string,"feature_overrides"?: NonNullable<Json>,"id"?: string,"name": string,"plan_id"?: string,"region"?: string,"require_mfa"?: boolean,"seat_limit"?: number,"seed_batch_id"?: string | null,"slug": string,"status"?: string,"storage_limit_gb"?: number,"timezone"?: string
                   }
                   Update: {
-                    "billing"?: string,"created_at"?: string,"feature_overrides"?: Json,"id"?: string,"name"?: string,"plan_id"?: string,"region"?: string,"require_mfa"?: boolean,"seat_limit"?: number,"seed_batch_id"?: string | null,"slug"?: string,"status"?: string,"storage_limit_gb"?: number,"timezone"?: string
+                    "billing"?: string,"created_at"?: string,"feature_overrides"?: NonNullable<Json>,"id"?: string,"name"?: string,"plan_id"?: string,"region"?: string,"require_mfa"?: boolean,"seat_limit"?: number,"seed_batch_id"?: string | null,"slug"?: string,"status"?: string,"storage_limit_gb"?: number,"timezone"?: string
                   }
                   Relationships: [
                     {
@@ -711,20 +711,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"platform_settings": {
-                  Row: {
-                    "key": string,"updated_at": string,"updated_by": string | null,"value": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "key": string,"updated_at"?: string,"updated_by"?: string | null,"value"?: string
-                  }
-                  Update: {
-                    "key"?: string,"updated_at"?: string,"updated_by"?: string | null,"value"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"platform_admins": {
                   Row: {
                     "created_at": string,"seed_batch_id": string | null,"user_id": string
@@ -744,6 +730,20 @@ isOneToOne: false
       referencedRelation: "seed_batches"
       referencedColumns: ["id"]
     }
+                  ]
+                },"platform_settings": {
+                  Row: {
+                    "key": string,"updated_at": string,"updated_by": string | null,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"updated_at"?: string,"updated_by"?: string | null,"value"?: string
+                  }
+                  Update: {
+                    "key"?: string,"updated_at"?: string,"updated_by"?: string | null,"value"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"policy_acknowledgements": {
                   Row: {
@@ -1331,6 +1331,9 @@ isOneToOne: false
 "activity_summary":
 { Args: { "p_company": string,"p_from": string,"p_to": string,"p_user"?: string }; Returns: Json
                            },
+"adopt_demo_activity":
+{ Args: { "p_batch": string }; Returns: number
+                           },
 "attendance_daily":
 { Args: { "p_company": string,"p_from": string,"p_to": string }; Returns: {
               "goal_seconds": number,"late": number,"on_leave": number,"people": number,"work_date": string,"work_seconds": number
@@ -1395,7 +1398,13 @@ isOneToOne: false
             }[]
                            },
 "company_features":
-{ Args: { "p_company": string }; Returns: string[]
+{ Args: { "p_company": string }; Returns: (string)[]
+                           },
+"company_slug_available":
+{ Args: { "p_slug": string }; Returns: boolean
+                           },
+"delete_capture":
+{ Args: { "p_capture": string,"p_reason": string }; Returns: string
                            },
 "delete_member":
 { Args: { "p_company": string,"p_reason": string,"p_user": string }; Returns: Json
@@ -1405,24 +1414,6 @@ isOneToOne: false
                            },
 "download_links":
 { Args: Record<PropertyKey, never>; Returns: Json
-                           },
-"public_settings":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
-"set_company_features":
-{ Args: { "p_company": string,"p_overrides": Json,"p_reason"?: string }; Returns: string[]
-                           },
-"set_platform_admin":
-{ Args: { "p_grant": boolean,"p_user": string }; Returns: undefined
-                           },
-"set_platform_settings":
-{ Args: { "p_values": Json }; Returns: Json
-                           },
-"company_slug_available":
-{ Args: { "p_slug": string }; Returns: boolean
-                           },
-"delete_capture":
-{ Args: { "p_capture": string,"p_reason": string }; Returns: string
                            },
 "enroll_device":
 { Args: { "p_app_version": string,"p_company": string,"p_fingerprint": string,"p_name": string,"p_os": string,"p_os_version": string,"p_ownership"?: string }; Returns: {
@@ -1538,6 +1529,9 @@ isOneToOne: false
             }[]
                            },
 "prune_operational":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"public_settings":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "purge_seed_batch":
@@ -1869,10 +1863,14 @@ isOneToOne: false
 "seed_mfa_factors":
 { Args: { "p_users": (string)[] }; Returns: number
                            },
+"set_company_features":
+{ Args: { "p_company": string,"p_overrides": Json,"p_reason"?: string }; Returns: (string)[]
+                           },
 "set_company_plan":
 { Args: { "p_company": string,"p_plan": string,"p_seats": number }; Returns: {
               "billing": string,
 "created_at": string,
+"feature_overrides": NonNullable<Json>,
 "id": string,
 "name": string,
 "plan_id": string,
@@ -1895,6 +1893,7 @@ isOneToOne: false
 { Args: { "p_company": string,"p_reason": string,"p_status": string }; Returns: {
               "billing": string,
 "created_at": string,
+"feature_overrides": NonNullable<Json>,
 "id": string,
 "name": string,
 "plan_id": string,
@@ -1937,6 +1936,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_platform_admin":
+{ Args: { "p_grant": boolean,"p_user": string }; Returns: undefined
+                           },
+"set_platform_settings":
+{ Args: { "p_values": Json }; Returns: Json
+                           },
 "start_break":
 { Args: { "p_at"?: string,"p_auto"?: boolean,"p_company": string,"p_device"?: string,"p_source"?: string }; Returns: {
               "company_id": string,

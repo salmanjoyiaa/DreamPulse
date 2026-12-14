@@ -43,3 +43,6 @@ apps/web/public/desktop/*.exe
 # Old Electron installer build output (kept locally, never committed)
 legacy/desktop-electron/release/
 supabase/bundle/
+
+# Retired Electron app (kept in git history; local builds and secrets stay out of the repo)
+legacy/

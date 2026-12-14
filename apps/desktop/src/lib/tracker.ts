@@ -17,7 +17,7 @@ import {
 } from "@dreampulse/core";
 import type { Row } from "@dreampulse/db";
 import { WEB_URL } from "./config";
-import { APP_VERSION, activeWindow, captureScreen, deviceInfo, idleSeconds, setTrayStatus } from "./native";
+import { APP_VERSION, activeWindow, captureScreen, deviceInfo, ensureAutostart, idleSeconds, setTrayStatus } from "./native";
 import { store } from "./store";
 import { errorCode, supabase } from "./supabase";
 
@@ -166,6 +166,12 @@ export async function signOut() {
 
 async function loadContext() {
   const { data, error } = await supabase.rpc("my_context");
+  if (error && errorCode(error) !== "auth") {
+    // Offline or server unreachable at start-up: keep the saved sign-in and try again shortly.
+    set({ phase: "boot", notice: "Waiting for a connection…" });
+    setTimeout(() => void loadContext(), 15_000);
+    return;
+  }
   if (error || !data) return set({ phase: "signed_out", notice: "Your session ended. Sign in again." });
   const ctx = data as unknown as { user_id: string; profile: { full_name: string } | null; memberships: Membership[] };
   const memberships = ctx.memberships ?? [];
@@ -187,6 +193,10 @@ export async function chooseCompany(companyId: string) {
   await checkAcknowledgement();
   set({ busy: false });
   startLoops();
+  if (!(await store.get("autostart_set"))) {
+    await ensureAutostart();
+    await store.set("autostart_set", "1");
+  }
 }
 
 async function ensureDevice() {

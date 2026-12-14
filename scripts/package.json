@@ -10,7 +10,7 @@
     "install:cli": "tsx install/cli.ts",
     "db:types": "tsx db-types.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
     "db:bundle": "tsx db-bundle.ts"
   },
   "dependencies": {

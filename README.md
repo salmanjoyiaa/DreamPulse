@@ -17,9 +17,17 @@ Transparent workforce time tracking for teams that run on trust. Attendance, pro
 | `packages/config` | Constants and the validated environment contract |
 | `packages/db` | Generated database types and helpers |
 | `supabase` | Migrations, row-level security, functions, pgTAP tests |
-| `scripts` | Installer, seed system, type generation |
+| `scripts` | Installer, seed system, type generation, security probe |
 | `e2e` | Playwright end-to-end, accessibility, security and visual tests |
-| `docs` | Architecture, deployment, test plan, decisions, QA report |
+| `docs` | Architecture, deployment, test plan, decisions, QA report; `docs/specs` product spec, `docs/design` design references |
+
+## What each role can do
+
+| Role | Highlights |
+|---|---|
+| Employee (`/me`) | Clock in and out on the web or desktop, breaks, projects, timesheet, leave and correction requests, own captures and who viewed them, the AI assistant (own data only), desktop download |
+| Company admin (`/app`) | Live board, people (create with a temporary password, a chosen password or an email invite; edit, deactivate, delete), teams, shifts, projects (create, edit, archive, delete), attendance, approvals, apps and websites, captures with logged reasons, policies, devices, reports and CSV exports, audit log |
+| Super admin (`/platform`) | Companies (create, suspend, plan and seats), per-company feature switches, company admins, super admins, policy approvals, platform settings (sales email, installer links), health, jobs, storage, audit, demo data |
 
 ## Quick start (local)
 
@@ -71,6 +79,8 @@ Installers are built by CI on a `v*` tag; see [docs/DEPLOY.md](docs/DEPLOY.md#de
 | `pnpm db:test` | pgTAP: row-level security, audit log, workflows, seed |
 | `pnpm e2e` | Playwright: every area, axe, security headers, database isolation |
 | `pnpm db:types` | Regenerate `packages/db/src/database.types.ts` |
+| `pnpm security:probe` | Local only: tries ~40 forbidden reads and writes as a demo employee |
+| `pnpm db:bundle` | One SQL file of all migrations, for the hosted SQL editor |
 
 ## Documentation
 

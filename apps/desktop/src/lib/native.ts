@@ -56,3 +56,14 @@ export async function deviceInfo(): Promise<DeviceInfo> {
 }
 
 export const APP_VERSION = __APP_VERSION__;
+
+/** Starts DreamPulse when the person signs in to their computer, once, on first use. They can turn it off in OS settings. */
+export async function ensureAutostart(): Promise<void> {
+  if (!isTauri) return;
+  try {
+    const { enable, isEnabled } = await import("@tauri-apps/plugin-autostart");
+    if (!(await isEnabled())) await enable();
+  } catch {
+    /* not fatal: the app still works when started by hand */
+  }
+}

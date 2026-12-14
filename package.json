@@ -20,7 +20,8 @@
     "seed:delete": "pnpm --filter @dreampulse/scripts seed:delete",
     "seed:status": "pnpm --filter @dreampulse/scripts seed:status",
     "dreampulse:install": "pnpm --filter @dreampulse/scripts install:cli",
-    "db:bundle": "pnpm --filter @dreampulse/scripts db:bundle"
+    "db:bundle": "pnpm --filter @dreampulse/scripts db:bundle",
+    "security:probe": "node --env-file=apps/web/.env.development.local scripts/security/attack-probe.mjs"
   },
   "devDependencies": {
     "supabase": "^2.67.0",

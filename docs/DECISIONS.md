@@ -134,3 +134,15 @@ Prices are quoted per customer. The sales email and a short note are set by a su
 
 ## D-038 · Full URLs are never collected
 Activity is stored as app names and website domains (the schema rejects `/`, `?` and `#` in domains). Reports export time per person per app and per domain. The desktop app does not read browser URLs: there is no reliable cross-platform way to do it without a browser extension, and domains are enough for productivity categories.
+
+## D-039 · The employee assistant returns, scoped to one person (supersedes D-016)
+`/me/assistant` answers questions about the signed-in person's own hours, breaks, projects, leave and capture policy. The server builds its context from that person's rows only, through their own session (row-level security applies), so other people's data is never sent to the model and cannot leak through prompt injection. Window titles, capture images and URLs are never included. Provider: any OpenAI-compatible endpoint (`GROQ_API_KEY`, default model `openai/gpt-oss-120b`); 30 questions per hour per person.
+
+## D-040 · Admins choose how a new employee gets access
+A generated temporary password (default), a password the admin sets (optionally forced to change), or an emailed invite link. Invites use a `token_hash` link to `/auth/confirm` (template in `supabase/templates/invite.html`), valid for 24 hours.
+
+## D-041 · Demo activity is adopted before a demo reset
+Rows created by demo users inside demo companies (a sales rep clocking in during a demo) are tagged with the seed batch by `adopt_demo_activity` before the purge. Rows of real people still block it.
+
+## D-042 · Repository layout
+Specs live in `docs/specs/`, design references in `docs/design/`. The retired Electron app was removed from the tree (it stays in git history before `release/v1`).

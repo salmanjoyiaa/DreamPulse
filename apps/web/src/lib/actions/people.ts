@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Update } from "@dreampulse/db";
 import { act, fail, unwrap } from "../actions";
+import { env } from "../env";
 import { getSession, getSupabase } from "../session";
 import { adminClient } from "../supabase/admin";
 import { tempPassword } from "../temp-password";
@@ -35,6 +36,13 @@ const createSchema = z.object({
   shift: uuid.optional(),
   teams: z.array(uuid).max(20).default([]),
   projects: z.array(uuid).max(50).default([]),
+  /** temporary: we generate a password · password: the admin sets one · invite: email link, they choose it. */
+  access: z.enum(["temporary", "password", "invite"]).default("temporary"),
+  password: z.string().max(128).optional(),
+  must_change: z.boolean().default(true),
+}).superRefine((v, ctx) => {
+  if (v.access === "invite" && !v.email) ctx.addIssue({ code: "custom", path: ["email"], message: "An invite needs a work email" });
+  if (v.access === "password" && (!v.password || v.password.length < 10)) ctx.addIssue({ code: "custom", path: ["password"], message: "At least 10 characters" });
 });
 
 export async function createEmployee(input: z.input<typeof createSchema>) {
@@ -46,14 +54,24 @@ export async function createEmployee(input: z.input<typeof createSchema>) {
 
     const admin = adminClient();
     const email = v.email ? v.email.toLowerCase() : `${membership.company_slug}.${v.username}@users.dreampulse.invalid`;
-    const password = tempPassword();
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: v.full_name } });
+    const password = v.access === "password" ? v.password! : v.access === "temporary" ? tempPassword() : null;
+    const created =
+      v.access === "invite"
+        ? await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${env().NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/account/password`, data: { full_name: v.full_name } })
+        : await admin.auth.admin.createUser({ email, password: password!, email_confirm: true, user_metadata: { full_name: v.full_name } });
     if (created.error || !created.data.user) {
-      fail(created.error?.message?.includes("already") ? "Someone with that email already has an account. Ask DreamPulse support to add them to your company." : "Could not create the account.", "create_failed");
+      const msg = created.error?.message ?? "";
+      fail(
+        msg.includes("already") ? "Someone with that email already has an account. Ask DreamPulse support to add them to your company."
+          : /password/i.test(msg) ? `Password not accepted: ${msg}`
+          : v.access === "invite" ? "The invite email could not be sent. Check the address, or create the account with a password instead."
+          : "Could not create the account.",
+        "create_failed",
+      );
     }
     const userId = created.data.user.id;
     try {
-      unwrap(await admin.from("profiles").insert({ id: userId, full_name: v.full_name, email: v.email || null, username: v.username, must_change_password: true }));
+      unwrap(await admin.from("profiles").insert({ id: userId, full_name: v.full_name, email: v.email || null, username: v.username, must_change_password: v.access === "temporary" || (v.access === "password" && v.must_change) }));
       unwrap(
         await admin.from("memberships").insert({
           company_id: v.company, user_id: userId, role: v.role, title: v.title || null, username: v.username, department_id: v.department ?? null, status: "active",
@@ -65,7 +83,7 @@ export async function createEmployee(input: z.input<typeof createSchema>) {
       unwrap(
         await admin.from("audit_log").insert({
           company_id: v.company, actor_user_id: session.user_id, actor_label: session.full_name, action: "member.create", target_type: "membership", target_id: userId, subject_user_id: userId,
-          metadata: { role: v.role, username: v.username },
+          metadata: { role: v.role, username: v.username, access: v.access },
         }),
       );
     } catch (e) {
@@ -75,7 +93,7 @@ export async function createEmployee(input: z.input<typeof createSchema>) {
       throw e;
     }
     revalidatePath("/app", "layout");
-    return { userId, password, signIn: `${membership.company_slug} / ${v.username}`, email: v.email || null };
+    return { userId, password: v.access === "temporary" ? password : null, invited: v.access === "invite", signIn: `${membership.company_slug} / ${v.username}`, email: v.email || null };
   });
 }
 

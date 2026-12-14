@@ -83,7 +83,7 @@ export async function createCompany(input: z.input<typeof createSchema>) {
         userId = existing.data.id; // already a DreamPulse user: just add the membership
       } else if (v.mode === "invite") {
         const appUrl = env().NEXT_PUBLIC_SITE_URL;
-        const res = await admin.auth.admin.inviteUserByEmail(v.admin_email, { redirectTo: `${appUrl}/auth/callback?next=/account/password`, data: { full_name: v.admin_name } });
+        const res = await admin.auth.admin.inviteUserByEmail(v.admin_email, { redirectTo: `${appUrl}/auth/confirm?next=/account/password`, data: { full_name: v.admin_name } });
         if (res.error || !res.data.user) fail(`The invite could not be sent: ${res.error?.message ?? "unknown error"}.`, "invite_failed");
         userId = res.data.user!.id;
       } else {

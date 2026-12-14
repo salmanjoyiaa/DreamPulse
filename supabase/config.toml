@@ -34,7 +34,7 @@ file_size_limit = "5MiB"
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000/auth/callback", "http://127.0.0.1:3000/auth/callback", "http://localhost:3100/auth/callback", "http://localhost:3200/auth/callback", "http://localhost:3200/auth/confirm"]
+additional_redirect_urls = ["http://localhost:3000/auth/confirm", "http://localhost:3000/auth/callback", "http://127.0.0.1:3000/auth/callback", "http://localhost:3100/auth/callback", "http://localhost:3200/auth/callback", "http://localhost:3200/auth/confirm"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
@@ -51,6 +51,13 @@ enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
 max_frequency = "30s"
+otp_expiry = 86400
+
+# Invites link to /auth/confirm with a token hash (admin invites have no PKCE verifier).
+# On hosted projects paste supabase/templates/invite.html into Authentication → Email templates → Invite user.
+[auth.email.template.invite]
+subject = "You have been invited to DreamPulse"
+content_path = "./supabase/templates/invite.html"
 
 [auth.mfa]
 max_enrolled_factors = 10

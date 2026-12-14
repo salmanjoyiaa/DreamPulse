@@ -10,10 +10,11 @@ Production is one Supabase project plus one Vercel project, deployed by GitHub A
 2. **Authentication → Providers → Email:** enabled, "Allow new users to sign up" **off** (accounts are created by admins and invites), "Confirm email" on.
 3. **Authentication → URL configuration:** Site URL `https://your-domain`, redirect URLs `https://your-domain/auth/callback`.
 4. **Authentication → Multi-factor:** TOTP enabled.
-5. Apply the schema, either:
+5. **Authentication → Email templates → Invite user:** paste `supabase/templates/invite.html` (subject "You have been invited to DreamPulse"), and set the email OTP expiry to 86400 seconds. Configure a custom SMTP server so invites are not limited to Supabase's test sender.
+6. Apply the schema, either:
    - **CLI (preferred):** `supabase link --project-ref <ref>` then `supabase db push --include-all`, or
    - **SQL editor:** run `pnpm db:bundle` and paste `supabase/bundle/dreampulse.sql`, then `supabase migration repair --status applied <versions printed at the top of the file>`.
-6. Create the first super admin: `pnpm dreampulse:install --remote` (asks for the project ref and keys; writes nothing to the database except the admin and, only if you say so, demo data).
+7. Create the first super admin: `pnpm dreampulse:install --remote` (asks for the project ref and keys; writes nothing to the database except the admin and, only if you say so, demo data).
 
 ### Upgrading the pre-v1 project
 
@@ -43,6 +44,8 @@ Take a backup first (Database → Backups). After you have checked the new schem
 | `CRON_SECRET` | `openssl rand -hex 24` (mark Sensitive) |
 | `SEED_PASSWORD` | Only where demo data is allowed |
 | `ALLOW_SEED` | `false` in production (set `true` only for a sales sandbox) |
+| `GROQ_API_KEY` | Optional. Enables the employee assistant (mark Sensitive) |
+| `ASSISTANT_MODEL` | Optional. Default `openai/gpt-oss-120b` |
 
 3. Cron jobs come from `apps/web/vercel.json` (`retention` hourly, `rollup` hourly, `health` every 10 minutes). Schedules more frequent than daily need the Pro plan; on Hobby, change them to daily or trigger them from Platform → Jobs. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically.
 4. The app validates its environment at start-up and fails with a list of what is wrong.

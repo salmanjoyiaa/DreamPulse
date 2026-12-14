@@ -1,6 +1,6 @@
 import {
   Activity, BadgeCheck, BarChart3, Building2, CalendarClock, CalendarDays, Camera, CircleDollarSign, ClipboardCheck,
-  Clock3, Database, Download, Eye, FileText, FolderKanban, Gauge, HardDrive, Inbox, KeyRound, LayoutDashboard, Laptop,
+  Clock3, Sparkles, Database, Download, Eye, FileText, FolderKanban, Gauge, HardDrive, Inbox, KeyRound, LayoutDashboard, Laptop,
   ListChecks, Radio, ScrollText, Settings, ShieldCheck, Sprout, Timer, Users, UsersRound,
 } from "lucide-react";
 import type { NavIcon } from "./nav";
@@ -10,5 +10,5 @@ export const NAV_ICONS: Record<NavIcon, React.ComponentType<{ className?: string
   captures: Camera, approvals: ClipboardCheck, leave: CalendarDays, projects: FolderKanban, shifts: Clock3,
   policies: ShieldCheck, devices: Laptop, reports: BarChart3, audit: ScrollText, settings: Settings, timesheet: Timer,
   privacy: KeyRound, collected: Eye, companies: Building2, revenue: CircleDollarSign, provisioning: Inbox, health: Gauge,
-  storage: HardDrive, jobs: ListChecks, access: BadgeCheck, plans: FileText, seed: Sprout, requests: Database, download: Download,
+  storage: HardDrive, jobs: ListChecks, access: BadgeCheck, plans: FileText, seed: Sprout, requests: Database, download: Download, assistant: Sparkles,
 };

@@ -17,6 +17,7 @@ import {
   Segmented,
   Select,
   SheetContent,
+  Switch,
   toast,
   type SelectOption,
 } from "@dreampulse/ui";
@@ -79,7 +80,10 @@ export function NewEmployee({ companyId, companySlug, seatsLeft, defaultOpen, op
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<{ password: string; signIn: string; email: string | null } | null>(null);
+  const [result, setResult] = useState<{ password: string | null; invited: boolean; signIn: string; email: string | null } | null>(null);
+  const [access, setAccess] = useState<"temporary" | "password" | "invite">("temporary");
+  const [password, setPassword] = useState("");
+  const [mustChange, setMustChange] = useState(true);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [touchedUser, setTouchedUser] = useState(false);
@@ -116,6 +120,9 @@ export function NewEmployee({ companyId, companySlug, seatsLeft, defaultOpen, op
     setUsername("");
     setTouchedUser(false);
     setEmail("");
+    setPassword("");
+    setAccess("temporary");
+    setMustChange(true);
     setTitle("");
     setTeams([]);
     setProjects([]);
@@ -138,13 +145,22 @@ export function NewEmployee({ companyId, companySlug, seatsLeft, defaultOpen, op
           }
         }}
       >
-        <SheetContent title={result ? "Employee created" : "New employee"} description={result ? "Share these details privately. The password is shown only once." : `${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left on your plan.`}>
+        <SheetContent
+          title={result ? (result.invited ? "Invite sent" : "Employee created") : "New employee"}
+          description={result ? (result.invited ? "They get an email to choose a password. The link works once and expires in 24 hours." : result.password ? "Share these details privately. The password is shown only once." : "Share the sign-in details privately.") : `${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left on your plan.`}
+        >
           {result ? (
             <div className="space-y-5">
               <CopyField label="Sign in with" value={result.email ?? result.signIn} />
               {result.email ? <CopyField label="Or" value={result.signIn} /> : null}
-              <CopyField label="Temporary password" value={result.password} />
-              <p className="text-sm text-muted">They choose their own password the first time they sign in, on the web or in the desktop app.</p>
+              {result.password ? <CopyField label="Temporary password" value={result.password} /> : null}
+              <p className="text-sm text-muted">
+                {result.invited
+                  ? `The invite went to ${result.email}. After accepting it they sign in on the web or in the desktop app.`
+                  : result.password
+                    ? "They choose their own password the first time they sign in, on the web or in the desktop app."
+                    : "They sign in with the password you set."}
+              </p>
               <div className="flex justify-end gap-2 pt-2">
                 <Button variant="secondary" onClick={reset}>
                   <UserPlus /> Add another
@@ -161,6 +177,7 @@ export function NewEmployee({ companyId, companySlug, seatsLeft, defaultOpen, op
                 start(async () => {
                   const res = await createEmployee({
                     company: companyId, full_name: name, username, email, role, title: title || undefined, department: department || undefined, shift: shift || undefined, teams, projects,
+                    access, password: access === "password" ? password : undefined, must_change: mustChange,
                   });
                   if (res.ok) {
                     setResult(res.data);
@@ -195,7 +212,7 @@ export function NewEmployee({ companyId, companySlug, seatsLeft, defaultOpen, op
                     className="font-mono"
                   />
                 </Field>
-                <Field label="Work email" htmlFor="ne-email" error={fields.email} hint="Optional. Without it they sign in with the company code and username.">
+                <Field label="Work email" htmlFor="ne-email" error={fields.email} hint={access === "invite" ? "Required for an invite." : "Optional. Without it they sign in with the company code and username."}>
                   <Input id="ne-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </Field>
                 <Field label="Job title" htmlFor="ne-title">
@@ -207,6 +224,34 @@ export function NewEmployee({ companyId, companySlug, seatsLeft, defaultOpen, op
                 <Field label="Shift" htmlFor="ne-shift">
                   <Select id="ne-shift" value={shift || "none"} onValueChange={(x) => setShift(x === "none" ? "" : x)} options={[{ value: "none", label: "No shift" }, ...options.shifts]} />
                 </Field>
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-medium text-fg">Access</p>
+                <Segmented
+                  aria-label="Access"
+                  value={access}
+                  onValueChange={(v) => setAccess(v as typeof access)}
+                  items={[
+                    { value: "temporary", label: "Temporary password" },
+                    { value: "password", label: "Set a password" },
+                    { value: "invite", label: "Email an invite" },
+                  ]}
+                />
+                {access === "password" ? (
+                  <div className="mt-3 space-y-3">
+                    <Field label="Password" htmlFor="ne-password" error={fields.password} hint="At least 10 characters. Share it privately.">
+                      <Input id="ne-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={10} maxLength={128} required />
+                    </Field>
+                    <label className="flex items-center justify-between gap-3 text-sm text-fg">
+                      Ask them to change it at first sign-in
+                      <Switch checked={mustChange} onCheckedChange={setMustChange} aria-label="Ask them to change it at first sign-in" />
+                    </label>
+                  </div>
+                ) : access === "invite" ? (
+                  <p className="mt-2 text-xs text-muted">We email a link to choose a password. Nothing is shared by you.</p>
+                ) : (
+                  <p className="mt-2 text-xs text-muted">We generate a password for you to share. They replace it at first sign-in.</p>
+                )}
               </div>
               <div>
                 <p className="mb-2 text-sm font-medium text-fg">Role</p>
@@ -234,7 +279,7 @@ export function NewEmployee({ companyId, companySlug, seatsLeft, defaultOpen, op
                   Cancel
                 </Button>
                 <Button type="submit" loading={pending} disabled={available === false}>
-                  Create employee
+                  {access === "invite" ? "Send invite" : "Create employee"}
                 </Button>
               </div>
             </form>

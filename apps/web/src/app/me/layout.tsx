@@ -33,6 +33,7 @@ export default async function MeLayout({ children }: { children: React.ReactNode
         { href: "/me/captures", label: "My captures", icon: "captures" },
         { href: "/me/leave", label: "Leave", icon: "leave" },
         { href: "/me/requests", label: "Requests", icon: "approvals" },
+        { href: "/me/assistant", label: "Assistant", icon: "assistant" },
       ],
     },
     {

@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <body style="margin:0;background:#0b0907;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#f8f7f6">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:40px 16px">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#16120f;border:1px solid #2a2420;border-radius:16px;padding:32px">
+            <tr>
+              <td>
+                <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#ff8c4a,#f2512a)"></div>
+                <h1 style="font-size:22px;margin:24px 0 8px">You have been invited to DreamPulse</h1>
+                <p style="color:#b5aea8;line-height:1.6;margin:0 0 24px">
+                  Your company uses DreamPulse for transparent time tracking. Accept the invite to choose your password, then sign in on the web or in the desktop app.
+                </p>
+                <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=invite" style="display:inline-block;background:#fa6436;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">Accept invite</a>
+                <p style="color:#8a837d;font-size:13px;line-height:1.6;margin:24px 0 0">
+                  The link works once and expires in 24 hours. If you were not expecting this, ignore the email.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

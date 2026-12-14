@@ -19,7 +19,7 @@ export function App() {
   }, []);
 
   if (!configured) return <Centered title="DreamPulse is not configured" body="This build is missing its server settings. Install the official release from your company." />;
-  if (s.phase === "boot") return <Centered title="Starting DreamPulse" body="Loading your day…" />;
+  if (s.phase === "boot") return <Centered title="Starting DreamPulse" body={s.notice ?? "Loading your day…"} />;
   if (s.phase === "signed_out") return <SignIn notice={s.notice} />;
   if (s.phase === "choose_company") return <ChooseCompany />;
   if (s.phase === "acknowledge") return <Acknowledge />;

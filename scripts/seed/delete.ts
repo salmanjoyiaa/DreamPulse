@@ -25,6 +25,8 @@ export async function deleteSeed(db: DreamPulseClient, batchId: string, actor: s
     if (res.error) throw new Error(`remove files: ${res.error.message}`);
   });
 
+  // Activity by demo users while demonstrating belongs to the demo; real people's data still blocks the purge.
+  must(await db.rpc("adopt_demo_activity", { p_batch: batchId }), "adopt");
   const result = (must(await db.rpc("purge_seed_batch", { p_batch: batchId }), "purge") ?? {}) as Record<string, number>;
   const users = result.auth_users ?? 0;
   const rows = Object.entries(result).reduce((sum, [k, v]) => (k === "auth_users" ? sum : sum + Number(v || 0)), 0);

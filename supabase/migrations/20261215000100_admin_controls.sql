@@ -68,6 +68,7 @@ create table if not exists dreampulse.platform_settings (
   updated_by uuid references auth.users(id) on delete set null
 );
 alter table dreampulse.platform_settings enable row level security;
+alter table dreampulse.platform_settings force row level security;
 drop policy if exists platform_settings_super_read on dreampulse.platform_settings;
 create policy platform_settings_super_read on dreampulse.platform_settings for select to authenticated
   using (dreampulse_private.is_super_admin());
