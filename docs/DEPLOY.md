@@ -14,7 +14,7 @@ Production is one Supabase project plus one Vercel project, deployed by GitHub A
 6. Apply the schema, either:
    - **CLI (preferred):** `supabase link --project-ref <ref>` then `supabase db push --include-all`, or
    - **SQL editor:** run `pnpm db:bundle` and paste `supabase/bundle/dreampulse.sql`, then `supabase migration repair --status applied <versions printed at the top of the file>`.
-7. Create the first super admin: `pnpm dreampulse:install --remote` (asks for the project ref and keys; writes nothing to the database except the admin and, only if you say so, demo data).
+7. Create the first super admin: `pnpm super-admin`. It uses the hosted project in `apps/web/.env.local`, shows which one before it changes anything, and asks for the email and a password you choose. In production the first sign-in asks for an authenticator app.
 
 ### Upgrading the pre-v1 project
 
@@ -82,7 +82,10 @@ Protect the `production` and `staging` environments with required reviewers if m
 1. Generate the updater key once: `pnpm --filter @dreampulse/desktop tauri signer generate -w ~/.tauri/dreampulse.key`. Store the private key and its password as secrets and the public key as `TAURI_UPDATER_PUBKEY`.
 2. Set the `VITE_*` variables to the production Supabase project and web URL.
 3. Bump `version` in `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json` and `Cargo.toml`, then tag: `git tag v1.0.5 && git push --tags`.
-4. The workflow creates a **draft** release with `.dmg`, `.msi`/`.exe`, `.AppImage`/`.deb` and `latest.json`. Check it, then publish. Installed apps find the update within six hours and ask before restarting.
+   To build without a tag, run the workflow by hand (Actions → Release desktop → Run workflow).
+4. The workflow creates one **draft** release with `.dmg`, `.msi`/`.exe`, `.AppImage`/`.deb` and `latest.json`. Check it, then publish: the download buttons in every dashboard appear within ten minutes of publishing, and say "not published yet" until then. Linux needs Ubuntu 24.04, Debian 13 or Fedora 40 and newer. Installed apps find the update within six hours and ask before restarting.
+
+`VITE_WEB_URL` is fixed at build time. If the site is unreachable, people can still sign in with their email, but not with `company / username`; if the address changes, build a new version.
 
 Without Apple secrets the macOS build is unsigned (Gatekeeper warns); without the updater key the release has no `latest.json`, so installed apps do not auto-update. Windows code signing needs an EV or OV certificate configured in `tauri.conf.json` (`bundle.windows.certificateThumbprint` or a signing command); until then SmartScreen shows a warning.
 

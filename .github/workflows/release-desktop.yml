@@ -12,7 +12,31 @@ permissions:
   contents: write
 
 jobs:
+  # One draft for every platform. Without this the parallel builds each create their own draft.
+  draft:
+    runs-on: ubuntu-24.04
+    outputs:
+      id: ${{ steps.draft.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
+          NAME="DreamPulse v$VERSION"
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select(.name == \"$NAME\")][0].id // empty")
+          if [ -z "$ID" ]; then
+            ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" -f name="$NAME" \
+              -f body="Desktop tracker for Windows, macOS and Linux." -F draft=true --jq .id)
+          elif [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq .draft)" != "true" ]; then
+            echo "::error::$NAME is already published. Raise the version in apps/desktop first."
+            exit 1
+          fi
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: [draft]
     strategy:
       fail-fast: false
       matrix:
@@ -87,9 +111,6 @@ jobs:
         with:
           projectPath: apps/desktop
           tauriScript: pnpm tauri
-          tagName: v__VERSION__
-          releaseName: DreamPulse v__VERSION__
-          releaseBody: "Desktop tracker for Windows, macOS and Linux. Checksums are listed with each file."
-          releaseDraft: true
+          releaseId: ${{ needs.draft.outputs.id }}
           includeUpdaterJson: ${{ env.UPDATER == 'true' }}
           args: ${{ matrix.args }} --config ${{ env.TAURI_CONFIG_OVERRIDE }}
