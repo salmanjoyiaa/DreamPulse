@@ -79,19 +79,3 @@ export async function setNewPassword(input: z.input<typeof passwordSchema>) {
   if (res.ok) redirect(res.data);
   return res;
 }
-
-export async function updateProfile(input: { full_name: string; timezone?: string }) {
-  return act(
-    z.object({ full_name: z.string().trim().min(1, "Enter your name").max(120), timezone: z.string().max(64).optional() }),
-    input,
-    async (v) => {
-      const supabase = await createClient();
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) fail("Sign in again.", "auth");
-      const { error } = await supabase.from("profiles").update({ full_name: v.full_name, timezone: v.timezone || null }).eq("id", data.user.id);
-      if (error) fail("Could not save your profile.", "save_failed");
-      return null;
-    },
-    "Profile saved",
-  );
-}

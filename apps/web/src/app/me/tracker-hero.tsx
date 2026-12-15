@@ -92,7 +92,7 @@ export function TrackerHero(p: TrackerProps) {
             Time tracker
           </h2>
           <p className="mt-4 text-sm text-muted">Total working time today</p>
-          <p className="display mt-1 text-[64px] leading-none text-fg tabular sm:text-[88px]" aria-live="off">
+          <p className="mt-1 -ml-1 text-[60px] leading-none font-semibold tracking-[-0.05em] text-fg tabular sm:text-[84px]" aria-live="off">
             {now === null ? clock(p.baseWorkSeconds) : clock(liveWork)}
           </p>
 
@@ -147,8 +147,8 @@ export function TrackerHero(p: TrackerProps) {
 
         <div className="flex items-center gap-6 lg:flex-col lg:items-center lg:justify-center lg:pr-4">
           <Ring value={progress} size={168} stroke={14} label={`Shift goal ${progress}%`}>
-            <span className="display text-4xl text-fg tabular">{progress}%</span>
-            <span className="text-xs text-muted">of goal</span>
+            <span className="text-[34px] leading-none font-semibold tracking-tight text-fg">{progress}%</span>
+            <span className="mt-1 text-xs text-muted">of goal</span>
           </Ring>
           <div className="text-sm lg:text-center">
             <p className="text-fg tabular">

@@ -9,11 +9,11 @@ import { money } from "@/lib/data/platform";
 import { title } from "@/lib/labels";
 import { requirePlatform } from "@/lib/session";
 import { adminClient } from "@/lib/supabase/admin";
-import { CompanyMenu, CreateCompany } from "./companies-client";
+import { CompanyMenu, CreateCompanySheet } from "./companies-client";
 
 export const metadata: Metadata = { title: "Companies" };
 
-export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ plan?: string; request?: string; status?: string; quote?: string }> }) {
+export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ new?: string; plan?: string; request?: string; status?: string; quote?: string }> }) {
   const { supabase } = await requirePlatform("/platform/companies");
   const sp = await searchParams;
   const plan = ["basic", "pro", "enterprise"].includes(sp.plan ?? "") ? sp.plan! : "all";
@@ -35,15 +35,28 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         title="Companies"
         description={`${live.length} companies · ${live.reduce((a, c) => a + Number(c.seats_used), 0).toLocaleString()} seats · ${money(live.filter((c) => c.status === "active").reduce((a, c) => a + Number(c.mrr_cents), 0))} MRR`}
         actions={
-          <Button asChild variant="secondary">
-            <a href="/api/platform/companies" download>
+          <>
+            <Button asChild variant="secondary">
+              <a href="/api/platform/companies" download>
               <Download /> Export
             </a>
-          </Button>
+            </Button>
+            <CreateCompanySheet
+            key={q?.id ?? r?.id ?? "new"}
+            request={
+              q
+                ? { id: q.id, company_name: q.company, contact_name: q.full_name, contact_email: q.email, seats: q.employees, plan: (q.plan ?? "pro") as "basic" | "pro" | "enterprise", source: "quote", billing: (q.billing ?? "monthly") as "monthly" | "annual" }
+                : r
+                  ? { id: r.id, company_name: r.company_name, contact_name: r.contact_name, contact_email: r.contact_email, seats: r.seats, plan: r.plan_id as "basic" | "pro" | "enterprise", source: r.source }
+                  : null
+            }
+            startOpen={sp.new === "1" || !!q || !!r}
+            zones={Intl.supportedValuesOf("timeZone")}
+          />
+          </>
         }
       />
-      <div className="grid items-start gap-5 2xl:grid-cols-[1.4fr_1fr]">
-        <Panel
+      <Panel
           title="All companies"
           subtitle="Suspend, archive or change plan from the row menu"
           action={
@@ -59,24 +72,24 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
               ]}
             />
           }
-          bodyClassName="-mx-6 -mb-6 overflow-x-auto"
+          bodyClassName="-mx-5 -mb-5 overflow-x-auto"
         >
           <table className="w-full min-w-[760px] text-sm">
             <caption className="sr-only">Companies</caption>
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted">
-                <th scope="col" className="px-6 py-3 font-normal">Company</th>
+                <th scope="col" className="px-5 py-3 font-normal">Company</th>
                 <th scope="col" className="px-3 py-3 font-normal">Plan</th>
                 <th scope="col" className="px-3 py-3 font-normal">Seats</th>
                 <th scope="col" className="px-3 py-3 font-normal">Admin security</th>
                 <th scope="col" className="px-3 py-3 font-normal">MRR</th>
-                <th scope="col" className="px-6 py-3"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((c) => (
                 <tr key={c.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-6 py-3">
+                  <td className="px-5 py-3">
                     <Link href={`/platform/companies/${c.id}`} className="group flex items-center gap-3">
                       <Avatar name={c.name} size={36} />
                       <span className="min-w-0">
@@ -99,14 +112,14 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                     {!c.require_mfa ? <Chip tone="neutral">MFA optional</Chip> : Number(c.admins_without_mfa) ? <Chip tone="warning">MFA pending · {c.admins_without_mfa}</Chip> : <Chip tone="success">MFA on</Chip>}
                   </td>
                   <td className="px-3 py-3 text-fg tabular">{money(Number(c.mrr_cents))}</td>
-                  <td className="px-6 py-3 text-right">
+                  <td className="px-5 py-3 text-right">
                     <CompanyMenu company={{ id: c.id, name: c.name, status: c.status, plan: c.plan_id as "basic" | "pro" | "enterprise", seats: c.seat_limit, used: Number(c.seats_used) }} />
                   </td>
                 </tr>
               ))}
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-muted">
+                  <td colSpan={6} className="px-5 py-12 text-center text-muted">
                     No companies here.
                   </td>
                 </tr>
@@ -114,20 +127,6 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
             </tbody>
           </table>
         </Panel>
-        <div className="2xl:sticky 2xl:top-24">
-          <CreateCompany
-            key={q?.id ?? r?.id ?? "new"}
-            request={
-              q
-                ? { id: q.id, company_name: q.company, contact_name: q.full_name, contact_email: q.email, seats: q.employees, plan: (q.plan ?? "pro") as "basic" | "pro" | "enterprise", source: "quote", billing: (q.billing ?? "monthly") as "monthly" | "annual" }
-                : r
-                  ? { id: r.id, company_name: r.company_name, contact_name: r.contact_name, contact_email: r.contact_email, seats: r.seats, plan: r.plan_id as "basic" | "pro" | "enterprise", source: r.source }
-                  : null
-            }
-            zones={Intl.supportedValuesOf("timeZone")}
-          />
-        </div>
-      </div>
     </>
   );
 }

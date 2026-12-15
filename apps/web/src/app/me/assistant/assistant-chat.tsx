@@ -108,7 +108,7 @@ export function AssistantChat({ companyId, firstName, configured }: { companyId:
           rows={1}
           maxLength={2000}
           disabled={!configured}
-          placeholder="Ask about your hours, breaks, leave or projects…"
+          placeholder="Ask about your own time…"
           className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border border-border bg-surface-2 px-4 py-2.5 text-sm text-fg placeholder:text-faint focus:border-primary/60 focus:outline-none"
         />
         <Button type="submit" size="icon" aria-label="Send" loading={busy} disabled={!configured || !input.trim()}>

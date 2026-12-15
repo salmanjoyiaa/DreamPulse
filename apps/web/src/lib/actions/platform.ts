@@ -43,6 +43,11 @@ const createSchema = z.object({
   quote: z.string().uuid().optional(),
 });
 
+/** Valid username from an email: 3 to 40 characters, starting and ending with a letter or digit. */
+function usernameFrom(email: string) {
+  return email.split("@")[0]!.replace(/[^a-z0-9._-]/g, "").replace(/^[._-]+/, "").slice(0, 40).replace(/[._-]+$/, "").padEnd(3, "0");
+}
+
 /**
  * Provisions a tenant: company, an active starter policy (no screenshots), default leave types and a
  * day shift, then the first admin as owner. Everything is undone if any step fails.
@@ -57,7 +62,7 @@ export async function createCompany(input: z.input<typeof createSchema>) {
     const company = unwrap(
       await admin
         .from("companies")
-        .insert({ name: v.name, slug: v.slug, timezone: v.timezone, region: v.region, plan_id: v.plan, seat_limit: v.seats, billing: v.billing, require_mfa: v.require_mfa, status: "onboarding" })
+        .insert({ name: v.name, slug: v.slug, timezone: v.timezone, region: v.region, plan_id: v.plan, seat_limit: v.seats, billing: `${v.billing}_invoice`, require_mfa: v.require_mfa, status: "onboarding" })
         .select("id")
         .single(),
     )!;
@@ -93,7 +98,7 @@ export async function createCompany(input: z.input<typeof createSchema>) {
         if (res.error || !res.data.user) fail("Could not create the admin account.", "create_failed");
         userId = res.data.user!.id;
       }
-      const username = v.admin_email.split("@")[0]!.replace(/[^a-z0-9._-]/g, "").slice(0, 40).padEnd(3, "0");
+      const username = usernameFrom(v.admin_email);
       if (!existing.data) unwrap(await admin.from("profiles").insert({ id: userId!, full_name: v.admin_name, email: v.admin_email, username, must_change_password: v.mode === "password" }));
       unwrap(await admin.from("memberships").insert({ company_id: company.id, user_id: userId!, role: "admin", is_owner: true, username, status: "active", title: "Owner" }));
       unwrap(await admin.from("companies").update({ status: "active" }).eq("id", company.id));
@@ -255,7 +260,7 @@ async function accountFor(email: string, name: string) {
   const res = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } });
   if (res.error || !res.data.user) fail(res.error?.message?.includes("already") ? "That email has an account without a profile. Contact support." : "Could not create the account.", "create_failed");
   const userId = res.data.user!.id;
-  const username = email.split("@")[0]!.replace(/[^a-z0-9._-]/g, "").slice(0, 40).padEnd(3, "0");
+  const username = usernameFrom(email);
   const p = await admin.from("profiles").insert({ id: userId, full_name: name, email, username, must_change_password: true });
   if (p.error) {
     await admin.auth.admin.deleteUser(userId);

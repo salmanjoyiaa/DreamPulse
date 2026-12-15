@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Building2, CalendarClock, FileText, Mail, MessageCircle, Phone, Users } from "lucide-react";
-import { PLANS, countryName, flag } from "@dreampulse/config";
+import { CountryFlag } from "@/components/country-flag";
+import { PLANS, countryName } from "@dreampulse/config";
 import { Avatar, Button, Chip, EmptyState, Panel, type ChipTone } from "@dreampulse/ui";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedLinks } from "@/components/segmented-links";
@@ -42,7 +43,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Quotations" description="Requests from the pricing page. Reply personally, record the quote, then create the company and its admin in one step." />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         {[
           { label: "Open requests", value: String(groups.open.length), sub: `${groups.open.filter((q) => q.status === "new").length} not contacted yet` },
           { label: "Seats in pipeline", value: seats.toLocaleString("en-US"), sub: "Expected employees, open requests" },
@@ -50,7 +51,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
         ].map((k) => (
           <div key={k.label} className="card p-5">
             <p className="text-xs text-muted">{k.label}</p>
-            <p className="display mt-2 text-3xl text-fg tabular">{k.value}</p>
+            <p className="display mt-2 text-3xl text-fg">{k.value}</p>
             <p className="mt-1 text-xs text-faint">{k.sub}</p>
           </div>
         ))}
@@ -98,7 +99,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
                       </div>
                       <p className="mt-0.5 text-sm text-muted">
                         {q.full_name}
-                        {q.job_title ? `, ${q.job_title}` : ""} · {flag(q.country)} {countryName(q.country)} · {fmtDateTime(q.created_at, "UTC")} UTC
+                        {q.job_title ? `, ${q.job_title}` : ""} · <CountryFlag code={q.country} /> {countryName(q.country)} · {fmtDateTime(q.created_at, "UTC")} UTC
                       </p>
                       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-fg">
                         <span className="flex items-center gap-1.5"><Users className="size-4 text-muted" aria-hidden="true" /> <b className="font-medium tabular">{q.employees.toLocaleString("en-US")}</b> employees</span>

@@ -3,13 +3,13 @@ import * as React from "react";
 import { cn } from "./cn";
 
 // ---------------------------------------------------------------- Avatar
-const AVATAR_GRADIENTS = [
-  "from-[#ff7a45] to-[#d9461f]",
-  "from-[#ffc05a] to-[#e08a1e]",
-  "from-[#f2557f] to-[#b62a57]",
-  "from-[#b79bff] to-[#7b55e0]",
-  "from-[#5fd3a5] to-[#239a6d]",
-  "from-[#d8c4a6] to-[#9a8466]",
+const AVATAR_TINTS = [
+  "bg-[#3a2219] text-[#ffb396]",
+  "bg-[#37290f] text-[#f8ca7c]",
+  "bg-[#381a26] text-[#ffa3bd]",
+  "bg-[#271f40] text-[#c9b8ff]",
+  "bg-[#12301f] text-[#86e3b4]",
+  "bg-[#152a3d] text-[#9accf5]",
 ];
 
 function hash(s: string): number {
@@ -23,7 +23,7 @@ const PRESENCE: Record<Exclude<Presence, null>, string> = {
   online: "bg-success",
   break: "bg-accent",
   away: "bg-violet",
-  offline: "bg-[#6b6561]",
+  offline: "bg-[#62626c]",
 };
 
 export function Avatar({
@@ -40,7 +40,7 @@ export function Avatar({
   /** Profile photo (signed URL). Falls back to initials. */
   src?: string | null;
 }) {
-  const g = AVATAR_GRADIENTS[hash(name) % AVATAR_GRADIENTS.length];
+  const g = AVATAR_TINTS[hash(name) % AVATAR_TINTS.length];
   return (
     <span
       className={cn("relative inline-flex shrink-0", className)}
@@ -49,7 +49,7 @@ export function Avatar({
     >
       <span
         className={cn(
-          "flex size-full items-center justify-center rounded-full bg-gradient-to-br font-semibold text-white/95 ring-1 ring-white/10",
+          "flex size-full items-center justify-center rounded-full font-medium tracking-tight ring-1 ring-white/10 ring-inset",
           g,
         )}
         style={{ fontSize: Math.max(10, Math.round(size * 0.34)) }}
@@ -69,7 +69,7 @@ export function Avatar({
       {presence ? (
         <span
           className={cn(
-            "absolute right-0 bottom-0 rounded-full ring-2 ring-[#161210]",
+            "absolute right-0 bottom-0 rounded-full ring-2 ring-[#121214]",
             PRESENCE[presence],
           )}
           style={{ width: Math.max(8, size * 0.26), height: Math.max(8, size * 0.26) }}
@@ -84,10 +84,10 @@ export function AvatarStack({ names, max = 5, size = 30 }: { names: string[]; ma
   return (
     <div className="flex items-center" aria-label={names.join(", ")}>
       {shown.map((n, i) => (
-        <Avatar key={`${n}-${i}`} name={n} size={size} className={cn(i > 0 && "-ml-2", "rounded-full ring-2 ring-[#171310]")} />
+        <Avatar key={`${n}-${i}`} name={n} size={size} className={cn(i > 0 && "-ml-1.5", "rounded-full ring-2 ring-[#151518]")} />
       ))}
       {names.length > max ? (
-        <span className="-ml-2 flex items-center justify-center rounded-full bg-surface-hover text-xs text-muted ring-2 ring-[#171310]" style={{ width: size, height: size }}>
+        <span className="z-0 -ml-1.5 flex items-center justify-center rounded-full bg-surface-hover text-xs text-muted ring-2 ring-[#151518]" style={{ width: size, height: size }}>
           +{names.length - max}
         </span>
       ) : null}
@@ -110,7 +110,7 @@ const DOT: Record<ChipTone, string> = {
   warning: "bg-accent",
   violet: "bg-violet",
   danger: "bg-danger",
-  neutral: "bg-[#8e8782]",
+  neutral: "bg-[#8b8b94]",
   primary: "bg-primary",
 };
 
@@ -235,18 +235,18 @@ export function Panel({
 }) {
   const headingId = id ? `${id}-title` : undefined;
   return (
-    <As className={cn("card relative overflow-hidden p-6", className)} aria-labelledby={headingId} id={id}>
+    <As className={cn("card relative overflow-hidden p-5", className)} aria-labelledby={headingId} id={id}>
       {title || action ? (
-        <header className="mb-5 flex items-start justify-between gap-4">
+        <header className="mb-4 flex min-h-8 items-center justify-between gap-x-4 gap-y-3 max-sm:flex-wrap">
           <div className="min-w-0">
             {title ? (
-              <h2 id={headingId} className="text-[15px] font-semibold tracking-tight text-fg">
+              <h2 id={headingId} className="text-[14.5px] font-semibold tracking-[-0.01em] text-fg">
                 {title}
               </h2>
             ) : null}
-            {subtitle ? <p className="mt-1 text-[13px] text-muted">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-0.5 text-[12.5px] text-muted">{subtitle}</p> : null}
           </div>
-          {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
+          {action ? <div className="flex max-w-full min-w-0 items-center gap-2 sm:shrink-0 [&>a[data-slot=button]:last-child:hover]:text-fg">{action}</div> : null}
         </header>
       ) : null}
       <div className={bodyClassName}>{children}</div>
@@ -274,7 +274,7 @@ export function Progress({
   const fill = {
     gradient: "bg-[image:var(--dp-gradient)]",
     danger: "bg-danger",
-    neutral: "bg-[#5b534d]",
+    neutral: "bg-[#55555e]",
     amber: "bg-accent",
     violet: "bg-violet",
   }[tone];
@@ -331,7 +331,7 @@ export function Ring({
             <stop offset="100%" stopColor="#FA6436" />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="#2a2521" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="#27272c" strokeWidth={stroke} fill="none" />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -352,7 +352,7 @@ export function Ring({
 
 // ---------------------------------------------------------------- Skeleton and empty state
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-white/[.05]", className)} aria-hidden="true" />;
+  return <div className={cn("dp-shimmer rounded-md", className)} aria-hidden="true" />;
 }
 
 export function EmptyState({
@@ -371,7 +371,7 @@ export function EmptyState({
   return (
     <div className={cn("flex flex-col items-center justify-center gap-3 px-6 py-12 text-center", className)}>
       {icon ? (
-        <div className="flex size-11 items-center justify-center rounded-xl border border-primary/25 bg-copper text-primary [&_svg]:size-5">
+        <div className="flex size-11 items-center justify-center rounded-xl border border-white/10 bg-gradient-to-b from-white/[.09] to-white/[.02] text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] [&_svg]:size-5">
           {icon}
         </div>
       ) : null}
@@ -388,7 +388,7 @@ export function IconTile({ children, className }: { children: React.ReactNode; c
   return (
     <span
       className={cn(
-        "flex size-10 items-center justify-center rounded-[10px] border border-primary/30 bg-copper text-[#ff7a45] [&_svg]:size-[18px]",
+        "flex size-8 items-center justify-center rounded-lg border border-white/8 bg-white/[.05] text-muted [&_svg]:size-4",
         className,
       )}
       aria-hidden="true"

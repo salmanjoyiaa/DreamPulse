@@ -20,15 +20,15 @@ export default async function PlatformPrivacy() {
     <>
       <PageHeader title="Privacy requests" description="Employees’ requests across all companies. Each company answers its own; this view tracks the 30-day deadline. Request text stays with the company." />
       {overdue.length ? <p className="mb-5 rounded-[12px] border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-fg">{overdue.length} request{overdue.length === 1 ? " is" : "s are"} past the 30-day deadline. Contact the company owner.</p> : null}
-      <Panel bodyClassName="-m-6 overflow-x-auto">
+      <Panel bodyClassName="-m-5 overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th scope="col" className="px-6 py-3 font-normal">Company</th>
+              <th scope="col" className="px-5 py-3 font-normal">Company</th>
               <th scope="col" className="px-3 py-3 font-normal">Request</th>
               <th scope="col" className="px-3 py-3 font-normal">Received</th>
               <th scope="col" className="px-3 py-3 font-normal">Days open</th>
-              <th scope="col" className="px-6 py-3 font-normal">Status</th>
+              <th scope="col" className="px-5 py-3 font-normal">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -36,11 +36,11 @@ export default async function PlatformPrivacy() {
               const days = Math.floor(((r.handled_at ? Date.parse(r.handled_at) : Date.now()) - Date.parse(r.created_at)) / 86400_000);
               return (
                 <tr key={r.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-6 py-2.5 text-fg">{nameOf.get(r.company_id) ?? "—"}</td>
+                  <td className="px-5 py-2.5 text-fg">{nameOf.get(r.company_id) ?? "—"}</td>
                   <td className="px-3 py-2.5 text-muted">{PRIVACY_LABEL[r.kind] ?? r.kind}</td>
                   <td className="px-3 py-2.5 text-muted">{fmtDateTime(r.created_at, "UTC")}</td>
                   <td className={`px-3 py-2.5 tabular ${r.status === "pending" && days > 25 ? "text-danger" : "text-muted"}`}>{days}</td>
-                  <td className="px-6 py-2.5">
+                  <td className="px-5 py-2.5">
                     <Chip tone={STATUS_TONE[r.status] ?? "neutral"}>{title(r.status)}</Chip>
                   </td>
                 </tr>

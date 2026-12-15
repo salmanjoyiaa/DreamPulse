@@ -43,8 +43,10 @@ export function RealtimeRefresh({ companyId, minIntervalMs = 4000, pollMs = 60_0
 
   const secs = updatedAt && now ? Math.max(0, Math.round((now - updatedAt) / 1000)) : 0;
   return (
-    <span className="inline-flex items-center gap-2 text-sm text-muted" aria-live="polite">
-      <Chip tone={state === "live" ? "success" : state === "offline" ? "neutral" : "warning"}>{state === "live" ? "Live" : state === "offline" ? "Reconnecting" : "Connecting"}</Chip>
+    <span className="inline-flex items-center gap-2 text-[13px] text-muted">
+      <span role="status" className="inline-flex">
+        <Chip tone={state === "live" ? "success" : state === "offline" ? "neutral" : "warning"}>{state === "live" ? "Live" : state === "offline" ? "Reconnecting" : "Connecting"}</Chip>
+      </span>
       <span className="hidden sm:inline">updated {secs < 10 ? "just now" : `${secs} seconds ago`}</span>
     </span>
   );

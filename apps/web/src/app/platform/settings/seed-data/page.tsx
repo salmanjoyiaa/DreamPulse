@@ -69,26 +69,26 @@ export default async function SeedDataPage() {
           </ul>
         </Panel>
       </div>
-      <Panel title="History" className="mt-5" bodyClassName="-mx-6 -mb-6 overflow-x-auto">
+      <Panel title="History" className="mt-5" bodyClassName="-mx-5 -mb-5 overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th scope="col" className="px-6 py-3 font-normal">Batch</th>
+              <th scope="col" className="px-5 py-3 font-normal">Batch</th>
               <th scope="col" className="px-3 py-3 font-normal">Loaded</th>
               <th scope="col" className="px-3 py-3 font-normal">Deleted</th>
-              <th scope="col" className="px-6 py-3 font-normal">Status</th>
+              <th scope="col" className="px-5 py-3 font-normal">Status</th>
             </tr>
           </thead>
           <tbody>
             {(batches ?? []).map((b) => (
               <tr key={b.id} className="border-b border-border/70 last:border-0">
-                <td className="px-6 py-2.5">
+                <td className="px-5 py-2.5">
                   <span className="block text-fg">{b.label}</span>
                   <span className="block font-mono text-[11px] text-faint">{b.id}</span>
                 </td>
                 <td className="px-3 py-2.5 text-muted">{fmtDateTime(b.created_at, "UTC")}</td>
                 <td className="px-3 py-2.5 text-muted">{b.deleted_at ? fmtDateTime(b.deleted_at, "UTC") : "—"}</td>
-                <td className="px-6 py-2.5">
+                <td className="px-5 py-2.5">
                   <Chip tone={STATUS_TONE[b.status] ?? "neutral"}>{title(b.status)}</Chip>
                 </td>
               </tr>

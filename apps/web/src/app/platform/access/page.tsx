@@ -21,7 +21,7 @@ export default async function AccessPage() {
   return (
     <>
       <PageHeader title="Access reviews" description="Who can see company data. Review admins without two-step verification and accounts unused for 90 days." />
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 sm:grid-cols-3 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <StatCard label="Company admins" value={list.length} note={`${new Set(list.map((a) => a.company_id)).size} companies`} />
         <StatCard label="Without two-step" value={noMfa.length} tone={noMfa.length ? "warn" : "up"} note="Enforced where the company requires it" />
         <StatCard label="Unused 90 days" value={stale.length} tone={stale.length ? "warn" : "muted"} note="Consider removing admin rights" />
@@ -29,11 +29,13 @@ export default async function AccessPage() {
       <Panel title="Platform super admins" className="mt-5" action={<AddSuperAdmin />}>
         <ul className="divide-y divide-border">
           {(supers ?? []).map((s) => (
-            <li key={s.user_id} className="flex items-center justify-between py-3 text-sm">
-              <span className="flex items-center gap-3">
+            <li key={s.user_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 text-sm">
+              <span className="flex min-w-0 items-center gap-3">
                 <Avatar name={s.profile?.full_name ?? "?"} size={30} />
-                <span className="text-fg">{s.profile?.full_name}</span>
-                <span className="text-muted">{s.profile?.email}</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium text-fg">{s.profile?.full_name}</span>
+                  <span className="block truncate text-xs text-muted">{s.profile?.email}</span>
+                </span>
               </span>
               <span className="flex items-center gap-3">
                 <span className="text-xs text-faint">since {fmtDateTime(s.created_at, "UTC")}</span>
@@ -43,20 +45,20 @@ export default async function AccessPage() {
           ))}
         </ul>
       </Panel>
-      <Panel title="Company admins" className="mt-5" bodyClassName="-mx-6 -mb-6 overflow-x-auto">
+      <Panel title="Company admins" className="mt-5" bodyClassName="-mx-5 -mb-5 overflow-x-auto">
         <table className="w-full min-w-[820px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th scope="col" className="px-6 py-3 font-normal">Admin</th>
+              <th scope="col" className="px-5 py-3 font-normal">Admin</th>
               <th scope="col" className="px-3 py-3 font-normal">Company</th>
               <th scope="col" className="px-3 py-3 font-normal">Two-step</th>
-              <th scope="col" className="px-6 py-3 font-normal">Last sign-in</th>
+              <th scope="col" className="px-5 py-3 font-normal">Last sign-in</th>
             </tr>
           </thead>
           <tbody>
             {[...list].sort((a, b) => Number(a.mfa) - Number(b.mfa) || (a.last_sign_in_at ?? "").localeCompare(b.last_sign_in_at ?? "")).map((a) => (
               <tr key={`${a.company_id}-${a.user_id}`} className="border-b border-border/70 last:border-0">
-                <td className="px-6 py-2.5">
+                <td className="px-5 py-2.5">
                   <span className="block text-fg">
                     {a.full_name} {a.is_owner ? <span className="text-xs text-muted">· owner</span> : null}
                   </span>
@@ -70,7 +72,7 @@ export default async function AccessPage() {
                 <td className="px-3 py-2.5">
                   <Chip tone={a.mfa ? "success" : "warning"}>{a.mfa ? "On" : "Off"}</Chip>
                 </td>
-                <td className="px-6 py-2.5 text-muted">{a.last_sign_in_at ? fmtDateTime(a.last_sign_in_at, "UTC") : <span className="text-accent">Never</span>}</td>
+                <td className="px-5 py-2.5 text-muted">{a.last_sign_in_at ? fmtDateTime(a.last_sign_in_at, "UTC") : <span className="text-accent">Never</span>}</td>
               </tr>
             ))}
           </tbody>

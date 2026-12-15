@@ -57,7 +57,7 @@ export default async function CompanyDetail({ params }: { params: Promise<{ id: 
           </>
         }
       />
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <StatCard label="Plan" value={PLANS[c.plan_id as keyof typeof PLANS]?.name ?? c.plan_id} note={`${money(Number(c.mrr_cents))} per month`} />
         <StatCard label="Seats" value={Number(c.seats_used)} suffix={`/ ${c.seat_limit}`} note={`${c.seat_limit - Number(c.seats_used)} free`} />
         <StatCard label="Devices" value={Number(c.devices_online)} suffix={`/ ${c.devices_enrolled}`} note="online now" />

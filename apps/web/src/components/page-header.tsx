@@ -10,13 +10,13 @@ export function PageHeader({
   eyebrow?: React.ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         {eyebrow ? <div className="mb-3">{eyebrow}</div> : null}
-        <h1 className="display text-3xl text-fg sm:text-4xl">{title}</h1>
-        {description ? <p className="mt-2 text-sm text-muted">{description}</p> : null}
+        <h1 className="display text-[23px] leading-tight text-fg sm:text-[26px]">{title}</h1>
+        {description ? <div className="mt-1 text-[13.5px] text-muted">{description}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }

@@ -7,22 +7,22 @@
 [data-theme="dark"],
 .dark {
   /* Surfaces */
-  --dp-bg: #0b0907;
-  --dp-bg-raised: #100d0b;
-  --dp-surface: #1c1815;
-  --dp-surface-2: #141110;
-  --dp-surface-hover: #231e1a;
-  --dp-copper: #3a2218;
-  --dp-track: #2a2521;
+  --dp-bg: #09090b;
+  --dp-bg-raised: #0e0e11;
+  --dp-surface: #18181b;
+  --dp-surface-2: #121215;
+  --dp-surface-hover: #212126;
+  --dp-copper: #2c1a13;
+  --dp-track: #27272c;
 
   /* Lines */
-  --dp-border: #2c2724;
-  --dp-border-strong: #3d3733;
+  --dp-border: rgb(255 255 255 / 0.085);
+  --dp-border-strong: rgb(255 255 255 / 0.15);
 
   /* Text */
-  --dp-text: #f8f7f6;
-  --dp-text-muted: #9d9894;
-  --dp-text-faint: #8a837d; /* 5:1 on bg, 4.8:1 on raised surfaces (WCAG AA) */
+  --dp-text: #fafafa;
+  --dp-text-muted: #a1a1aa;
+  --dp-text-faint: #8b8b94; /* 5:1 on bg, 4.8:1 on raised surfaces (WCAG AA) */
 
   /* Brand */
   --dp-primary: #fa6436;
@@ -40,16 +40,16 @@
   --dp-danger-bg: rgb(240 81 122 / 0.1);
   --dp-violet: #a78bfa;
   --dp-violet-bg: rgb(167 139 250 / 0.12);
-  --dp-neutral: #9d9894;
-  --dp-neutral-bg: rgb(157 152 148 / 0.1);
+  --dp-neutral: #a1a1aa;
+  --dp-neutral-bg: rgb(161 161 170 / 0.1);
 
   /* Chart series (project colours in 03, 06, 09) */
-  --dp-series-1: #fa6436;
-  --dp-series-2: #faac36;
-  --dp-series-3: #c8673d;
-  --dp-series-4: #e8527a;
-  --dp-series-5: #e3cfae;
-  --dp-series-6: #a78bfa;
+  --dp-series-1: #f0643a;
+  --dp-series-2: #3b8fd9;
+  --dp-series-3: #c98a1e;
+  --dp-series-4: #8b7cf0;
+  --dp-series-5: #2fa37a;
+  --dp-series-6: #b45fd0;
 
   /* Radii */
   --dp-radius-sm: 8px;
@@ -62,7 +62,7 @@
   --dp-space-card: 24px;
   --dp-space-gutter: 40px;
   --dp-space-grid: 20px;
-  --dp-sidebar-width: 256px;
+  --dp-sidebar-width: 252px;
   --dp-topbar-height: 68px;
 
   /* Type scale (px) */
@@ -73,12 +73,12 @@
   --dp-text-lg: 18px;
   --dp-text-xl: 22px;
   --dp-text-2xl: 28px;
-  --dp-text-3xl: 36px;
+  --dp-text-3xl: 34px;
   --dp-text-4xl: 56px;
   --dp-text-hero: 92px;
   --dp-text-timer: 96px;
   --dp-text-timer-xl: 128px;
-  --dp-tracking-display: -0.035em;
+  --dp-tracking-display: -0.028em;
 
   /* Fonts (variables set by next/font in apps/web/app/layout.tsx) */
   --dp-font-sans: var(--font-geist), "Geist", ui-sans-serif, system-ui, sans-serif;
@@ -86,10 +86,17 @@
   --dp-font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
 
   /* Effects */
-  --dp-shadow-card: 0 18px 48px -28px rgb(0 0 0 / 0.65);
-  --dp-glow-primary: 0 10px 30px -8px rgb(250 100 54 / 0.55);
-  --dp-glow-page: radial-gradient(900px 420px at 50% 0, rgb(250 100 54 / 0.14), transparent 70%);
-  --dp-card-bg: linear-gradient(180deg, var(--dp-surface) 0%, var(--dp-surface-2) 100%);
+  --dp-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.055), 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -24px rgb(0 0 0 / 0.7);
+  --dp-shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 24px 70px -16px rgb(0 0 0 / 0.75), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --dp-glow-primary: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 6px 18px -8px rgb(250 100 54 / 0.6);
+  /* Soft light behind the translucent cards. Two hues so the glass reads as glass, low enough to stay quiet. */
+  --dp-glow-page:
+    radial-gradient(760px 420px at 12% -8%, rgb(250 100 54 / 0.15), transparent 70%),
+    radial-gradient(680px 420px at 92% 4%, rgb(167 139 250 / 0.1), transparent 70%),
+    radial-gradient(900px 600px at 60% 110%, rgb(250 172 54 / 0.045), transparent 70%);
+  --dp-card-bg: linear-gradient(180deg, rgb(255 255 255 / 0.052) 0%, rgb(255 255 255 / 0.022) 100%);
+  --dp-glass: rgb(17 17 20 / 0.72);
+  --dp-glass-pop: rgb(22 22 26 / 0.88);
 }
 
 [data-theme="light"],
@@ -112,10 +119,13 @@
   --dp-danger: #dc2626;
   --dp-violet: #7c3aed;
   --dp-glow-page: none;
+  --dp-card-bg: #ffffff;
+  --dp-glass: rgb(255 255 255 / 0.8);
+  --dp-glass-pop: rgb(255 255 255 / 0.95);
 }
 
 /* Pulse animation: a slow travelling highlight on beats; the "now" dot breathes. */
-@keyframes dp-beat {
+@keyframes dp-pulse-travel {
   0% { stroke-dashoffset: 0; }
   100% { stroke-dashoffset: -400; }
 }
@@ -125,10 +135,9 @@
 }
 .dp-pulse-beat {
   stroke-dasharray: 360 40;
-  animation: dp-beat 6s linear infinite;
+  animation: dp-pulse-travel 6s linear infinite;
 }
 .dp-pulse-now {
-  transform-box: fill-box;
   transform-origin: center;
   animation: dp-breathe 2.4s ease-in-out infinite;
 }

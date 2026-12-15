@@ -27,7 +27,7 @@ export function Segmented({
       value={value}
       onValueChange={(v) => v && onValueChange(v)}
       aria-label={ariaLabel}
-      className={cn("inline-flex items-center gap-1 rounded-[12px] border border-border bg-surface-2 p-1", className)}
+      className={cn("inline-flex items-center gap-1 rounded-[11px] border border-border bg-white/[.03] p-[3px]", className)}
     >
       {items.map((it) => (
         <ToggleGroup.Item
@@ -35,8 +35,8 @@ export function Segmented({
           value={it.value}
           disabled={it.disabled}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-[9px] border border-transparent font-medium text-muted transition-colors outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-40 data-[state=on]:border-border-strong data-[state=on]:bg-[#2a2420] data-[state=on]:text-fg",
-            size === "md" ? "h-9 px-4 text-sm" : "h-7 px-3 text-[13px]",
+            "inline-flex items-center gap-1.5 rounded-lg whitespace-nowrap border border-transparent font-medium text-muted transition-colors outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-40 data-[state=on]:border-white/10 data-[state=on]:bg-white/[.1] data-[state=on]:text-fg data-[state=on]:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+            size === "md" ? "h-[30px] px-3 text-[13px]" : "h-[26px] px-2.5 text-xs",
           )}
         >
           {it.label}

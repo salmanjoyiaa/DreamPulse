@@ -1,50 +1,78 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button, Chip, Logo, Panel } from "@dreampulse/ui";
-import { requireUser, homeFor } from "@/lib/session";
+import { PageHeader } from "@/components/page-header";
+import { myAvatar } from "@/lib/avatars";
+import { homeFor, requireUser } from "@/lib/session";
 import { ProfileForm } from "./profile-form";
+import { SignOutButton } from "./sign-out-button";
 
 export const metadata: Metadata = { title: "Account and security" };
 
+function Row({ title, detail, children }: { title: React.ReactNode; detail: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div>
+        <div className="flex items-center gap-2.5 text-[13.5px] font-medium text-fg">{title}</div>
+        <p className="mt-0.5 text-[13px] text-muted">{detail}</p>
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
 export default async function AccountPage() {
-  const { session } = await requireUser("/account");
+  const { session, supabase } = await requireUser("/account");
   const back = homeFor(session);
   return (
-    <div className="page-glow min-h-dvh px-4 py-10 sm:px-8">
-      <main id="main" className="mx-auto max-w-2xl">
-        <div className="mb-10 flex items-center justify-between">
-          <Logo size={34} />
-          <Link href={back} className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
-            <ArrowLeft className="size-4" /> Back
+    <div className="page-glow min-h-dvh">
+      <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border px-4 sm:px-6">
+        <Link href={back} className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary/70" aria-label="DreamPulse home">
+          <Logo size={30} />
+        </Link>
+        <Button asChild variant="ghost" size="sm">
+          <Link href={back}>
+            <ArrowLeft /> Back to dashboard
           </Link>
-        </div>
-        <h1 className="display text-4xl text-fg">Account and security</h1>
-        <p className="mt-2 text-sm text-muted">{session.email}</p>
-        <div className="mt-8 space-y-5">
-          <Panel title="Profile" subtitle="Your name is shown to your admins and on leave calendars.">
-            <ProfileForm name={session.full_name} timezone={session.profile?.timezone ?? ""} />
+        </Button>
+      </header>
+      <main id="main" className="dp-enter mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-6">
+        <PageHeader title="Account and security" description={session.email} />
+        <div className="space-y-4">
+          <Panel title="Profile" subtitle="Your name and photo are shown to your admins and teammates.">
+            <ProfileForm
+              userId={session.user_id}
+              name={session.profile?.full_name ?? session.full_name}
+              phone={session.profile?.phone ?? ""}
+              timezone={session.profile?.timezone ?? ""}
+              photo={await myAvatar(supabase, session.profile?.avatar_path)}
+              zones={Intl.supportedValuesOf("timeZone")}
+            />
           </Panel>
-          <Panel title="Password" action={<KeyRound className="size-4 text-muted" />}>
-            <div className="flex items-center justify-between gap-4">
-              <p className="text-sm text-muted">Change the password you use to sign in on the web and the desktop app.</p>
+          <Panel title="Security" bodyClassName="divide-y divide-border">
+            <Row title="Password" detail="Used on the web and in the desktop app.">
               <Button asChild variant="secondary">
-                <Link href="/account/password?next=/account">Change</Link>
+                <Link href="/account/password?next=/account">Change password</Link>
               </Button>
-            </div>
-          </Panel>
-          <Panel title="Two-step verification" action={<ShieldCheck className="size-4 text-muted" />}>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                {session.hasMfa ? <Chip tone="success">On</Chip> : <Chip tone="neutral">Off</Chip>}
-                <p className="text-sm text-muted">{session.hasMfa ? "Authenticator app codes are required for admin areas." : "Add an authenticator app for a second sign-in step."}</p>
-              </div>
-              {!session.hasMfa ? (
+            </Row>
+            <Row
+              title={
+                <>
+                  Two-step verification <Chip tone={session.hasMfa ? "success" : "neutral"}>{session.hasMfa ? "On" : "Off"}</Chip>
+                </>
+              }
+              detail={session.hasMfa ? "You are asked for an authenticator app code in admin areas." : "Add an authenticator app as a second sign-in step."}
+            >
+              {session.hasMfa ? null : (
                 <Button asChild variant="secondary">
                   <Link href="/account/mfa?next=/account">Set up</Link>
                 </Button>
-              ) : null}
-            </div>
+              )}
+            </Row>
+            <Row title="Sign out" detail="Ends this session in this browser. The desktop app stays signed in.">
+              <SignOutButton />
+            </Row>
           </Panel>
         </div>
       </main>

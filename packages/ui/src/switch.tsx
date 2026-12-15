@@ -7,12 +7,12 @@ export function Switch({ className, ...props }: React.ComponentProps<typeof S.Ro
   return (
     <S.Root
       className={cn(
-        "peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-[#3a3430] p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-[#e8582c]",
+        "peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-[#3a3a41] p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-[#e8582c]",
         className,
       )}
       {...props}
     >
-      <S.Thumb className="pointer-events-none block size-5 rounded-full bg-[#8e8782] shadow transition-transform data-[state=checked]:translate-x-5 data-[state=checked]:bg-white" />
+      <S.Thumb className="pointer-events-none block size-5 rounded-full bg-[#8b8b94] shadow transition-transform data-[state=checked]:translate-x-5 data-[state=checked]:bg-white" />
     </S.Root>
   );
 }

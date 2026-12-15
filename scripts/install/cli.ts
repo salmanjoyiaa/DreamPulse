@@ -135,7 +135,9 @@ async function main() {
     if (!ref) throw new Error("Set SUPABASE_PROJECT_REF for a non-interactive remote install.");
     if (DRY) log.dim(`Would run: supabase link --project-ref ${ref}`);
     else run("pnpm", supabase("link", "--project-ref", ref, ...(process.env.SUPABASE_DB_PASSWORD ? ["--password", process.env.SUPABASE_DB_PASSWORD] : [])));
-    url = existing.get("NEXT_PUBLIC_SUPABASE_URL") || `https://${ref}.supabase.co`;
+    url = `https://${ref}.supabase.co`;
+    // .env may hold a local stack. Its keys must never be used for (or mistaken for) the hosted project.
+    if (existing.get("NEXT_PUBLIC_SUPABASE_URL") && existing.get("NEXT_PUBLIC_SUPABASE_URL") !== url) existing.clear();
     anon = existing.get("NEXT_PUBLIC_SUPABASE_ANON_KEY") || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || (await ask("", () => input({ message: "Anon (publishable) key" })));
     service = existing.get("SUPABASE_SERVICE_ROLE_KEY") || process.env.SUPABASE_SERVICE_ROLE_KEY || (await ask("", () => passwordPrompt({ message: "Service role key (stays on this machine)", mask: "•" })));
   }

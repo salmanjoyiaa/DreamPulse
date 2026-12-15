@@ -34,8 +34,8 @@ const COLORS = {
   break: "#FAAC36",
   idle: "#8F7FB8",
   auto_break: "#A78BFA",
-  gap: "#3a3330",
-  future: "#4a423d",
+  gap: "#333338",
+  future: "#3f3f46",
 };
 
 function rand(seed: number): number {
@@ -100,15 +100,13 @@ export function Pulse({
   const toX = (t: number) => ((t - windowStart) / span) * width;
   const nowX = now !== undefined && now >= windowStart && now <= windowEnd ? toX(now) : null;
 
+  const pct = (t: number) => `${((t - windowStart) / span) * 100}%`;
+  const goalShown = goalAt !== undefined && goalAt !== null && goalAt >= windowStart && goalAt <= windowEnd;
+
+  // The line stretches to the container; text and the "now" dot are HTML on top, so they keep their shape.
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio="none"
-      className={cn("block w-full overflow-visible", className)}
-      style={{ height }}
-      role="img"
-      aria-label={label ?? "Activity pulse for the day"}
-    >
+    <div className={cn("relative w-full", className)} style={{ height }} role="img" aria-label={label ?? "Activity pulse for the day"}>
+    <svg viewBox={`0 0 ${width} ${plotH}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height: plotH }} aria-hidden="true">
       <defs>
         <filter id={`${id}-glow`} x="-20%" y="-50%" width="140%" height="200%">
           <feGaussianBlur stdDeviation="2.5" result="b" />
@@ -117,10 +115,6 @@ export function Pulse({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <radialGradient id={`${id}-now`}>
-          <stop offset="0%" stopColor="#FA6436" stopOpacity=".55" />
-          <stop offset="100%" stopColor="#FA6436" stopOpacity="0" />
-        </radialGradient>
       </defs>
 
       {segments.map((s, i) => {
@@ -160,38 +154,29 @@ export function Pulse({
         );
       })}
 
-      {goalAt !== undefined && goalAt !== null && goalAt >= windowStart && goalAt <= windowEnd ? (
-        <g>
-          <line x1={toX(goalAt)} x2={toX(goalAt)} y1={4} y2={plotH - 4} stroke="#FAAC36" strokeDasharray="3 4" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-          <text x={toX(goalAt) + 6} y={12} fill="#FAAC36" fontSize={11} className="tabular">
-            {goalLabel}
-          </text>
-        </g>
+      {goalShown ? (
+        <line x1={toX(goalAt)} x2={toX(goalAt)} y1={4} y2={plotH - 4} stroke="#FAAC36" strokeDasharray="3 4" strokeWidth={1} vectorEffect="non-scaling-stroke" />
       ) : null}
-
-      {nowX !== null ? (
-        <g>
-          <circle cx={nowX} cy={y} r={14} fill={`url(#${id}-now)`} className={animated ? "dp-pulse-now" : undefined} />
-          <circle cx={nowX} cy={y} r={4} fill="#FA6436" stroke="#ffd2bf" strokeWidth={1.5} />
-        </g>
+    </svg>
+      {goalShown ? (
+        <span className="absolute top-0 ml-1.5 text-[11px] text-accent" style={{ left: pct(goalAt) }} aria-hidden="true">
+          {goalLabel}
+        </span>
       ) : null}
-
+      {nowX !== null && now !== undefined ? (
+        <span className="absolute size-0" style={{ left: pct(now), top: y }} aria-hidden="true">
+          <span className={cn("absolute -top-3.5 -left-3.5 size-7 rounded-full bg-[radial-gradient(circle,rgb(250_100_54/0.55),transparent_70%)]", animated && "dp-pulse-now")} />
+          <span className="absolute -top-1 -left-1 size-2 rounded-full bg-primary ring-[1.5px] ring-[#ffd2bf]" />
+        </span>
+      ) : null}
       {showAxis && axisLabels
-        ? axisLabels.map((a, i) => (
-            <text
-              key={i}
-              x={toX(a.at)}
-              y={height - 4}
-              fill="#7d7672"
-              fontSize={11}
-              textAnchor={i === 0 ? "start" : i === axisLabels.length - 1 ? "end" : "middle"}
-              className="tabular"
-            >
+        ? axisLabels.map((a) => (
+            <span key={a.at} className="absolute bottom-0 -translate-x-1/2 text-[11px] leading-none text-faint tabular" style={{ left: pct(a.at) }} aria-hidden="true">
               {a.label}
-            </text>
+            </span>
           ))
         : null}
-    </svg>
+    </div>
   );
 }
 
@@ -223,7 +208,7 @@ export function PulseStatus({
       </svg>
     );
   }
-  const stroke = status === "on_break" ? "#9d9894" : status === "auto_break" || status === "idle" ? "#A78BFA" : "#3a3330";
+  const stroke = status === "on_break" ? "#a1a1aa" : status === "auto_break" || status === "idle" ? "#A78BFA" : "#333338";
   const dash = status === "on_break" ? undefined : "1.5 4";
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} className={className} role="img" aria-label={label}>

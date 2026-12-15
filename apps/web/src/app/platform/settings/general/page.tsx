@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Panel } from "@dreampulse/ui";
 import { PageHeader } from "@/components/page-header";
 import { requirePlatform } from "@/lib/session";
 import { SettingsForm } from "./settings-form";
@@ -13,8 +12,7 @@ export default async function PlatformSettingsPage() {
   return (
     <>
       <PageHeader title="Platform settings" description="Contact details shown on the website, and where the desktop installers are downloaded from." />
-      <Panel>
-        <SettingsForm
+      <SettingsForm
           initial={{
             contact_email: values.contact_email ?? "",
             sales_note: values.sales_note ?? "",
@@ -23,7 +21,6 @@ export default async function PlatformSettingsPage() {
             desktop_linux_url: values.desktop_linux_url ?? "",
           }}
         />
-      </Panel>
     </>
   );
 }

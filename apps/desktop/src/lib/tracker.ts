@@ -141,9 +141,19 @@ export async function boot() {
 
 export async function signIn(identifier: string, password: string): Promise<string | null> {
   try {
-    const res = await fetch(`${WEB_URL}/api/desktop/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier, password }) });
-    const body = (await res.json().catch(() => ({}))) as { error?: string; access_token?: string; refresh_token?: string };
-    if (!res.ok || !body.access_token || !body.refresh_token) return body.error ?? "Could not sign in. Try again.";
+    const res = await fetch(`${WEB_URL}/api/desktop/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier, password }) }).catch(() => null);
+    const body = ((await res?.json().catch(() => null)) ?? {}) as { error?: string; access_token?: string; refresh_token?: string };
+    if (!body.access_token || !body.refresh_token) {
+      // The website answered with a reason (wrong password, too many attempts): show it.
+      if (body.error) return body.error;
+      // The website is unreachable. An email can sign in against the same accounts directly; only
+      // "company / username" needs the website to look the person up.
+      if (!identifier.includes("@")) return "The sign-in service cannot be reached. Use your email address, or try again later.";
+      const direct = await supabase.auth.signInWithPassword({ email: identifier.trim().toLowerCase(), password });
+      if (direct.error) return /invalid/i.test(direct.error.message) ? "That email, username or password is not right." : "Could not sign in. Check your connection and try again.";
+      body.access_token = direct.data.session.access_token;
+      body.refresh_token = direct.data.session.refresh_token;
+    }
     const { error } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
     if (error) return "Could not start your session.";
     await loadContext();
@@ -157,7 +167,7 @@ export async function signOut() {
   if (statusOf(state.entries) !== "clocked_out") await act("clock_out", {}, () => closeOpen(Date.now()));
   await flush();
   stopLoops();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   await store.set("company", null);
   state = { ...initial, phase: "signed_out" };
   listeners.forEach((l) => l());

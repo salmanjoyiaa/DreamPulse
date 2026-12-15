@@ -46,7 +46,7 @@ export default async function ShiftsPage() {
           <EmptyState icon={<CalendarClock />} title="No shifts yet" description="Create a shift to set working hours." />
         </Panel>
       ) : (
-        <ul className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
           {(shifts.data ?? []).map((s) => {
             const people = onShift(s.id);
             return (
@@ -54,7 +54,7 @@ export default async function ShiftsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-medium text-fg">{s.name}</p>
-                    <p className="display mt-2 text-3xl text-fg tabular">
+                    <p className="display mt-2 text-3xl text-fg">
                       {s.starts_at.slice(0, 5)}
                       <span className="text-muted">–</span>
                       {s.ends_at.slice(0, 5)}

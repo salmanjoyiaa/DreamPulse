@@ -5,9 +5,9 @@ import * as React from "react";
 import { Button } from "./button";
 import { cn } from "./cn";
 
-const overlayCls = "fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0";
+const overlayCls = "fixed inset-0 z-50 bg-black/55 backdrop-blur-[6px] data-[state=open]:animate-in data-[state=open]:fade-in-0";
 const panelCls =
-  "z-50 border border-border-strong bg-[#171310] text-fg shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0";
+  "z-50 glass-pop text-fg outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0";
 
 export const Dialog = D.Root;
 export const DialogTrigger = D.Trigger;
@@ -182,7 +182,7 @@ export function DropdownMenuContent({ className, align = "end", ...props }: Reac
       <DM.Content
         align={align}
         sideOffset={6}
-        className={cn(panelCls, "min-w-48 rounded-xl p-1", className)}
+        className={cn(panelCls, "min-w-48 origin-(--radix-dropdown-menu-content-transform-origin) rounded-xl p-1.5 duration-150 data-[state=open]:zoom-in-95", className)}
         {...props}
       />
     </DM.Portal>
@@ -196,8 +196,8 @@ export function DropdownMenuItem({
   return (
     <DM.Item
       className={cn(
-        "flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-surface-hover [&_svg]:size-4 [&_svg]:text-muted",
-        tone === "danger" && "text-danger [&_svg]:text-danger",
+        "flex h-[34px] cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-white/[.07] [&_svg]:size-4 [&_svg]:text-muted",
+        tone === "danger" && "text-[#ff8fae] data-[highlighted]:bg-danger/12 [&_svg]:text-danger",
         className,
       )}
       {...props}
@@ -205,7 +205,7 @@ export function DropdownMenuItem({
   );
 }
 export function DropdownMenuSeparator() {
-  return <DM.Separator className="my-1 h-px bg-border" />;
+  return <DM.Separator className="-mx-1.5 my-1.5 h-px bg-border" />;
 }
 export function DropdownMenuLabel({ className, ...props }: React.ComponentProps<typeof DM.Label>) {
   return <DM.Label className={cn("px-3 py-1.5 text-xs text-faint", className)} {...props} />;
@@ -216,7 +216,7 @@ export const PopoverTrigger = P.Trigger;
 export function PopoverContent({ className, align = "end", ...props }: React.ComponentProps<typeof P.Content>) {
   return (
     <P.Portal>
-      <P.Content align={align} sideOffset={8} className={cn(panelCls, "rounded-xl p-3", className)} {...props} />
+      <P.Content align={align} sideOffset={8} className={cn(panelCls, "origin-(--radix-popover-content-transform-origin) rounded-xl p-3 duration-150 data-[state=open]:zoom-in-95", className)} {...props} />
     </P.Portal>
   );
 }
@@ -227,7 +227,7 @@ export function Tooltip({ content, children, side = "top" }: { content: React.Re
       <T.Root>
         <T.Trigger asChild>{children}</T.Trigger>
         <T.Portal>
-          <T.Content side={side} sideOffset={6} className="z-50 rounded-md border border-border-strong bg-[#1e1915] px-2.5 py-1.5 text-xs text-fg shadow-card">
+          <T.Content side={side} sideOffset={6} className="z-50 rounded-md glass-pop px-2.5 py-1.5 text-xs text-fg animate-in fade-in-0 duration-100">
             {content}
           </T.Content>
         </T.Portal>

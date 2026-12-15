@@ -50,12 +50,12 @@ export const SHIFTS: Record<ShiftKey, { name: string; start: string; end: string
 
 export type ProjectKey = "GM" | "CO" | "CM" | "OR" | "PO" | "MP";
 export const PROJECTS: Record<ProjectKey, { name: string; color: string; /** budget: hours per month */ budget: number; owner: string; team: string; status: "active" }> = {
-  GM: { name: "Guest messaging", color: "#FA6436", budget: 2000, owner: "Aisha Khan", team: "Guest experience", status: "active" },
-  CO: { name: "Check-in operations", color: "#FAAC36", budget: 1800, owner: "Marcus Hale", team: "Front desk team", status: "active" },
-  CM: { name: "Channel manager sync", color: "#C8673D", budget: 1200, owner: "Lena Fischer", team: "Reservations desk", status: "active" },
-  OR: { name: "Owner reporting", color: "#E8527A", budget: 700, owner: "Aisha Khan", team: "Weekend cover", status: "active" },
-  PO: { name: "Property onboarding", color: "#E3CFAE", budget: 1800, owner: "Omar Haddad", team: "Housekeeping crew", status: "active" },
-  MP: { name: "Maintenance planning", color: "#A78BFA", budget: 1000, owner: "Grace Liu", team: "Maintenance on-call", status: "active" },
+  GM: { name: "Guest messaging", color: "#F0643A", budget: 2000, owner: "Aisha Khan", team: "Guest experience", status: "active" },
+  CO: { name: "Check-in operations", color: "#C98A1E", budget: 1800, owner: "Marcus Hale", team: "Front desk team", status: "active" },
+  CM: { name: "Channel manager sync", color: "#3B8FD9", budget: 1200, owner: "Lena Fischer", team: "Reservations desk", status: "active" },
+  OR: { name: "Owner reporting", color: "#8B7CF0", budget: 700, owner: "Aisha Khan", team: "Weekend cover", status: "active" },
+  PO: { name: "Property onboarding", color: "#2FA37A", budget: 1800, owner: "Omar Haddad", team: "Housekeeping crew", status: "active" },
+  MP: { name: "Maintenance planning", color: "#B45FD0", budget: 1000, owner: "Grace Liu", team: "Maintenance on-call", status: "active" },
 };
 
 export type Person = {

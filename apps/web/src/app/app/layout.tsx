@@ -8,7 +8,15 @@ import { orgOf, roleLabel, withFeatures } from "@/lib/shell-data";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { session, supabase, company, companies } = await requireArea("app");
-  const n = await adminCounts(supabase, company.company_id);
+  const [n, people, projects] = await Promise.all([
+    adminCounts(supabase, company.company_id),
+    supabase.from("memberships").select("user_id, username, title, profile:profiles(full_name)").eq("company_id", company.company_id).eq("status", "active").limit(500),
+    supabase.from("projects").select("id, name").eq("company_id", company.company_id).order("name").limit(200),
+  ]);
+  const jump = [
+    ...(people.data ?? []).map((m) => ({ id: `p:${m.user_id}`, label: m.profile?.full_name ?? m.username, group: "People", href: `/app/people/${m.user_id}`, detail: m.title ?? undefined })),
+    ...(projects.data ?? []).map((p) => ({ id: `j:${p.id}`, label: p.name, group: "Project", href: "/app/projects" })),
+  ];
 
   const notifications: ShellNotification[] = [];
   if (n.leave) notifications.push({ id: "leave", title: `${n.leave} leave request${n.leave === 1 ? "" : "s"} waiting`, href: "/app/approvals?tab=leave" });
@@ -55,13 +63,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <AppShell
       area="app"
-      brandSubline={`by ${company.company_name}`}
+      brandSubline="Admin"
       groups={groups}
       org={{ ...orgOf(company), subline: `${PLANS[company.plan_id].name} plan` }}
       orgs={companies.map(orgOf)}
       user={{ name: session.full_name, role: roleLabel(company), avatar: await myAvatar(supabase, session.profile?.avatar_path) }}
       plan={{ name: `${PLANS[company.plan_id].name} plan`, status: company.company_status, used: n.members, total: company.seat_limit }}
       notifications={notifications}
+      jump={jump}
     >
       {children}
       <p className="mt-12 text-center text-xs text-faint">All times in {company.timezone}</p>

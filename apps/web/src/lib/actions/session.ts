@@ -8,7 +8,8 @@ import { createClient } from "../supabase/server";
 
 export async function signOut() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Only this browser: the desktop app keeps its own session, so people sign in there once.
+  await supabase.auth.signOut({ scope: "local" });
   (await cookies()).delete(COMPANY_COOKIE);
   redirect("/login?signed_out=1");
 }

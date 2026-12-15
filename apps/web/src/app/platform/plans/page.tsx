@@ -23,7 +23,7 @@ export default async function PlansPage() {
               <p className="mt-1 text-sm text-muted">{p.summary}</p>
               <p className="display mt-5 text-4xl text-fg">
                 ${(p.price_per_seat_cents / 100).toFixed(0)}
-                <span className="text-base text-muted"> per seat / month</span>
+                <span className="ml-1.5 font-sans text-sm font-normal tracking-normal text-muted">per seat a month</span>
               </p>
               <ul className="mt-5 space-y-2 text-sm">
                 {p.features.map((f) => (

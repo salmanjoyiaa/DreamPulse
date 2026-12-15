@@ -77,7 +77,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
           </div>
         )
       ) : (
-        <Panel bodyClassName="-m-6">
+        <Panel bodyClassName="-m-5">
           <ul className="divide-y divide-border">
             {(departments.data ?? []).map((dp) => {
               const count = members.filter((m) => m.department_id === dp.id).length;

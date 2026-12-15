@@ -45,7 +45,7 @@ export default async function MyLeavePage() {
               <Panel key={t.id} title={t.name} subtitle={t.paid ? "Paid" : "Unpaid"}>
                 <div className="flex items-center gap-5">
                   <Ring value={entitled ? (left / entitled) * 100 : 0} size={104} stroke={10} label={`${left} of ${entitled} days left`}>
-                    <span className="display text-2xl text-fg tabular">{left}</span>
+                    <span className="display text-2xl text-fg">{left}</span>
                     <span className="text-[11px] text-muted">days left</span>
                   </Ring>
                   <dl className="space-y-1 text-sm">
@@ -65,7 +65,7 @@ export default async function MyLeavePage() {
             companyId={C}
             today={today}
             holidays={(holidays.data ?? []).map((h) => ({ on_date: h.on_date, name: h.name }))}
-            busy={(requests.data ?? []).filter((r) => r.status === "pending" || r.status === "approved").map((r) => ({ starts_on: r.starts_on, ends_on: r.ends_on, status: r.status, color: r.type?.color ?? "#9d9894", name: r.type?.name ?? "Leave" }))}
+            busy={(requests.data ?? []).filter((r) => r.status === "pending" || r.status === "approved").map((r) => ({ starts_on: r.starts_on, ends_on: r.ends_on, status: r.status, color: r.type?.color ?? "#a1a1aa", name: r.type?.name ?? "Leave" }))}
             types={(types.data ?? []).map((t) => {
               const b = bal.get(t.id);
               const entitled = Number(b?.entitled_days ?? t.annual_days);
@@ -90,7 +90,7 @@ export default async function MyLeavePage() {
               {(requests.data ?? []).map((r) => (
                 <li key={r.id} className="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.type?.color ?? "#9d9894" }} aria-hidden="true" />
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.type?.color ?? "#a1a1aa" }} aria-hidden="true" />
                     <div className="min-w-0">
                       <p className="text-sm text-fg">
                         {r.type?.name} · {fmtDate(r.starts_on)}

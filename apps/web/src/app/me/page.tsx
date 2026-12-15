@@ -44,8 +44,8 @@ export default async function MeDashboard() {
       />
 
       {!d.acknowledged ? (
-        <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-primary/30 bg-copper/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-fg">Your company updated its capture policy to v{d.policy?.version}. Review what is collected before you continue.</p>
+        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary/[.08] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-fg">{(d.policy?.version ?? 1) > 1 ? `Your company updated its capture policy to version ${d.policy?.version}.` : `See what DreamPulse records for ${company.company_name} before you start.`} Read it and accept it to continue.</p>
           <Button asChild size="sm">
             <Link href="/me/collected">Review policy</Link>
           </Button>
@@ -67,8 +67,8 @@ export default async function MeDashboard() {
         renderedAt={d.now}
       />
 
-      <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Logged to projects" value={hm(d.totals.logged)} icon={<FolderKanban />} note={`${percent(d.totals.logged, d.totals.work)}% of work time`} tone="up" />
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
+        <StatCard label="Logged to projects" value={hm(d.totals.logged)} icon={<FolderKanban />} note={d.totals.work ? `${percent(d.totals.logged, d.totals.work)}% of work time` : "Clock in to start"} tone={d.totals.work ? "up" : "muted"} />
         <StatCard label="Unlogged" value={hm(d.totals.unlogged)} icon={<Timer />} note={d.totals.unlogged > 0 ? "Pick a project to log it" : "Everything is logged"} tone={d.totals.unlogged > 1800 ? "warn" : "muted"} />
         <StatCard label="Breaks" value={hm(d.totals.break + d.totals.auto_break)} icon={<Coffee />} note={`${d.breaks.length} break${d.breaks.length === 1 ? "" : "s"} today`} />
         <StatCard label="Interaction coverage" value={d.coverage === null ? "—" : `${d.coverage}%`} icon={<Hand />} note="Signal only, not a performance score" />

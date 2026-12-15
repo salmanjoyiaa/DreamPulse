@@ -67,7 +67,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
           />
         </div>
       </div>
-      <Panel bodyClassName="-mx-6 -mb-6 -mt-6 overflow-x-auto">
+      <Panel bodyClassName="-mx-5 -mb-5 -mt-5 overflow-x-auto">
         {rows.length === 0 ? (
           <EmptyState icon={<Users />} title={q ? "No one matches that search" : status === "active" ? "No one here yet" : "No deactivated members"} description={status === "active" && !q ? "Add your first employee to start tracking time." : undefined} />
         ) : (
@@ -75,12 +75,12 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             <caption className="sr-only">Members of {company.company_name}</caption>
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted">
-                <th scope="col" className="px-6 py-3.5 font-normal">Member</th>
+                <th scope="col" className="px-5 py-3.5 font-normal">Member</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">Department</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">Role</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">Shift</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">{status === "active" ? "Now" : "Since"}</th>
-                <th scope="col" className="px-6 py-3.5"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -88,7 +88,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                 const s = liveOf.get(m.user_id) ?? "not_started";
                 return (
                   <tr key={m.user_id} className="border-b border-border/70 last:border-0 hover:bg-white/[.015]">
-                    <td className="px-6 py-3.5">
+                    <td className="px-5 py-3.5">
                       <Link href={`/app/people/${m.user_id}`} className="group flex items-center gap-3">
                         <Avatar name={m.name} src={m.avatar} size={36} presence={m.status === "active" ? LIVE_TONE[s] : null} />
                         <span className="min-w-0">
@@ -103,7 +103,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                     </td>
                     <td className="px-3 py-3.5 text-muted">{shiftOf.get(m.user_id) ?? "—"}</td>
                     <td className="px-3 py-3.5">{m.status === "active" ? <Chip tone={STATUS_TONE[s] ?? "neutral"}>{LIVE_LABEL[s] ?? s}</Chip> : <span className="text-muted">{fmtDate(m.joined_at.slice(0, 10))}</span>}</td>
-                    <td className="px-6 py-3.5 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       <MemberMenu companyId={C} member={{ user_id: m.user_id, name: m.name, role: m.role, title: m.title, department_id: m.department_id, status: m.status, is_owner: m.is_owner }} isSelf={m.user_id === session.user_id} departments={opts.departments} />
                     </td>
                   </tr>

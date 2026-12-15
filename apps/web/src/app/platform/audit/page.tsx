@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, Panel, cn } from "@dreampulse/ui";
 import { PageHeader } from "@/components/page-header";
-import { fmtDateTime } from "@/lib/labels";
+import { actionLabel, fmtDateTime } from "@/lib/labels";
 import { requirePlatform } from "@/lib/session";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -43,28 +43,28 @@ export default async function PlatformAudit({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </div>
-      <Panel bodyClassName="-m-6 overflow-x-auto">
+      <Panel bodyClassName="-m-5 overflow-x-auto">
         <table className="w-full min-w-[900px] text-sm">
           <caption className="sr-only">Audit log</caption>
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th scope="col" className="px-6 py-3 font-normal">When (UTC)</th>
+              <th scope="col" className="px-5 py-3 font-normal">When (UTC)</th>
               <th scope="col" className="px-3 py-3 font-normal">Company</th>
               <th scope="col" className="px-3 py-3 font-normal">Who</th>
               <th scope="col" className="px-3 py-3 font-normal">Action</th>
-              <th scope="col" className="px-6 py-3 font-normal">Reason</th>
+              <th scope="col" className="px-5 py-3 font-normal">Reason</th>
             </tr>
           </thead>
           <tbody>
             {(data ?? []).map((a) => (
               <tr key={a.id} className="border-b border-border/70 align-top last:border-0">
-                <td className="px-6 py-2.5 whitespace-nowrap text-muted tabular">{fmtDateTime(a.created_at, "UTC")}</td>
+                <td className="px-5 py-2.5 whitespace-nowrap text-muted tabular">{fmtDateTime(a.created_at, "UTC")}</td>
                 <td className="px-3 py-2.5 text-muted">{a.company_id ? (nameOf.get(a.company_id) ?? "Deleted company") : "Platform"}</td>
                 <td className="px-3 py-2.5 text-fg">{a.actor_label}</td>
                 <td className="px-3 py-2.5">
-                  <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-muted">{a.action}</code>
+                  <span title={a.action} className="text-muted">{actionLabel(a.action)}</span>
                 </td>
-                <td className="max-w-[340px] px-6 py-2.5 text-muted">{a.reason ?? "—"}</td>
+                <td className="max-w-[340px] px-5 py-2.5 text-muted">{a.reason ?? "—"}</td>
               </tr>
             ))}
           </tbody>

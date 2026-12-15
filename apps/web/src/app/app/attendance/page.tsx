@@ -59,7 +59,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           </>
         }
       />
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <StatCard label="On-time arrivals" value={worked.length ? `${Math.round(((worked.length - late.length) / worked.length) * 100)}%` : "—"} icon={<Clock3 />} note={`${worked.length} shifts started`} tone="up" />
         <StatCard label="Late arrivals" value={late.length} icon={<AlarmClock />} note={late.length ? `avg ${Math.round(late.reduce((s, r) => s + r.late_minutes, 0) / late.length)} min` : "None this week"} tone={late.length ? "warn" : "muted"} />
         <StatCard label="Missing clock-outs" value={missing.length} icon={<TimerOff />} note={missing.length ? "Need a correction" : "All closed"} tone={missing.length ? "down" : "muted"} />
@@ -78,17 +78,17 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       </div>
 
       <div className="grid gap-5 2xl:grid-cols-[1fr_340px]">
-        <Panel title="Weekly timesheet" subtitle="Hours worked per day · amber is under the daily goal" bodyClassName="-mx-6 -mb-6 overflow-x-auto">
+        <Panel title="Weekly timesheet" subtitle="Hours worked per day · amber is under the daily goal" bodyClassName="-mx-5 -mb-5 overflow-x-auto">
           <table className="w-full min-w-[920px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted">
-                <th scope="col" className="sticky left-0 bg-surface px-6 py-3 font-normal">Member</th>
+                <th scope="col" className="sticky left-0 bg-surface px-5 py-3 font-normal">Member</th>
                 {days.map((d) => (
                   <th key={d} scope="col" className={cn("px-2 py-3 text-center font-normal", d === today && "text-primary")}>
                     {fmtDate(d, { weekday: "short", day: "numeric" })}
                   </th>
                 ))}
-                <th scope="col" className="px-6 py-3 text-right font-normal">Week</th>
+                <th scope="col" className="px-5 py-3 text-right font-normal">Week</th>
               </tr>
             </thead>
             <tbody>
@@ -97,7 +97,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                 let goal = 0;
                 return (
                   <tr key={m.user_id} className="border-b border-border/70 last:border-0">
-                    <th scope="row" className="sticky left-0 bg-surface px-6 py-2.5 text-left font-normal">
+                    <th scope="row" className="sticky left-0 bg-surface px-5 py-2.5 text-left font-normal">
                       <Link href={`/app/people/${m.user_id}`} className="flex items-center gap-2.5 hover:text-primary">
                         <Avatar name={m.name} src={m.avatar} size={28} />
                         <span className="truncate text-fg">{m.name}</span>
@@ -119,7 +119,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                         </td>
                       );
                     })}
-                    <td className="px-6 py-2.5">
+                    <td className="px-5 py-2.5">
                       <div className="flex items-center justify-end gap-3">
                         <span className="text-fg tabular whitespace-nowrap">{hm(total, { short: true })}</span>
                         <Progress value={total} max={goal || 1} className="w-20" label={`${m.name} week progress`} tone={goal && total > goal * 1.1 ? "amber" : "gradient"} />

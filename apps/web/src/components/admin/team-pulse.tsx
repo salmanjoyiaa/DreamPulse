@@ -9,8 +9,8 @@ const BUCKETS: Bucket[] = [
   { key: "break", label: "On break", ring: "ring-accent", dot: "bg-accent" },
   { key: "idle", label: "Idle", ring: "ring-violet", dot: "bg-violet" },
   { key: "missing", label: "Shift started, not in", ring: "ring-danger", dot: "bg-danger", pulse: true },
-  { key: "leave", label: "On leave", ring: "ring-[#E8527A]/60", dot: "bg-[#E8527A]" },
-  { key: "off", label: "Not started / offline", ring: "ring-white/10", dot: "bg-[#6b6561]" },
+  { key: "leave", label: "On leave", ring: "ring-[#3B8FD9]/70", dot: "bg-[#3B8FD9]" },
+  { key: "off", label: "Not started / offline", ring: "ring-white/10", dot: "bg-[#62626c]" },
 ];
 
 function bucketOf(r: RosterRow, now: number): string {
@@ -31,10 +31,10 @@ export function TeamPulse({ roster, now }: { roster: RosterRow[]; now: number })
     by.set(b, [...(by.get(b) ?? []), r]);
   }
   return (
-    <section className="card p-5 sm:p-6" aria-labelledby="team-pulse">
+    <section className="card p-5" aria-labelledby="team-pulse">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="team-pulse" className="text-base font-medium text-fg">Team pulse</h2>
+          <h2 id="team-pulse" className="text-[14.5px] font-semibold tracking-[-0.01em] text-fg">Team pulse</h2>
           <p className="text-xs text-muted">Live, updates as people clock in, pause and finish</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted">
@@ -46,10 +46,10 @@ export function TeamPulse({ roster, now }: { roster: RosterRow[]; now: number })
           ))}
         </ul>
       </div>
-      <div className="mt-5 flex flex-wrap gap-x-6 gap-y-5">
+      <div className="mt-4 flex flex-wrap gap-x-7 gap-y-4">
         {BUCKETS.filter((b) => by.get(b.key)?.length).map((b) => (
           <div key={b.key} className="min-w-0">
-            <p className="mb-2 text-[11px] font-medium tracking-wide text-faint uppercase">{b.label}</p>
+            <p className="mb-2 text-xs text-faint">{b.label}</p>
             <ul className="flex flex-wrap gap-2">
               {by.get(b.key)!.map((r) => {
                 const since = r.live?.since ? ago(Date.parse(r.live.since), now) : null;
@@ -57,12 +57,12 @@ export function TeamPulse({ roster, now }: { roster: RosterRow[]; now: number })
                 return (
                   <li key={r.user_id}>
                     <Link href={`/app/people/${r.user_id}`} title={tip} className="group relative block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                      <span className={cn("block rounded-full p-[2px] ring-2 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105", b.ring, b.key === "off" && "opacity-60 grayscale-[.6]")}>
+                      <span className={cn("block rounded-full p-[2px] ring-2 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105", b.ring, b.key === "off" && "grayscale")}>
                         <Avatar name={r.name} src={r.avatar} size={38} />
                       </span>
                       <span className="sr-only">{tip}</span>
                       {b.pulse ? (
-                        <span className={cn("absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-[#161210]", b.dot)} aria-hidden="true">
+                        <span className={cn("absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-[#121214]", b.dot)} aria-hidden="true">
                           <span className={cn("absolute inset-0 animate-ping rounded-full opacity-70 motion-reduce:hidden", b.dot)} style={{ animationDuration: "2s" }} />
                         </span>
                       ) : null}

@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, Check, CreditCard, Eye, MoreHorizontal, Pause, Play } from "lucide-react";
+import { Archive, Check, CreditCard, Eye, MoreHorizontal, Pause, Play, Plus } from "lucide-react";
 import { PLANS } from "@dreampulse/config";
 import {
   Button,
   Dialog,
   DialogContent,
+  DialogTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -16,6 +17,7 @@ import {
   Input,
   Segmented,
   Select,
+  SheetContent,
   Switch,
   Textarea,
   cn,
@@ -55,7 +57,31 @@ function PlanCards({ value, onChange }: { value: Plan; onChange: (p: Plan) => vo
 
 type Request = { id: string; company_name: string; contact_name: string; contact_email: string; seats: number; plan: Plan; source: string; billing?: "monthly" | "annual" };
 
-export function CreateCompany({ request, zones }: { request: Request | null; zones: string[] }) {
+/** "New company" button with the form in a side sheet. Opens by itself when it was reached from a request. */
+export function CreateCompanySheet({ startOpen, ...form }: { request: Request | null; zones: string[]; startOpen: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o && startOpen) router.replace("/platform/companies");
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button>
+          <Plus /> New company
+        </Button>
+      </DialogTrigger>
+      <SheetContent title="Create company" description={form.request ? `From a ${form.request.source.replace(/_/g, " ")} request` : "Creates the company, its subscription and its first admin"}>
+        <CreateCompany {...form} />
+      </SheetContent>
+    </Dialog>
+  );
+}
+
+function CreateCompany({ request, zones }: { request: Request | null; zones: string[] }) {
   const router = useRouter();
   const [name, setName] = useState(request?.company_name ?? "");
   const [slug, setSlug] = useState(slugify(request?.company_name ?? ""));
@@ -106,8 +132,8 @@ export function CreateCompany({ request, zones }: { request: Request | null; zon
 
   if (result)
     return (
-      <div className="card p-6">
-        <h2 className="display text-xl text-fg">Company created</h2>
+      <div>
+        <h2 className="text-[15px] font-semibold text-fg">Company created</h2>
         <p className="mt-1 text-sm text-muted">
           {result.existingUser
             ? `${result.email} already had a DreamPulse account and is now the owner.`
@@ -142,7 +168,6 @@ export function CreateCompany({ request, zones }: { request: Request | null; zon
   return (
     <form
       id="create"
-      className="card scroll-mt-24 p-6"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
@@ -159,11 +184,7 @@ export function CreateCompany({ request, zones }: { request: Request | null; zon
         });
       }}
     >
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-medium text-fg">Create company</h2>
-          <p className="text-sm text-muted">{request ? `From a ${request.source.replace(/_/g, " ")} request` : "Creates the tenant, subscription and first admin"}</p>
-        </div>
+      <div className="mb-4 flex justify-end empty:hidden">
         {request ? (
           <Button
             type="button"
@@ -184,7 +205,9 @@ export function CreateCompany({ request, zones }: { request: Request | null; zon
           </Button>
         ) : null}
       </div>
-      <FormError message={error} />
+      <div className="mb-4 empty:hidden">
+        <FormError message={error} />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Company name" htmlFor="cc-name" error={errors.name}>
           <Input id="cc-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={120} />
@@ -251,7 +274,7 @@ export function CreateCompany({ request, zones }: { request: Request | null; zon
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-border pt-5">
         <div>
           <p className="text-xs text-muted">Starts at</p>
-          <p className="display text-3xl text-fg tabular">
+          <p className="display text-3xl text-fg">
             ${(billing === "annual" ? monthly * 12 : monthly).toLocaleString()}
             <span className="text-base text-muted">/{billing === "annual" ? "year" : "month"}</span>
           </p>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { addDays, hm, localDate, startOfWeek } from "@dreampulse/core";
 import { Avatar, Button, Panel, StatCard, cn } from "@dreampulse/ui";
-import { AreaTrend } from "@dreampulse/ui/charts";
+import { DayBars } from "@dreampulse/ui/charts";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedLinks } from "@/components/segmented-links";
 import { loadMembers } from "@/lib/data/admin";
@@ -63,15 +63,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           { value: "last-month", label: "Last month", href: "/app/reports?range=last-month" },
         ]}
       />
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <StatCard label="Hours worked" value={hm(worked, { short: true })} note={goal ? `${Math.round((worked / goal) * 100)}% of scheduled` : "No schedule"} />
         <StatCard label="Shifts worked" value={sum("days_worked")} note={`${members.length} people`} />
         <StatCard label="Late starts" value={sum("late_days")} tone={sum("late_days") ? "warn" : "muted"} note="Shifts started late" />
         <StatCard label="Leave days" value={sum("leave_days")} note={`${sum("missing_clock_outs")} missing clock-outs`} />
       </div>
       <div className="mt-5 grid gap-5 2xl:grid-cols-[1.4fr_1fr]">
-        <Panel title="Hours per day" subtitle="Worked against scheduled">
-          {series.length ? <AreaTrend data={series} x="label" y="hours" yName="Worked" compare="goal" compareName="Scheduled" height={260} unit="h" ariaLabel="Hours worked per day" /> : <p className="text-sm text-muted">No days in this period yet.</p>}
+        <Panel title="Hours per day" subtitle="Worked against scheduled" action={<span className="hidden items-center gap-4 text-xs text-muted sm:flex"><span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-[#F0643A]" />Worked</span><span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#d4d4d8]" />Scheduled</span></span>}>
+          {series.length ? <DayBars data={series} ariaLabel="Hours worked per day against scheduled hours" /> : <p className="text-sm text-muted">No days in this period yet.</p>}
         </Panel>
         <Panel title="Downloads" subtitle="CSV, opens in Excel, Numbers and Google Sheets">
           <ul className="divide-y divide-border">
@@ -103,17 +103,17 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <p className="mt-3 text-xs text-faint">Each download is recorded in the audit log.</p>
         </Panel>
       </div>
-      <Panel title="By person" className="mt-5" bodyClassName="-mx-6 -mb-6 overflow-x-auto">
+      <Panel title="By person" className="mt-5" bodyClassName="-mx-5 -mb-5 overflow-x-auto">
         <table className="w-full min-w-[820px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th scope="col" className="px-6 py-3 font-normal">Person</th>
+              <th scope="col" className="px-5 py-3 font-normal">Person</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Days</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Worked</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Scheduled</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Late</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Leave</th>
-              <th scope="col" className="px-6 py-3 text-right font-normal">Missing clock-outs</th>
+              <th scope="col" className="px-5 py-3 text-right font-normal">Missing clock-outs</th>
             </tr>
           </thead>
           <tbody>
@@ -122,7 +122,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               const under = Number(r.goal_seconds) > 0 && Number(r.work_seconds) < Number(r.goal_seconds) * 0.9;
               return (
                 <tr key={r.user_id} className="border-b border-border/70 last:border-0">
-                  <td className="px-6 py-2.5">
+                  <td className="px-5 py-2.5">
                     <Link href={`/app/people/${r.user_id}`} className="flex items-center gap-2.5 hover:text-primary">
                       <Avatar name={m.name} src={m.avatar} size={26} />
                       <span className="text-fg">{m.name}</span>

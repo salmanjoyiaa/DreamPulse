@@ -8,6 +8,7 @@
     "seed:delete": "tsx seed/cli.ts delete",
     "seed:status": "tsx seed/cli.ts status",
     "install:cli": "tsx install/cli.ts",
+    "super-admin": "tsx install/super-admin.ts",
     "db:types": "tsx db-types.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",

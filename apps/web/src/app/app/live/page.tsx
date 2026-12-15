@@ -33,11 +33,11 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Live board" description={<span className="flex flex-wrap items-center gap-2">Everyone’s day so far <RealtimeRefresh companyId={company.company_id} /></span>} />
-      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-4 flex flex-col gap-3">
         <SegmentedLinks
           label="Filter by status"
           active={filter}
-          className="overflow-x-auto"
+          className="self-start"
           items={FILTERS.map((f) => ({ value: f, label: f === "all" ? "All" : (LIVE_LABEL[f] ?? f), href: qs({ status: f }), count: f === "all" ? d.roster.length : d.counts[f] }))}
         />
         <div className="flex flex-wrap gap-2">
@@ -48,19 +48,19 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
           ))}
         </div>
       </div>
-      <Panel bodyClassName="-m-6 overflow-x-auto">
-        <table className="w-full min-w-[1080px] text-sm">
+      <Panel bodyClassName="-m-5 overflow-x-auto">
+        <table className="w-full min-w-[980px] text-sm">
           <caption className="sr-only">Live status of {rows.length} people</caption>
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th scope="col" className="px-6 py-3.5 font-normal">Person</th>
+              <th scope="col" className="px-5 py-3.5 font-normal">Person</th>
               <th scope="col" className="px-3 py-3.5 font-normal">Status</th>
               <th scope="col" className="px-3 py-3.5 font-normal">Today</th>
               <th scope="col" className="px-3 py-3.5 font-normal">In</th>
               <th scope="col" className="px-3 py-3.5 text-right font-normal">Worked</th>
               <th scope="col" className="px-3 py-3.5 font-normal">Project</th>
               <th scope="col" className="px-3 py-3.5 font-normal">Device</th>
-              <th scope="col" className="px-6 py-3.5 font-normal">Sync</th>
+              <th scope="col" className="px-5 py-3.5 font-normal">Sync</th>
             </tr>
           </thead>
           <tbody>
@@ -68,10 +68,10 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
               const s = r.live?.status ?? "not_started";
               const hb = r.device?.last ? d.now - Date.parse(r.device.last) : null;
               const active = ["working", "on_break", "auto_break", "idle"].includes(s);
-              const sync = hb === null ? { t: "neutral" as const, l: "—" } : hb < 2 * 60_000 ? { t: "success" as const, l: `Healthy · ${ago(Date.parse(r.device!.last!), d.now)}` } : active ? { t: "warning" as const, l: `Stale ${Math.round(hb / 60_000)}m` } : { t: "neutral" as const, l: `Offline · ${ago(Date.parse(r.device!.last!), d.now)}` };
+              const sync = hb === null ? { t: "neutral" as const, l: "—" } : hb < 2 * 60_000 ? { t: "success" as const, l: "Healthy" } : active ? { t: "warning" as const, l: `Stale ${Math.round(hb / 60_000)}m` } : { t: "neutral" as const, l: `Offline · ${ago(Date.parse(r.device!.last!), d.now)}` };
               return (
                 <tr key={r.user_id} className="border-b border-border/70 last:border-0">
-                  <td className="px-6 py-3">
+                  <td className="px-5 py-3">
                     <Link href={`/app/people/${r.user_id}`} className="group flex items-center gap-3">
                       <Avatar name={r.name} src={r.avatar} size={32} presence={LIVE_TONE[s]} />
                       <span className="min-w-0">
@@ -82,10 +82,10 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap">
                     <Chip tone={STATUS_TONE[s] ?? "neutral"}>{LIVE_LABEL[s] ?? s}</Chip>
-                    {r.live?.since && active ? <span className="ml-2 text-xs text-muted">{ago(Date.parse(r.live.since), d.now)}</span> : null}
+                    {r.live?.since && active ? <span className="mt-1 block text-[11.5px] text-muted">{ago(Date.parse(r.live.since), d.now)}</span> : null}
                   </td>
                   <td className="px-3 py-3">
-                    <MiniPulse segments={r.segments} windowStart={d.windowStart} windowEnd={d.windowEnd} now={d.now} width={240} />
+                    <MiniPulse segments={r.segments} windowStart={d.windowStart} windowEnd={d.windowEnd} now={d.now} width={170} />
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap text-muted tabular">
                     {r.firstIn ? hhmm(r.firstIn, d.tz) : "—"}
@@ -93,8 +93,8 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
                   </td>
                   <td className="px-3 py-3 text-right whitespace-nowrap text-fg tabular">{hm(r.work)}</td>
                   <td className="max-w-[170px] truncate px-3 py-3 text-muted">{r.project ?? (s === "working" ? <span className="text-accent">Unassigned</span> : "—")}</td>
-                  <td className="max-w-[150px] truncate px-3 py-3 text-muted">{r.device?.name ?? "—"}</td>
-                  <td className="px-6 py-3 whitespace-nowrap">
+                  <td className="max-w-[130px] truncate px-3 py-3 text-muted">{r.device?.name ?? "—"}</td>
+                  <td className="px-5 py-3 whitespace-nowrap">
                     <Chip tone={sync.t} dot={sync.t !== "neutral"}>{sync.l}</Chip>
                   </td>
                 </tr>
@@ -102,7 +102,7 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
             })}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-6 py-12 text-center text-sm text-muted">
+                <td colSpan={8} className="px-5 py-12 text-center text-sm text-muted">
                   No one matches these filters.
                 </td>
               </tr>

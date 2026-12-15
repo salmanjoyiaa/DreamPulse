@@ -38,8 +38,8 @@ export function Select({
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid}
         className={cn(
-          "inline-flex w-full items-center justify-between gap-2 rounded-[10px] border border-border bg-surface-2 px-3.5 text-left text-sm text-fg outline-none transition-colors hover:border-border-strong focus-visible:border-primary/70 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:opacity-50 aria-invalid:border-danger/70 data-[placeholder]:text-faint",
-          size === "md" ? "h-11" : "h-8 rounded-md px-3 text-[13px]",
+          "inline-flex w-full items-center justify-between gap-2 rounded-[10px] border border-border-strong bg-white/[.035] px-3.5 text-left text-sm text-fg outline-none transition-colors hover:border-white/22 focus-visible:border-primary/70 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:opacity-50 aria-invalid:border-danger/70 data-[placeholder]:text-faint",
+          size === "md" ? "h-10" : "h-8 rounded-lg px-3 text-[13px]",
           className,
         )}
       >
@@ -52,7 +52,7 @@ export function Select({
         <S.Content
           position="popper"
           sideOffset={6}
-          className="z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-border-strong bg-surface p-1 shadow-card data-[state=open]:animate-in data-[state=open]:fade-in-0"
+          className="z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl glass-pop p-1 data-[state=open]:animate-in data-[state=open]:fade-in-0"
         >
           <S.Viewport>
             {options.map((o) => (
@@ -60,7 +60,7 @@ export function Select({
                 key={o.value}
                 value={o.value}
                 disabled={o.disabled}
-                className="relative flex h-9 cursor-pointer items-center rounded-md pr-8 pl-3 text-sm text-fg outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-surface-hover"
+                className="relative flex h-9 cursor-pointer items-center rounded-lg pr-8 pl-3 text-sm text-fg outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-white/[.07]"
               >
                 <S.ItemText>{o.label}</S.ItemText>
                 <S.ItemIndicator className="absolute right-2.5">

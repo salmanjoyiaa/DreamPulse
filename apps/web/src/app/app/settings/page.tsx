@@ -6,6 +6,8 @@ import { SettingsForm } from "./settings-client";
 
 export const metadata: Metadata = { title: "Settings" };
 
+const REGION: Record<string, string> = { "eu-central": "EU (Frankfurt)", "us-east": "US East (Virginia)", "ap-southeast": "Asia Pacific (Singapore)" };
+
 export default async function SettingsPage() {
   const { supabase, company } = await requireArea("app", "/app/settings");
   const C = company.company_id;
@@ -28,8 +30,7 @@ export default async function SettingsPage() {
         </Panel>
         <div className="space-y-5">
           <Panel title="Plan" action={<Chip tone="primary">{plan.data?.name ?? company.plan_id}</Chip>}>
-            <p className="text-sm text-muted">{plan.data?.summary}</p>
-            <div className="mt-5">
+            <div>
               <div className="mb-1.5 flex justify-between text-sm">
                 <span className="text-muted">Seats</span>
                 <span className="text-fg tabular">
@@ -49,9 +50,9 @@ export default async function SettingsPage() {
             </div>
             <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
               <dt className="text-muted">Billing</dt>
-              <dd className="text-right text-fg capitalize">{c.billing}</dd>
+              <dd className="text-right text-fg">{c.billing.startsWith("annual") ? "Annual invoice" : "Monthly invoice"}</dd>
               <dt className="text-muted">Data region</dt>
-              <dd className="text-right text-fg uppercase">{c.region}</dd>
+              <dd className="text-right text-fg">{REGION[c.region] ?? c.region}</dd>
               <dt className="text-muted">Company code</dt>
               <dd className="text-right font-mono text-fg">{c.slug}</dd>
             </dl>

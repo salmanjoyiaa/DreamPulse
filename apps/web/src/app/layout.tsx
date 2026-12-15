@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0907",
+  themeColor: "#09090b",
   colorScheme: "dark",
 };
 
@@ -32,6 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`dark ${geist.variable} ${schibsted.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh">
+        {/* Before first paint: mark returning page loads so the splash plays once per session. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{if(sessionStorage.getItem("dp.seen"))document.documentElement.classList.add("dp-seen");sessionStorage.setItem("dp.seen","1")}catch(e){}` }} />
         <Splash />
         <Suspense fallback={null}>
           <NavProgress />

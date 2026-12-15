@@ -6,5 +6,5 @@ export const metadata: Metadata = { title: "Desktop app" };
 
 export default async function DownloadPage() {
   const { supabase, company } = await requireArea("me", "/me/download");
-  return <DesktopDownload supabase={supabase} companySlug={company.company_slug} admin={false} />;
+  return <DesktopDownload supabase={supabase} companySlug={company.company_slug} role="employee" />;
 }

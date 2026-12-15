@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Transparent time tracking for teams.",
     start_url: "/me",
     display: "standalone",
-    background_color: "#0b0907",
+    background_color: "#09090b",
     theme_color: "#fa6436",
     icons: [
       { src: "/icon.svg", type: "image/svg+xml", sizes: "any" },

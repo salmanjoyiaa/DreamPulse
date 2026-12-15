@@ -65,8 +65,8 @@ const CHAPTERS: Chapter[] = [
 
 function Window({ kind, title, children, className }: { kind: "desktop" | "browser"; title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex h-full flex-col overflow-hidden rounded-[18px] border border-white/10 bg-[#12100e] shadow-[0_50px_120px_-40px_rgba(0,0,0,.9),0_0_0_1px_rgba(255,255,255,.03)]", className)}>
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-white/[.06] bg-[#171412] px-4">
+    <div className={cn("flex h-full flex-col overflow-hidden rounded-[18px] border border-white/10 bg-[#101012] shadow-[0_50px_120px_-40px_rgba(0,0,0,.9),0_0_0_1px_rgba(255,255,255,.03)]", className)}>
+      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-white/[.06] bg-[#17171a] px-4">
         <span className="flex gap-1.5" aria-hidden="true">
           <span className="size-2.5 rounded-full bg-[#ff5f57]" />
           <span className="size-2.5 rounded-full bg-[#febc2e]" />
@@ -158,7 +158,7 @@ function TrackerScreen() {
             Project
             <select data-cursor="project" value={project} onChange={(e) => setProject(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-white/[.04] px-2.5 text-sm text-fg outline-none focus:border-primary">
               {["Guest messaging", "Check-in calls", "Owner reports"].map((p) => (
-                <option key={p} className="bg-[#171412]">{p}</option>
+                <option key={p} className="bg-[#17171a]">{p}</option>
               ))}
             </select>
           </label>
@@ -212,7 +212,7 @@ function LiveScreen() {
         </div>
         <div className="mt-4 flex -space-x-2">
           {PEOPLE.map((p) => (
-            <span key={p.n} className={cn("rounded-full p-[2px] ring-2", TONE[p.s]!.ring, p.s === "leave" && "opacity-60")} title={`${p.n} · ${TONE[p.s]!.label}`}>
+            <span key={p.n} className={cn("rounded-full p-[2px] ring-2", TONE[p.s]!.ring, p.s === "leave" && "grayscale")} title={`${p.n} · ${TONE[p.s]!.label}`}>
               <Avatar name={p.n} size={30} />
             </span>
           ))}
@@ -377,7 +377,7 @@ function ConsoleScreen() {
           ].map(([k, v]) => (
             <div key={k} className="rounded-xl border border-white/[.07] bg-white/[.03] p-3">
               <p className="text-[10px] text-muted">{k}</p>
-              <p className="display mt-1 text-xl text-fg tabular">{v}</p>
+              <p className="display mt-1 text-xl text-fg">{v}</p>
             </div>
           ))}
         </div>

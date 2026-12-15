@@ -43,27 +43,27 @@ export default async function JobsPage() {
           );
         })}
       </ul>
-      <Panel title="Retention runs" subtitle="Expired captures removed from storage" className="mt-5" bodyClassName="-mx-6 -mb-6 overflow-x-auto">
+      <Panel title="Retention runs" subtitle="Expired captures removed from storage" className="mt-5" bodyClassName="-mx-5 -mb-5 overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th scope="col" className="px-6 py-3 font-normal">Started</th>
+              <th scope="col" className="px-5 py-3 font-normal">Started</th>
               <th scope="col" className="px-3 py-3 font-normal">Trigger</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Captures</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Files</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Freed</th>
-              <th scope="col" className="px-6 py-3 font-normal">Status</th>
+              <th scope="col" className="px-5 py-3 font-normal">Status</th>
             </tr>
           </thead>
           <tbody>
             {(runs.data ?? []).map((r) => (
               <tr key={r.id} className="border-b border-border/70 last:border-0">
-                <td className="px-6 py-2.5 text-muted tabular">{fmtDateTime(r.started_at, "UTC")}</td>
+                <td className="px-5 py-2.5 text-muted tabular">{fmtDateTime(r.started_at, "UTC")}</td>
                 <td className="px-3 py-2.5 text-muted">{r.triggered_by.startsWith("manual") ? "Manual" : title(r.triggered_by)}</td>
                 <td className="px-3 py-2.5 text-right text-fg tabular">{r.captures_deleted.toLocaleString()}</td>
                 <td className="px-3 py-2.5 text-right text-muted tabular">{r.objects_deleted.toLocaleString()}</td>
                 <td className="px-3 py-2.5 text-right text-muted tabular">{bytes(Number(r.bytes_freed))}</td>
-                <td className="px-6 py-2.5">
+                <td className="px-5 py-2.5">
                   <Chip tone={r.status === "ok" ? "success" : r.status === "running" ? "warning" : "danger"}>{title(r.status)}</Chip>
                   {r.error ? <span className="ml-2 text-xs text-danger">{r.error}</span> : null}
                 </td>

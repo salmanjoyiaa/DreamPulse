@@ -20,6 +20,7 @@ const PAGES = [
   "/platform/plans",
   "/platform/settings/seed-data",
   "/platform/settings/general",
+  "/platform/download",
 ];
 
 test("every platform page renders", async ({ page }) => {
@@ -33,7 +34,7 @@ test("overview is accessible", async ({ page }, info) => {
 });
 
 test("company slug availability is checked", async ({ page }) => {
-  await page.goto("/platform/companies#create");
+  await page.goto("/platform/companies?new=1");
   await page.getByLabel("Company code").fill("dream-stays");
   await expect(page.getByText("Taken", { exact: true })).toBeVisible();
   await page.getByLabel("Company code").fill(`e2e-free-${Date.now()}`);

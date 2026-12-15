@@ -11,8 +11,8 @@ export function Toaster() {
       closeButton
       toastOptions={{
         classNames: {
-          toast: "!bg-[#1a1512] !border !border-[#3d3733] !text-[#f8f7f6] !rounded-xl !shadow-2xl",
-          description: "!text-[#9d9894]",
+          toast: "!bg-[#1a1a1ef2] !backdrop-blur-xl !border !border-white/15 !text-[#f8f7f6] !rounded-xl !shadow-2xl",
+          description: "!text-[#a1a1aa]",
           success: "[&_[data-icon]]:!text-[#34d399]",
           error: "[&_[data-icon]]:!text-[#f0517a]",
         },

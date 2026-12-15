@@ -25,7 +25,7 @@ export default async function HealthPage() {
               <p className="font-medium text-fg">{COMPONENT_LABEL[h.component] ?? h.component}</p>
               <Chip tone={h.status === "healthy" ? "success" : h.status === "degraded" ? "warning" : "danger"}>{title(h.status)}</Chip>
             </div>
-            <p className="display mt-3 text-3xl text-fg tabular">
+            <p className="display mt-3 text-3xl text-fg">
               {h.latency ?? "—"}
               <span className="text-base text-muted"> ms</span>
             </p>

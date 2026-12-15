@@ -36,7 +36,7 @@ export function HeroPulse({ className }: { className?: string }) {
         ) : s.kind === "flat" ? (
           <line key={i} x1={s.from} x2={s.to} y1={y} y2={y} stroke="#FAAC36" strokeWidth="2" />
         ) : (
-          <line key={i} x1={s.from} x2={s.to} y1={y} y2={y} stroke={s.kind === "dots" ? "#A78BFA" : "#4a423d"} strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
+          <line key={i} x1={s.from} x2={s.to} y1={y} y2={y} stroke={s.kind === "dots" ? "#A78BFA" : "#3f3f46"} strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
         ),
       )}
       <circle cx="1080" cy={y} r="6" fill="#FA6436" className="dp-pulse-now" />

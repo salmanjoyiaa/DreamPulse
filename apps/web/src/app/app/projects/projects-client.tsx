@@ -11,7 +11,7 @@ type Project = {
   id: string; name: string; code: string; color: string; owner: string | null; team: string | null; budget_hours: number | null; due_on: string | null;
   billable: boolean; allow_unassigned: boolean; status: "active" | "paused" | "archived"; people: string[];
 };
-const COLORS = ["#FA6436", "#F2A23A", "#34C08A", "#4A90D9", "#9B7BEA", "#E0598B", "#2BB5B8", "#C9A227"];
+const COLORS = ["#F0643A", "#3B8FD9", "#C98A1E", "#8B7CF0", "#2FA37A", "#B45FD0"];
 
 export function ProjectEditor({ companyId, members, teams, project }: { companyId: string; members: SelectOption[]; teams: SelectOption[]; project?: Project }) {
   const router = useRouter();

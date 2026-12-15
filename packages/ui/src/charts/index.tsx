@@ -7,6 +7,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   Line,
   Pie,
   PieChart,
@@ -18,8 +19,8 @@ import {
   YAxis,
 } from "recharts";
 
-const AXIS = { stroke: "#7d7672", fontSize: 12 };
-const GRID = "#2a2521";
+const AXIS = { fill: "#8b8b94", fontSize: 12 };
+const GRID = "#222227";
 
 function ChartTooltip({ active, payload, label, format }: {
   active?: boolean;
@@ -29,12 +30,12 @@ function ChartTooltip({ active, payload, label, format }: {
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-[#3d3733] bg-[#1a1512] px-3 py-2 text-xs shadow-xl">
-      <p className="mb-1 text-[#9d9894]">{label}</p>
+    <div className="glass-pop rounded-lg px-3 py-2 text-xs">
+      <p className="mb-1 text-[#a1a1aa]">{label}</p>
       {payload.map((p, i) => (
         <p key={i} className="flex items-center gap-2 text-[#f8f7f6]">
           <span className="size-2 rounded-full" style={{ background: p.color }} />
-          <span className="text-[#9d9894]">{p.name}</span>
+          <span className="text-[#a1a1aa]">{p.name}</span>
           <span className="tabular ml-auto">{typeof p.value === "number" && format ? format(p.value) : p.value}</span>
         </p>
       ))}
@@ -98,17 +99,17 @@ export function AreaTrend<T extends object>({
             </linearGradient>
           </defs>
           <CartesianGrid stroke={GRID} strokeDasharray="2 6" vertical={false} />
-          <XAxis dataKey={x as string} tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} interval="preserveStartEnd" />
-          <YAxis tick={AXIS} tickLine={false} axisLine={false} ticks={yTicks} tickFormatter={format} width={64} />
-          <Tooltip content={<ChartTooltip format={format} />} cursor={{ stroke: "#4a423d", strokeDasharray: "3 3" }} />
+          <XAxis dataKey={x as string} tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} interval="equidistantPreserveStart" minTickGap={24} />
+          <YAxis tick={AXIS} tickLine={false} axisLine={false} ticks={yTicks} tickFormatter={format} width={64} allowDecimals={false} />
+          <Tooltip content={<ChartTooltip format={format} />} cursor={{ stroke: "#3f3f46", strokeDasharray: "3 3" }} />
           {compare ? (
-            <Line type="monotone" dataKey={compare as string} name={compareName} stroke="#8e8782" strokeWidth={2} strokeDasharray="4 5" dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey={compare as string} name={compareName} stroke="#8b8b94" strokeWidth={2} strokeDasharray="4 5" dot={false} isAnimationActive={false} />
           ) : null}
           <Area type="monotone" dataKey={y as string} name={yName} stroke="#FA8A52" strokeWidth={2.2} fill={`url(#${id}-fill)`} isAnimationActive={false} connectNulls={false} />
-          {budget !== undefined ? <ReferenceLine y={budget} stroke="#9d9894" strokeDasharray="5 5" /> : null}
+          {budget !== undefined ? <ReferenceLine y={budget} stroke="#a1a1aa" strokeDasharray="5 5" /> : null}
           {nowX !== undefined ? <ReferenceLine x={nowX} stroke="#FA6436" strokeOpacity={0.6} strokeDasharray="3 4" /> : null}
           {nowPoint && typeof nowPoint[y] === "number" ? (
-            <ReferenceDot x={nowX} y={nowPoint[y] as number} r={6} fill="#1a1512" stroke="#FA6436" strokeWidth={2.5} />
+            <ReferenceDot x={nowX} y={nowPoint[y] as number} r={6} fill="#17171a" stroke="#FA6436" strokeWidth={2.5} />
           ) : null}
         </AreaChart>
       </ResponsiveContainer>
@@ -132,7 +133,7 @@ export function Donut({
   ariaLabel: string;
 }) {
   const total = data.reduce((s, d) => s + d.value, 0);
-  const shown = total > 0 ? data.filter((d) => d.value > 0) : [{ name: "None", value: 1, color: "#2a2521" }];
+  const shown = total > 0 ? data.filter((d) => d.value > 0) : [{ name: "None", value: 1, color: "#26262b" }];
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
@@ -189,13 +190,41 @@ export function WeekBars({
             radius={[8, 8, 8, 8]}
             maxBarSize={44}
             isAnimationActive={false}
-            label={{ position: "top", fill: "#9d9894", fontSize: 12, formatter: (v: unknown) => (Number(v) > 0 ? `${Number(v).toFixed(1)}h` : "") }}
+            label={{ position: "top", fill: "#a1a1aa", fontSize: 12, formatter: (v: unknown) => (Number(v) > 0 ? `${Number(v).toFixed(1)}h` : "") }}
           >
             {data.map((d) => (
-              <Cell key={d.label} fill={d.label === highlight ? `url(#${id}-hi)` : "#3a3330"} />
+              <Cell key={d.label} fill={d.label === highlight ? `url(#${id}-hi)` : "#333338"} />
             ))}
           </Bar>
         </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Worked hours per day as bars, with the scheduled hours as a tick across each bar. Reads well from one day to a month. */
+export function DayBars({ data, height = 260, ariaLabel }: { data: { label: string; hours: number; goal: number }[]; height?: number; ariaLabel: string }) {
+  return (
+    <div style={{ height }} role="img" aria-label={ariaLabel}>
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={data} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
+          <CartesianGrid stroke={GRID} vertical={false} />
+          <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} interval="equidistantPreserveStart" minTickGap={16} />
+          <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}h`} width={64} />
+          <Tooltip content={<ChartTooltip format={(v) => `${v.toLocaleString("en-US")}h`} />} cursor={{ fill: "rgba(255,255,255,.03)" }} />
+          <Bar dataKey="hours" name="Worked" fill="#F0643A" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+          <Line
+            dataKey="goal"
+            name="Scheduled"
+            stroke="none"
+            legendType="none"
+            isAnimationActive={false}
+            activeDot={false}
+            dot={(d: { cx?: number; cy?: number; index?: number; value?: number }) =>
+              d.value ? <line key={d.index} x1={(d.cx ?? 0) - 22} x2={(d.cx ?? 0) + 22} y1={d.cy} y2={d.cy} stroke="#d4d4d8" strokeWidth={2} strokeLinecap="round" /> : <g key={d.index} />
+            }
+          />
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );
@@ -240,7 +269,7 @@ export function Heatmap({
 }) {
   const max = Math.max(1, ...rows.flatMap((r) => r.values));
   const color = (v: number) => {
-    if (v <= 0) return "#1f1a17";
+    if (v <= 0) return "#17171b";
     const t = v / max;
     if (t > 0.8) return "#f2673a";
     if (t > 0.6) return "#c8552f";

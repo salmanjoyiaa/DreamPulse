@@ -9,6 +9,7 @@ export * from "./display";
 export * from "./pulse";
 export * from "./sparkline";
 export * from "./stat-card";
+export * from "./number";
 export * from "./logo";
 export * from "./toaster";
 export * from "./command";

@@ -74,7 +74,7 @@ export default async function AdminLeavePage({ searchParams }: { searchParams: P
                   </div>
                   <ul className="space-y-0.5">
                     {items.slice(0, 3).map((l) => (
-                      <li key={l.id} className={cn("truncate rounded px-1.5 py-0.5 text-[11px] text-fg", l.status === "pending" && "border border-dashed border-current opacity-80")} style={{ background: `${l.type?.color ?? "#9d9894"}33`, color: l.type?.color ?? undefined }} title={`${nameOf.get(l.user_id)} · ${l.type?.name} · ${l.status}`}>
+                      <li key={l.id} className={cn("truncate rounded px-1.5 py-0.5 text-[11px] text-fg", l.status === "pending" && "border border-dashed border-current opacity-80")} style={{ background: `${l.type?.color ?? "#a1a1aa"}33`, color: l.type?.color ?? undefined }} title={`${nameOf.get(l.user_id)} · ${l.type?.name} · ${l.status}`}>
                         {nameOf.get(l.user_id)?.split(" ")[0] ?? "?"}
                       </li>
                     ))}

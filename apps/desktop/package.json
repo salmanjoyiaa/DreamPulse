@@ -16,6 +16,7 @@
     "@dreampulse/core": "workspace:*",
     "@dreampulse/db": "workspace:*",
     "@dreampulse/ui": "workspace:*",
+    "@fontsource-variable/geist": "^5.3.1",
     "@supabase/supabase-js": "^2.86.0",
     "@tauri-apps/api": "^2.9.0",
     "@tauri-apps/plugin-autostart": "^2.5.0",

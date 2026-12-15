@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: pnpm }
       - uses: supabase/setup-cli@v1
-        with: { version: latest }
+        with: { version: "2.122.1" }
       - name: Apply database migrations
         if: env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_PROJECT_REF != ''
         run: |

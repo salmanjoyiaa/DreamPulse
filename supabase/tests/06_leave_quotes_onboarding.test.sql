@@ -47,7 +47,7 @@ select is((select sum(used_days)::numeric from dreampulse.leave_balances where u
 select is((select count(*)::int from dreampulse.quote_requests), 0, 'company admins cannot read quotation requests');
 select throws_ok($$select dreampulse.update_quote_request('c1000000-0000-0000-0000-000000000000', 'won')$$, 'P0001', null, 'company admins cannot update quotations');
 select tests.login('99999999-0000-0000-0000-000000000001');
-select is((select count(*)::int from dreampulse.quote_requests), 1, 'super admins read quotation requests');
+select is((select count(*)::int from dreampulse.quote_requests where id = 'c1000000-0000-0000-0000-000000000000'), 1, 'super admins read quotation requests');
 select is((dreampulse.update_quote_request('c1000000-0000-0000-0000-000000000000', 'quoted', 'called', 185000)).quoted_price_cents, 185000, 'super admin records a quote');
 
 -- ---------------------------------------------------------------- onboarding

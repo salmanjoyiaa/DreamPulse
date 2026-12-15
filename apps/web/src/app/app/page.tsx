@@ -2,29 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandIcon } from "@/components/brand-icon";
 import { TeamPulse } from "@/components/admin/team-pulse";
-import { ArrowRight, CalendarCheck, Clock3, FolderKanban, Inbox, UsersRound } from "lucide-react";
+import { AppWindow, ArrowRight, CalendarCheck, Clock3, FolderKanban, FileDown, Inbox, UserPlus, UsersRound } from "lucide-react";
 import { greeting, hm, localParts, percent, hhmm } from "@dreampulse/core";
 import { Avatar, Button, Chip, EmptyState, Panel, Progress, SegmentBar, StatCard, STATUS_TONE } from "@dreampulse/ui";
-import { AreaTrend, Donut } from "@dreampulse/ui/charts";
+import { AreaTrend } from "@dreampulse/ui/charts";
+import { SetupChecklist } from "@/components/admin/setup-checklist";
 import { PageHeader } from "@/components/page-header";
 import { RealtimeRefresh } from "@/components/admin/realtime-refresh";
 import { ReviewButtons } from "@/components/admin/review-buttons";
 import { MiniPulse } from "@/components/admin/mini-pulse";
 import { LIVE_TONE, loadCompanyToday } from "@/lib/data/admin";
+import { loadSetup } from "@/lib/data/setup";
 import { adminCounts } from "@/lib/data/admin-counts";
 import { CORRECTION_LABEL, LIVE_LABEL, fmtDate } from "@/lib/labels";
 import { requireArea } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
-
-const DONUT = [
-  { key: "working", name: "Working", color: "#FA6436" },
-  { key: "on_break", name: "On break", color: "#FAAC36" },
-  { key: "auto_break", name: "Auto-break", color: "#A78BFA" },
-  { key: "not_started", name: "Not started", color: "#4a423d" },
-  { key: "on_leave", name: "On leave", color: "#E8527A" },
-  { key: "offline", name: "Offline", color: "#2a2521" },
-];
 
 export default async function AdminDashboard() {
   const { session, supabase, company } = await requireArea("app");
@@ -40,6 +33,9 @@ export default async function AdminDashboard() {
     ...(leave.data ?? []).map((r) => ({ id: r.id, uid: r.user_id, kind: "leave" as const, who: nameOf.get(r.user_id) ?? "Someone", what: `${r.type?.name ?? "Leave"} · ${fmtDate(r.starts_on)}${r.ends_on !== r.starts_on ? `–${fmtDate(r.ends_on)}` : ""}`, label: "Leave" })),
     ...(corrections.data ?? []).map((r) => ({ id: r.id, uid: r.user_id, kind: "correction" as const, who: nameOf.get(r.user_id) ?? "Someone", what: `${CORRECTION_LABEL[r.kind]} · ${fmtDate(r.work_date)}${r.minutes ? ` · ${r.minutes} min` : ""}`, label: "Correction" })),
   ].slice(0, 5);
+  const setup = await loadSetup(supabase, C);
+  const late = d.totals.arrived - d.totals.onTime;
+  const loggedPct = percent(d.totals.logged, d.totals.work);
   const pendingTotal = (await adminCounts(supabase, C)).approvals;
   const total = d.members.length;
   const hour = localParts(d.now, d.tz).hour;
@@ -57,118 +53,56 @@ export default async function AdminDashboard() {
         title={`${greeting(hour)}, ${first}`}
         description={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {company.company_name} · {total} people · local time {nowLabel} <RealtimeRefresh companyId={C} />
+            {company.company_name} · {total} {total === 1 ? "person" : "people"} · {nowLabel} local time <RealtimeRefresh companyId={C} />
           </span>
         }
         actions={
           <>
             <Button asChild variant="secondary">
-              <Link href="/app/reports">Export</Link>
+              <Link href="/app/reports">
+                <FileDown /> Reports
+              </Link>
             </Button>
             <Button asChild>
-              <Link href="/app/people?new=1">Add employee</Link>
+              <Link href="/app/people?new=1">
+                <UserPlus /> Add employee
+              </Link>
             </Button>
           </>
         }
       />
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard label="On shift" value={d.totals.onShift} suffix={<span className="text-lg text-muted">/ {total}</span>} icon={<UsersRound />} note={`${d.counts.working ?? 0} working now`} tone="up" />
-        <StatCard label="On-time arrivals" value={d.totals.arrived ? `${percent(d.totals.onTime, d.totals.arrived)}%` : "—"} icon={<Clock3 />} note={`${d.totals.arrived - d.totals.onTime} late of ${d.totals.arrived} arrived`} tone={d.totals.arrived - d.totals.onTime > 2 ? "warn" : "up"} />
-        <StatCard label="Net hours today" value={hm(d.totals.work, { short: true })} icon={<CalendarCheck />} note="Work time, breaks excluded" />
-        <StatCard label="Logged to projects" value={`${percent(d.totals.logged, d.totals.work)}%`} icon={<FolderKanban />} note={`${hm(d.totals.work - d.totals.logged)} unassigned`} tone={percent(d.totals.logged, d.totals.work) < 85 ? "warn" : "up"} />
-        <StatCard label="Pending approvals" value={pendingTotal} icon={<Inbox />} note={pendingTotal ? "Waiting for you" : "All clear"} tone={pendingTotal ? "warn" : "muted"} />
+      {setup ? <SetupChecklist steps={setup} /> : null}
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-3 lg:grid-cols-3 xl:grid-cols-5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
+        <StatCard label="On shift" value={d.totals.onShift} suffix={`of ${total}`} icon={<UsersRound />} note={`${d.counts.working ?? 0} working now`} tone={d.counts.working ? "up" : "muted"} />
+        <StatCard label="On-time arrivals" value={d.totals.arrived ? `${percent(d.totals.onTime, d.totals.arrived)}%` : "—"} icon={<Clock3 />} note={d.totals.arrived ? (late ? `${late} of ${d.totals.arrived} late` : "Everyone on time") : "Nobody due yet"} tone={late > 2 || (late > 0 && late * 5 > d.totals.arrived) ? "warn" : d.totals.arrived ? "up" : "muted"} />
+        <StatCard label="Net hours today" value={hm(d.totals.work, { short: true })} icon={<CalendarCheck />} note="Breaks excluded" />
+        <StatCard label="Logged to projects" value={d.totals.work ? `${loggedPct}%` : "—"} icon={<FolderKanban />} note={d.totals.work ? d.totals.work - d.totals.logged < 60 ? "Everything assigned" : `${hm(d.totals.work - d.totals.logged, { short: true })} unassigned` : "No time yet"} tone={d.totals.work && loggedPct < 85 ? "warn" : "muted"} />
+        <StatCard label="Pending approvals" value={pendingTotal} icon={<Inbox />} note={pendingTotal ? "Waiting for you" : "All clear"} tone={pendingTotal ? "warn" : "muted"} className="sm:col-span-2 lg:col-span-1" />
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4">
         <TeamPulse roster={d.roster} now={d.now} />
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[1.7fr_1fr]">
-        <Panel title="Attendance and coverage" subtitle="Clocked in versus scheduled, every 30 minutes" action={<span className="flex items-center gap-4 text-xs text-muted"><span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-primary" />Clocked in</span><span className="flex items-center gap-1.5"><span className="h-0 w-4 border-t-2 border-dashed border-[#8e8782]" />Scheduled</span></span>}>
-          <AreaTrend data={d.coverage} x="label" y="clockedIn" yName="Clocked in" compare="scheduled" compareName="Scheduled" nowX={nowSlot} height={280} ariaLabel="People clocked in compared with people scheduled through the day" />
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1.75fr_1fr]">
+        <Panel title="Attendance and coverage" subtitle="Clocked in versus scheduled, every 30 minutes" action={<span className="hidden items-center gap-4 text-xs text-muted sm:flex"><span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-primary" />Clocked in</span><span className="flex items-center gap-1.5"><span className="h-0 w-4 border-t-2 border-dashed border-[#8b8b94]" />Scheduled</span></span>}>
+          <AreaTrend data={d.coverage} x="label" y="clockedIn" yName="Clocked in" compare="scheduled" compareName="Scheduled" nowX={nowSlot} height={290} ariaLabel="People clocked in compared with people scheduled through the day" />
         </Panel>
-        <Panel title="Live status" subtitle="Right now">
-          <div className="flex flex-col items-center gap-6 sm:flex-row xl:flex-col 2xl:flex-row">
-            <Donut
-              data={DONUT.map((s) => ({ name: s.name, value: d.counts[s.key] ?? 0, color: s.color }))}
-              size={180}
-              ariaLabel="Live status of everyone in the company"
-              center={
-                <>
-                  <span className="display text-4xl text-fg tabular">{d.counts.working ?? 0}</span>
-                  <span className="text-xs text-muted">working</span>
-                </>
-              }
-            />
-            <ul className="w-full space-y-2.5 text-sm">
-              {DONUT.filter((s) => (d.counts[s.key] ?? 0) > 0 || s.key !== "offline").map((s) => (
-                <li key={s.key} className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2.5 text-muted">
-                    <span className="size-2.5 rounded-full" style={{ background: s.color }} aria-hidden="true" />
-                    {s.name}
-                  </span>
-                  <span className="text-fg tabular">{d.counts[s.key] ?? 0}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Panel>
-      </div>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
-        <Panel title="Department coverage" subtitle="Working now, one block per person">
-          <ul className="space-y-4">
-            {d.departments.map((dep) => (
-              <li key={dep.name}>
-                <div className="mb-2 flex justify-between text-sm">
-                  <span className="text-fg">{dep.name}</span>
-                  <span className="text-muted tabular">
-                    {dep.working}/{dep.total}
-                  </span>
-                </div>
-                <SegmentBar filled={dep.working} total={dep.total} label={`${dep.working} of ${dep.total} working in ${dep.name}`} />
-              </li>
-            ))}
-          </ul>
-        </Panel>
-        <Panel title="Project utilization" subtitle="Today" action={<Button asChild variant="ghost" size="sm"><Link href="/app/projects">Projects</Link></Button>}>
-          {d.projects.length === 0 ? (
-            <EmptyState icon={<FolderKanban />} title="No time logged yet today" />
-          ) : (
-            <>
-              <div className="mb-5 flex h-3 overflow-hidden rounded-full bg-track" role="img" aria-label="Share of today’s time by project">
-                {d.projects.map((p) => (
-                  <span key={p.name} style={{ width: `${percent(p.seconds, d.totals.work)}%`, background: p.color }} />
-                ))}
-              </div>
-              <ul className="space-y-2.5 text-sm">
-                {d.projects.slice(0, 7).map((p) => (
-                  <li key={p.name} className="flex items-center justify-between gap-3">
-                    <span className={`flex items-center gap-2.5 ${p.id ? "text-muted" : "text-accent"}`}>
-                      <span className="size-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-                      {p.name}
-                    </span>
-                    <span className="text-fg tabular">{hm(p.seconds)}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Panel>
-        <Panel title="Approvals" subtitle={`${pendingTotal} waiting`} action={<Button asChild variant="ghost" size="sm"><Link href="/app/approvals">Open queue <ArrowRight /></Link></Button>} className="lg:col-span-2 xl:col-span-1">
+        <Panel title="Approvals" subtitle={pendingTotal ? `${pendingTotal} waiting` : "Nothing waiting"} action={<Button asChild variant="ghost" size="sm"><Link href="/app/approvals">Open queue <ArrowRight /></Link></Button>}>
           {approvals.length === 0 ? (
-            <EmptyState icon={<Inbox />} title="Nothing waiting" description="New leave and time corrections show up here." />
+            <EmptyState icon={<Inbox />} title="You are all caught up" description="New leave and time corrections show up here." />
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="-mx-2 space-y-0.5">
               {approvals.map((a) => (
-                <li key={a.id} className="flex items-center gap-3 py-3">
+                <li key={a.id} className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-white/[.035]">
                   <Avatar name={a.who} src={photoOf.get(a.uid)} size={34} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-fg">{a.who}</p>
-                    <p className="truncate text-xs text-muted">{a.what}</p>
+                    <p className="truncate text-[13.5px] font-medium text-fg">{a.who}</p>
+                    <p className="truncate text-xs text-muted" title={a.what}>{a.what}</p>
                   </div>
-                  <ReviewButtons kind={a.kind} id={a.id} size="sm" />
+                  <ReviewButtons kind={a.kind} id={a.id} compact who={a.who} />
                 </li>
               ))}
             </ul>
@@ -176,68 +110,117 @@ export default async function AdminDashboard() {
         </Panel>
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[1.7fr_1fr]">
-        <Panel title="Live roster" subtitle="Today’s pulse for each person" action={<Button asChild variant="ghost" size="sm"><Link href="/app/live">Live board <ArrowRight /></Link></Button>} bodyClassName="-mx-6 -mb-6 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[1.75fr_1fr]">
+        <Panel title="Live roster" subtitle="Today’s pulse for each person" action={<Button asChild variant="ghost" size="sm"><Link href="/app/live">Live board <ArrowRight /></Link></Button>} bodyClassName="-mx-5 -mb-5 overflow-x-auto">
+          <table className="w-full min-w-[660px] text-[13.5px]">
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted">
-                <th scope="col" className="px-6 py-3 font-normal">Person</th>
-                <th scope="col" className="px-3 py-3 font-normal">Status</th>
-                <th scope="col" className="px-3 py-3 font-normal">Today</th>
-                <th scope="col" className="px-3 py-3 text-right font-normal">Worked</th>
-                <th scope="col" className="px-6 py-3 font-normal">Project</th>
+                <th scope="col" className="px-5 py-2.5 font-normal">Person</th>
+                <th scope="col" className="px-3 py-2.5 font-normal">Status</th>
+                <th scope="col" className="px-3 py-2.5 font-normal">Today</th>
+                <th scope="col" className="px-3 py-2.5 text-right font-normal">Worked</th>
+                <th scope="col" className="px-5 py-2.5 font-normal">Project</th>
               </tr>
             </thead>
             <tbody>
               {roster.slice(0, 10).map((r) => {
                 const s = r.live?.status ?? "not_started";
                 return (
-                  <tr key={r.user_id} className="border-b border-border/70 last:border-0">
-                    <td className="px-6 py-3">
-                      <Link href={`/app/people/${r.user_id}`} className="flex items-center gap-3 hover:text-primary">
+                  <tr key={r.user_id} className="border-b border-border last:border-0">
+                    <td className="px-5 py-2.5">
+                      <Link href={`/app/people/${r.user_id}`} className="group flex items-center gap-3">
                         <Avatar name={r.name} src={r.avatar} size={32} presence={LIVE_TONE[s]} />
                         <span className="min-w-0">
-                          <span className="block truncate font-medium text-fg">{r.name}</span>
-                          <span className="block truncate text-xs text-muted">{r.department ?? r.title}</span>
+                          <span className="block max-w-[150px] truncate font-medium text-fg transition-colors group-hover:text-primary">{r.name}</span>
+                          <span className="block max-w-[150px] truncate text-xs text-muted">{r.department ?? r.title}</span>
                         </span>
                       </Link>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
                       <Chip tone={STATUS_TONE[s] ?? "neutral"}>{LIVE_LABEL[s] ?? s}</Chip>
-                      {r.late > 0 ? <span className="ml-2 text-xs text-danger">{r.late}m late</span> : null}
+                      {r.late > 0 ? <span className="mt-1 block text-[11.5px] text-[#ff8fae]">{r.late < 60 ? `${r.late} min` : hm(r.late * 60)} late</span> : null}
                     </td>
-                    <td className="px-3 py-3">
-                      <MiniPulse segments={r.segments} windowStart={d.windowStart} windowEnd={d.windowEnd} now={d.now} />
+                    <td className="px-3 py-2.5">
+                      <MiniPulse segments={r.segments} windowStart={d.windowStart} windowEnd={d.windowEnd} now={d.now} width={150} />
                     </td>
-                    <td className="px-3 py-3 text-right whitespace-nowrap text-fg tabular">{hm(r.work)}</td>
-                    <td className="max-w-[180px] truncate px-6 py-3 whitespace-nowrap text-muted">{r.project ?? (s === "working" ? <span className="text-accent">Unassigned</span> : "—")}</td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap text-fg tabular">{hm(r.work)}</td>
+                    <td className="px-5 py-2.5 text-muted">
+                      <span className="block max-w-[130px] truncate" title={r.project ?? undefined}>{r.project ?? (s === "working" ? <span className="text-accent">Unassigned</span> : "—")}</span>
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          {roster.length > 10 ? (
+            <Link href="/app/live" className="block border-t border-border px-5 py-2.5 text-center text-[13px] text-muted transition-colors hover:bg-white/[.03] hover:text-fg">
+              Show all {roster.length} people
+            </Link>
+          ) : null}
         </Panel>
-        <Panel title="Top applications" subtitle="Today, across the company" action={<Button asChild variant="ghost" size="sm"><Link href="/app/activity">Activity</Link></Button>}>
-          {d.apps.length === 0 ? (
-            <p className="text-sm text-muted">No application data today. App tracking may be off in your policy.</p>
-          ) : (
-            <ul className="space-y-4">
-              {d.apps.map((a) => (
-                <li key={a.name} className="flex items-center gap-3">
-                  <BrandIcon name={a.name} size={30} />
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-1.5 flex justify-between gap-2 text-sm">
-                      <span className="truncate text-fg">{a.name}</span>
-                      <span className="text-muted tabular">{hm(a.seconds)}</span>
-                    </div>
-                    <Progress value={a.seconds} max={d.apps[0]!.seconds} label={`${a.name} time`} />
+        <div className="space-y-4">
+          <Panel title="Project utilization" subtitle="Today" action={<Button asChild variant="ghost" size="sm"><Link href="/app/projects">Projects <ArrowRight /></Link></Button>}>
+            {d.projects.length === 0 ? (
+              <EmptyState icon={<FolderKanban />} title="No time logged yet today" className="py-8" />
+            ) : (
+              <>
+                <div className="mb-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="Share of today’s time by project">
+                  {d.projects.map((p) => (
+                    <span key={p.name} className="rounded-[2px]" style={{ width: `${percent(p.seconds, d.totals.work)}%`, background: p.id ? p.color : "#55555e" }} />
+                  ))}
+                </div>
+                <ul className="space-y-2 text-[13.5px]">
+                  {d.projects.slice(0, 7).map((p) => (
+                    <li key={p.name} className="flex items-center justify-between gap-3">
+                      <span className="flex min-w-0 items-center gap-2.5 text-muted">
+                        <span className="size-2 shrink-0 rounded-full" style={{ background: p.id ? p.color : "#55555e" }} aria-hidden="true" />
+                        <span className="truncate">{p.name}</span>
+                      </span>
+                      <span className="shrink-0 text-fg tabular">{hm(p.seconds)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Panel>
+          <Panel title="Department coverage" subtitle="Working now, one block per person">
+            <ul className="space-y-3.5">
+              {d.departments.map((dep) => (
+                <li key={dep.name}>
+                  <div className="mb-1.5 flex justify-between text-[13.5px]">
+                    <span className="text-fg">{dep.name}</span>
+                    <span className="text-muted tabular">
+                      {dep.working} of {dep.total}
+                    </span>
                   </div>
+                  <SegmentBar filled={dep.working} total={dep.total} label={`${dep.working} of ${dep.total} working in ${dep.name}`} />
                 </li>
               ))}
             </ul>
-          )}
-        </Panel>
+          </Panel>
+        </div>
       </div>
+
+      <Panel className="mt-4" title="Top applications" subtitle="Today, across the company" action={<Button asChild variant="ghost" size="sm"><Link href="/app/activity">Activity <ArrowRight /></Link></Button>}>
+        {d.apps.length === 0 ? (
+          <EmptyState icon={<AppWindow />} title="No application data today" description="It appears once someone works with the desktop app. App tracking may also be off in your policy." className="py-8" />
+        ) : (
+          <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+            {d.apps.map((a) => (
+              <li key={a.name} className="flex items-center gap-3">
+                <BrandIcon name={a.name} size={32} />
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1.5 flex justify-between gap-2 text-[13.5px]">
+                    <span className="truncate text-fg">{a.name}</span>
+                    <span className="text-muted tabular">{hm(a.seconds)}</span>
+                  </div>
+                  <Progress value={a.seconds} max={d.apps[0]!.seconds} label={`${a.name} time`} height={4} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
       <p className="mt-6 text-xs text-faint">Interaction data is a signal for coverage, never a score. DreamPulse does not rank people.</p>
     </>
   );

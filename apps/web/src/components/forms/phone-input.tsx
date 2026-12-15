@@ -1,6 +1,7 @@
 "use client";
 import { useMemo } from "react";
-import { COUNTRIES, countryName, flag } from "@dreampulse/config";
+import { CountryFlag } from "@/components/country-flag";
+import { COUNTRIES, countryName } from "@dreampulse/config";
 import { Input, Select, cn } from "@dreampulse/ui";
 
 /** Country (with dialling code) plus national number. The caller normalises with toE164(). */
@@ -23,7 +24,7 @@ export function PhoneInput({
 }) {
   const options = useMemo(
     () =>
-      COUNTRIES.map((c) => ({ value: c.code, label: `${flag(c.code)}  ${countryName(c.code)} (${c.dial})`, name: countryName(c.code) }))
+      COUNTRIES.map((c) => ({ value: c.code, label: <span className="flex items-center gap-2"><CountryFlag code={c.code} /><span className="truncate">{`${countryName(c.code)} (${c.dial})`}</span></span>, name: countryName(c.code) }))
         .sort((a, b) => a.name.localeCompare(b.name))
         .map(({ value, label }) => ({ value, label })),
     [],

@@ -79,7 +79,12 @@ test("apps and websites exports are CSV with time per person", async ({ page }) 
 test("desktop download is offered inside the dashboard", async ({ page }) => {
   await page.goto("/app/download");
   await expect(page.getByRole("heading", { name: "Desktop app" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Download for Windows/ })).toBeVisible();
+  // A real link once a release is published; before that the page says so and the button is disabled.
+  const link = page.getByRole("link", { name: /Download for Windows/ });
+  const notYet = page.getByText("The installers are not published yet");
+  await expect(link.or(notYet).first()).toBeVisible();
+  if (await link.count()) await expect(link).toHaveAttribute("href", /^https:\/\/.+\.(exe|msi)$/);
+  else await expect(page.getByRole("button", { name: "Not available yet" }).first()).toBeDisabled();
 });
 
 test("a project can be created, edited and deleted", async ({ page }) => {
@@ -119,7 +124,8 @@ test("an employee can be created, deactivated and deleted permanently", async ({
   await page.getByRole("button", { name: `Actions for ${name}` }).click();
   await page.getByRole("menuitem", { name: "Deactivate" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Deactivate" }).click();
-  await expect(page.getByText("Deactivated", { exact: true }).first()).toBeVisible();
+  // Wait for the person to leave the Active list. (The word "Deactivated" is always on the page: it is a tab.)
+  await expect(page.getByRole("button", { name: `Actions for ${name}` })).toHaveCount(0);
 
   await page.goto(`/app/people?status=deactivated&q=${encodeURIComponent(name)}`);
   await page.getByRole("button", { name: `Actions for ${name}` }).click();

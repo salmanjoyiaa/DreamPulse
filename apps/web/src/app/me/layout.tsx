@@ -51,7 +51,7 @@ export default async function MeLayout({ children }: { children: React.ReactNode
   return (
     <AppShell
       area="me"
-      brandSubline={`by ${company.company_name}`}
+      brandSubline="My workspace"
       groups={groups}
       org={orgOf(company)}
       orgs={companies.map(orgOf)}

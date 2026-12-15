@@ -67,25 +67,25 @@ export default async function TimesheetPage({ searchParams }: { searchParams: Pr
           </>
         }
       />
-      <Panel bodyClassName="-mx-6 -mb-6 overflow-x-auto">
+      <Panel bodyClassName="-mx-5 -mb-5 overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
           <caption className="sr-only">Your attendance for the week starting {weekStart}</caption>
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th scope="col" className="px-6 py-3 font-normal">Day</th>
+              <th scope="col" className="px-5 py-3 font-normal">Day</th>
               <th scope="col" className="px-3 py-3 font-normal">In</th>
               <th scope="col" className="px-3 py-3 font-normal">Out</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Worked</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Logged</th>
               <th scope="col" className="px-3 py-3 text-right font-normal">Breaks</th>
               <th scope="col" className="px-3 py-3 font-normal">Status</th>
-              <th scope="col" className="px-6 py-3"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             {rows.map(({ date, day }) => (
               <tr key={date} className={`border-b border-border/70 last:border-0 ${date === today ? "bg-copper/20" : ""}`}>
-                <th scope="row" className="px-6 py-4 text-left font-medium text-fg">
+                <th scope="row" className="px-5 py-4 text-left font-medium text-fg">
                   {fmtDay(date)}
                   {date === today ? <span className="ml-2 text-xs font-normal text-primary">Today</span> : null}
                 </th>
@@ -98,7 +98,7 @@ export default async function TimesheetPage({ searchParams }: { searchParams: Pr
                 <td className="px-3 py-4 text-right text-muted tabular">{day ? hm(day.logged_seconds) : "—"}</td>
                 <td className="px-3 py-4 text-right text-muted tabular">{day ? hm(day.break_seconds) : "—"}</td>
                 <td className="px-3 py-4">{day ? <Chip tone={STATUS_TONE[day.status] ?? "neutral"}>{STATUS_LABEL[day.status] ?? day.status}</Chip> : <span className="text-faint">No record</span>}</td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-5 py-4 text-right">
                   {date <= today ? (
                     <RowCorrection
                       companyId={C}
@@ -115,7 +115,7 @@ export default async function TimesheetPage({ searchParams }: { searchParams: Pr
           </tbody>
           <tfoot>
             <tr className="border-t border-border">
-              <th scope="row" className="px-6 py-4 text-left text-xs font-normal text-muted">Week total</th>
+              <th scope="row" className="px-5 py-4 text-left text-xs font-normal text-muted">Week total</th>
               <td colSpan={2} />
               <td className="px-3 py-4 text-right font-medium text-fg tabular">{hm(total)}</td>
               <td className="px-3 py-4 text-right text-muted tabular">{hm(rows.reduce((s, r) => s + (r.day?.logged_seconds ?? 0), 0))}</td>

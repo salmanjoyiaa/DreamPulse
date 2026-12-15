@@ -5,7 +5,7 @@ import { Avatar, Chip, EmptyState, Panel } from "@dreampulse/ui";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedLinks } from "@/components/segmented-links";
 import { loadMembers } from "@/lib/data/admin";
-import { fmtDateTime, title } from "@/lib/labels";
+import { fmtDateTime, title, osLabel } from "@/lib/labels";
 import { requireArea } from "@/lib/session";
 import { DeviceActions } from "./devices-client";
 
@@ -36,7 +36,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
           { value: "revoked", label: "Revoked", href: "/app/devices?status=revoked", count: count("revoked") },
         ]}
       />
-      <Panel bodyClassName="-m-6 overflow-x-auto">
+      <Panel bodyClassName="-m-5 overflow-x-auto">
         {list.length === 0 ? (
           <EmptyState icon={<Laptop />} title={status === "pending" ? "No devices waiting" : "No devices here"} description={status === "pending" ? "When someone signs in to the desktop app on a new computer, it appears here." : undefined} />
         ) : (
@@ -44,12 +44,12 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
             <caption className="sr-only">{title(status)} devices</caption>
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted">
-                <th scope="col" className="px-6 py-3.5 font-normal">Device</th>
+                <th scope="col" className="px-5 py-3.5 font-normal">Device</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">Person</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">System</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">App</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">{status === "pending" ? "Enrolled" : "Last seen"}</th>
-                <th scope="col" className="px-6 py-3.5"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -57,7 +57,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                 const seen = d.last_heartbeat_at ? now - Date.parse(d.last_heartbeat_at) : null;
                 return (
                   <tr key={d.id} className="border-b border-border/70 last:border-0">
-                    <td className="px-6 py-3.5">
+                    <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <span className="grid size-9 place-items-center rounded-lg bg-surface-2 text-muted">
                           <Laptop className="size-4" aria-hidden="true" />
@@ -75,7 +75,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                       </span>
                     </td>
                     <td className="px-3 py-3.5 text-muted">
-                      {title(d.os)} {d.os_version ?? ""} · {d.ownership === "company" ? "Company" : "Personal"}
+                      {osLabel(d.os)} {d.os_version ?? ""} · {d.ownership === "company" ? "Company" : "Personal"}
                     </td>
                     <td className="px-3 py-3.5 font-mono text-xs text-muted">{d.app_version ?? "—"}</td>
                     <td className="px-3 py-3.5 whitespace-nowrap">
@@ -87,7 +87,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                         <Chip tone={status !== "active" ? "neutral" : seen < 5 * 60_000 ? "success" : seen < 24 * 3600_000 ? "neutral" : "warning"}>{ago(Date.parse(d.last_heartbeat_at!), now)}</Chip>
                       )}
                     </td>
-                    <td className="px-6 py-3.5 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       <DeviceActions id={d.id} name={d.name} status={d.status} />
                     </td>
                   </tr>

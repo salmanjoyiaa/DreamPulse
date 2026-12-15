@@ -23,7 +23,7 @@ jobs:
             args: --target x86_64-apple-darwin
           - os: windows-latest
             args: ""
-          - os: ubuntu-22.04
+          - os: ubuntu-24.04
             args: ""
     runs-on: ${{ matrix.os }}
     env:
@@ -87,8 +87,8 @@ jobs:
         with:
           projectPath: apps/desktop
           tauriScript: pnpm tauri
-          tagName: ${{ github.ref_name }}
-          releaseName: DreamPulse ${{ github.ref_name }}
+          tagName: v__VERSION__
+          releaseName: DreamPulse v__VERSION__
           releaseBody: "Desktop tracker for Windows, macOS and Linux. Checksums are listed with each file."
           releaseDraft: true
           includeUpdaterJson: ${{ env.UPDATER == 'true' }}

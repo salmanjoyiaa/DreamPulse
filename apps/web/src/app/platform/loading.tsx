@@ -1,5 +1,5 @@
-import { PulseLoader } from "@/components/brand/splash";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function Loading() {
-  return <PulseLoader />;
+  return <PageSkeleton />;
 }

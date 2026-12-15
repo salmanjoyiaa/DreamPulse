@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "@fontsource-variable/geist";
 @import "@dreampulse/ui/tokens.css";
 @import "@dreampulse/ui/theme.css";
 
@@ -12,10 +13,11 @@ body {
   margin: 0;
   background: var(--dp-bg);
   color: var(--dp-text);
-  font-family: "Geist", "Segoe UI Variable Text", "SF Pro Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Geist Variable", "Segoe UI Variable Text", "SF Pro Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   overflow: hidden;
 }
+:root, .dark { --dp-font-sans: "Geist Variable", "Segoe UI", ui-sans-serif, system-ui, sans-serif; --dp-font-display: var(--dp-font-sans); }
 .tabular { font-variant-numeric: tabular-nums; }
 input, textarea { user-select: text; }

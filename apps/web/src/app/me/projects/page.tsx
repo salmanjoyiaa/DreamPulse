@@ -42,11 +42,11 @@ export default async function MyProjectsPage() {
               <dl className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <dt className="text-muted">This week</dt>
-                  <dd className="display mt-1 text-2xl text-fg tabular">{hm(week.get(p.id) ?? 0)}</dd>
+                  <dd className="display mt-1 text-2xl text-fg">{hm(week.get(p.id) ?? 0)}</dd>
                 </div>
                 <div>
                   <dt className="text-muted">Last 60 days</dt>
-                  <dd className="display mt-1 text-2xl text-fg tabular">{hm(total.get(p.id) ?? 0)}</dd>
+                  <dd className="display mt-1 text-2xl text-fg">{hm(total.get(p.id) ?? 0)}</dd>
                 </div>
               </dl>
               {p.budget_hours ? (
@@ -62,7 +62,7 @@ export default async function MyProjectsPage() {
           ))}
           {(week.get("none") ?? 0) > 0 ? (
             <Panel title="Unassigned time" subtitle="Work tracked without a project">
-              <p className="display text-2xl text-accent tabular">{hm(week.get("none") ?? 0)}</p>
+              <p className="display text-2xl text-accent">{hm(week.get("none") ?? 0)}</p>
               <p className="mt-2 text-sm text-muted">This week. Use a time correction to move it to a project.</p>
             </Panel>
           ) : null}

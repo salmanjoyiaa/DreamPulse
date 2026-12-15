@@ -49,8 +49,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
-        with: { version: latest }
-      - run: supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor
+        with: { version: "2.122.1" }
+      - run: supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor
       - run: supabase test db
 
   e2e:
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
       - uses: supabase/setup-cli@v1
-        with: { version: latest }
+        with: { version: "2.122.1" }
       - run: pnpm install --frozen-lockfile
       - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
       - name: Write local environment
@@ -99,7 +99,7 @@ jobs:
 
   desktop-native:
     name: Desktop native layer (cargo check)
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04 # libspa needs PipeWire 1.x headers; 22.04 ships 0.3
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

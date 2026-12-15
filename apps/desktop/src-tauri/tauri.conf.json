@@ -14,12 +14,12 @@
       {
         "label": "main",
         "title": "DreamPulse",
-        "width": 1180,
-        "height": 760,
-        "minWidth": 960,
-        "minHeight": 620,
+        "width": 1120,
+        "height": 740,
+        "minWidth": 420,
+        "minHeight": 600,
         "center": true,
-        "backgroundColor": "#0b0907",
+        "backgroundColor": "#09090b",
         "theme": "Dark"
       }
     ],

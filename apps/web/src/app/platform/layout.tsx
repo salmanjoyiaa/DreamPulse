@@ -50,6 +50,7 @@ export default async function PlatformLayout({ children }: { children: React.Rea
       items: [
         { href: "/platform/settings/general", label: "Platform settings", icon: "settings" },
         { href: "/platform/plans", label: "Plans", icon: "plans" },
+        { href: "/platform/download", label: "Desktop app", icon: "download" },
         { href: "/platform/settings/seed-data", label: "Demo data", icon: "seed" },
       ],
     },
@@ -62,7 +63,7 @@ export default async function PlatformLayout({ children }: { children: React.Rea
       groups={groups}
       org={{ id: "platform", name: "Console", initials: "PL", subline: "All companies" }}
       user={{ name: session.full_name, role: "Super admin", avatar: await myAvatar(supabase, session.profile?.avatar_path) }}
-      envLabel={`${e.APP_ENV === "production" ? "Production" : e.APP_ENV === "staging" ? "Staging" : "Development"} · eu-central`}
+      envLabel={`${e.APP_ENV === "production" ? "Production" : e.APP_ENV === "staging" ? "Staging" : "Development"}`}
       notifications={notifications}
     >
       {children}

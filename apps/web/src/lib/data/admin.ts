@@ -228,7 +228,7 @@ export async function loadCompanyToday(sb: DreamPulseClient, company: Membership
     coverage,
     departments: [...deptMap.entries()].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.total - a.total),
     projects: [...projectSeconds.entries()]
-      .map(([id, seconds]) => ({ id, seconds, name: id ? (projects.get(id)?.name ?? "Unknown") : "Unassigned", color: id ? (projects.get(id)?.color ?? "#9d9894") : "#FAAC36" }))
+      .map(([id, seconds]) => ({ id, seconds, name: id ? (projects.get(id)?.name ?? "Unknown") : "Unassigned", color: id ? (projects.get(id)?.color ?? "#a1a1aa") : "#FAAC36" }))
       .sort((a, b) => (a.id === null ? 1 : b.id === null ? -1 : b.seconds - a.seconds)),
     totals,
     apps: [...appTotals.entries()].map(([name, seconds]) => ({ name, seconds })).sort((a, b) => b.seconds - a.seconds).slice(0, 6),

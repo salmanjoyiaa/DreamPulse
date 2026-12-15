@@ -11,7 +11,7 @@ import { requirePlatform } from "@/lib/session";
 import { adminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "Platform overview" };
-const PLAN_COLOR = { enterprise: "#FA6436", pro: "#F2A23A", basic: "#E3CFAE" } as const;
+const PLAN_COLOR = { enterprise: "#F0643A", pro: "#3B8FD9", basic: "#C98A1E" } as const;
 
 export default async function PlatformOverview() {
   const { supabase } = await requirePlatform("/platform");
@@ -49,13 +49,13 @@ export default async function PlatformOverview() {
         description={`${live.length} companies · ${issues.length ? `${issues.length} component${issues.length === 1 ? "" : "s"} degraded` : "all systems operational"}`}
         actions={
           <Button asChild>
-            <Link href="/platform/companies#create">
+            <Link href="/platform/companies?new=1">
               <Plus /> New company
             </Link>
           </Button>
         }
       />
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <StatCard label="Monthly revenue" value={money(mrr)} icon={<CircleDollarSign />} tone={mrr >= prevMrr ? "up" : "down"} note={prevMrr ? `${Math.abs(((mrr - prevMrr) / prevMrr) * 100).toFixed(1)}% on last month` : "First month"} trend={s.map((x) => Number(x.mrr_cents))} />
         <StatCard label="Active companies" value={live.length} icon={<Building2 />} tone="up" note={`${cos.filter((c) => c.created_at >= new Date(Date.now() - 30 * 86400_000).toISOString()).length} in 30 days`} trend={s.map((x) => Number(x.companies))} />
         <StatCard label="Seats" value={seats.toLocaleString()} icon={<Users />} tone="up" note={`of ${live.reduce((a, c) => a + c.seat_limit, 0).toLocaleString()} licensed`} trend={s.map((x) => Number(x.members))} />
@@ -108,26 +108,26 @@ export default async function PlatformOverview() {
               <Link href="/platform/companies">View all</Link>
             </Button>
           }
-          bodyClassName="-mx-6 -mb-6 overflow-x-auto"
+          bodyClassName="-mx-5 -mb-5 overflow-x-auto"
         >
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted">
-                <th scope="col" className="px-6 py-3 font-normal">Company</th>
+                <th scope="col" className="px-5 py-3 font-normal">Company</th>
                 <th scope="col" className="px-3 py-3 font-normal">Plan</th>
                 <th scope="col" className="px-3 py-3 font-normal">Seats</th>
                 <th scope="col" className="px-3 py-3 font-normal">MRR</th>
-                <th scope="col" className="px-6 py-3 font-normal">Status</th>
+                <th scope="col" className="px-5 py-3 font-normal">Status</th>
               </tr>
             </thead>
             <tbody>
               {[...cos].sort((a, b) => Number(b.seats_used) - Number(a.seats_used)).slice(0, 7).map((c) => (
                 <tr key={c.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-6 py-3">
+                  <td className="px-5 py-3">
                     <Link href={`/platform/companies/${c.id}`} className="group flex items-center gap-3">
                       <Avatar name={c.name} size={34} />
-                      <span>
-                        <span className="block text-fg group-hover:text-primary">{c.name}</span>
+                      <span className="min-w-0">
+                        <span className="block max-w-[170px] truncate text-fg group-hover:text-primary">{c.name}</span>
                         <span className="block text-xs text-muted">{c.slug}</span>
                       </span>
                     </Link>
@@ -143,7 +143,7 @@ export default async function PlatformOverview() {
                     <Progress value={Number(c.seats_used)} max={c.seat_limit} label={`${c.name} seats`} />
                   </td>
                   <td className="px-3 py-3 text-fg tabular">{money(Number(c.mrr_cents))}</td>
-                  <td className="px-6 py-3">
+                  <td className="px-5 py-3">
                     <Chip tone={STATUS_TONE[c.status] ?? "neutral"}>{title(c.status)}</Chip>
                   </td>
                 </tr>

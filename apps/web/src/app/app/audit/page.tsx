@@ -4,7 +4,7 @@ import { ScrollText } from "lucide-react";
 import { Button, EmptyState, Panel, cn } from "@dreampulse/ui";
 import { PageHeader } from "@/components/page-header";
 import { loadMembers } from "@/lib/data/admin";
-import { fmtDateTime } from "@/lib/labels";
+import { actionLabel, fmtDateTime, title } from "@/lib/labels";
 import { requireArea } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Audit log" };
@@ -53,7 +53,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           </Link>
         ))}
       </div>
-      <Panel bodyClassName="-m-6 overflow-x-auto">
+      <Panel bodyClassName="-m-5 overflow-x-auto">
         {(data ?? []).length === 0 ? (
           <EmptyState icon={<ScrollText />} title="Nothing recorded" />
         ) : (
@@ -61,23 +61,23 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <caption className="sr-only">Audit log entries</caption>
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted">
-                <th scope="col" className="px-6 py-3.5 font-normal">When</th>
+                <th scope="col" className="px-5 py-3.5 font-normal">When</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">Who</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">Action</th>
                 <th scope="col" className="px-3 py-3.5 font-normal">About</th>
-                <th scope="col" className="px-6 py-3.5 font-normal">Reason</th>
+                <th scope="col" className="px-5 py-3.5 font-normal">Reason</th>
               </tr>
             </thead>
             <tbody>
               {(data ?? []).map((a) => (
                 <tr key={a.id} className="border-b border-border/70 align-top last:border-0">
-                  <td className="px-6 py-3 whitespace-nowrap text-muted tabular">{fmtDateTime(a.created_at, company.timezone)}</td>
+                  <td className="px-5 py-3 whitespace-nowrap text-muted tabular">{fmtDateTime(a.created_at, company.timezone)}</td>
                   <td className="px-3 py-3 text-fg">{a.actor_label}</td>
                   <td className="px-3 py-3">
-                    <code className={cn("rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs", a.action.startsWith("capture.view") ? "text-accent" : "text-muted")}>{a.action}</code>
+                    <span title={a.action} className={cn("text-[13.5px]", a.action.startsWith("capture.view") ? "text-accent" : "text-muted")}>{actionLabel(a.action)}</span>
                   </td>
-                  <td className="px-3 py-3 text-muted">{(a.subject_user_id && nameOf.get(a.subject_user_id)) ?? a.target_type ?? "—"}</td>
-                  <td className="max-w-[360px] px-6 py-3 text-muted">{a.reason ?? "—"}</td>
+                  <td className="px-3 py-3 text-muted">{(a.subject_user_id && nameOf.get(a.subject_user_id)) ?? (a.target_type ? title(a.target_type) : "—")}</td>
+                  <td className="max-w-[360px] px-5 py-3 text-muted">{a.reason ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
