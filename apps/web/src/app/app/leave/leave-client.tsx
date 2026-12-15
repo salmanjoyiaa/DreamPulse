@@ -5,11 +5,11 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, Dialog, DialogContent, Field, Input, Switch, toast } from "@dreampulse/ui";
 import { deleteHoliday, saveHoliday, saveLeaveType } from "@/lib/actions/org";
 
-type LeaveType = { id: string; name: string; color: string; paid: boolean; annual_days: number; notice_days: number; carry_over_days: number; is_active: boolean };
+type LeaveType = { id: string; name: string; color: string; paid: boolean; annual_days: number; notice_days: number; carry_over_days: number; is_active: boolean; allow_emergency: boolean; max_days_per_request: number | null };
 
 export function LeaveTypeEditor({ companyId, type }: { companyId: string; type?: LeaveType }) {
   const [open, setOpen] = useState(false);
-  const [v, setV] = useState<Omit<LeaveType, "id">>(type ?? { name: "", color: "#FA6436", paid: true, annual_days: 10, notice_days: 7, carry_over_days: 0, is_active: true });
+  const [v, setV] = useState<Omit<LeaveType, "id">>(type ?? { name: "", color: "#FA6436", paid: true, annual_days: 10, notice_days: 7, carry_over_days: 0, is_active: true, allow_emergency: true, max_days_per_request: null });
   const [pending, start] = useTransition();
   const router = useRouter();
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((x) => ({ ...x, [k]: val }));
@@ -59,6 +59,16 @@ export function LeaveTypeEditor({ companyId, type }: { companyId: string; type?:
                 <Input id="lt-carry" type="number" min={0} max={365} step={0.5} value={v.carry_over_days} onChange={(e) => set("carry_over_days", Number(e.target.value))} />
               </Field>
             </div>
+            <Field label="Longest single request (days)" htmlFor="lt-max" hint="Leave empty for no limit. Longer requests need the emergency path.">
+              <Input id="lt-max" type="number" min={0.5} max={365} step={0.5} value={v.max_days_per_request ?? ""} onChange={(e) => set("max_days_per_request", e.target.value ? Number(e.target.value) : null)} />
+            </Field>
+            <label className="flex items-center justify-between gap-4 text-sm text-fg">
+              <span>
+                Allow emergency requests
+                <span className="block text-xs text-muted">Employees can ask outside the notice and balance rules if they give a reason.</span>
+              </span>
+              <Switch checked={v.allow_emergency} onCheckedChange={(c) => set("allow_emergency", c)} />
+            </label>
             <label className="flex items-center justify-between text-sm text-fg">
               Paid leave <Switch checked={v.paid} onCheckedChange={(c) => set("paid", c)} />
             </label>

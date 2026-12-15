@@ -1,10 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Familjen_Grotesk, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Schibsted_Grotesk } from "next/font/google";
+import { Suspense } from "react";
+import { NavProgress } from "@/components/brand/nav-progress";
 import { Splash } from "@/components/brand/splash";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-const familjen = Familjen_Grotesk({ subsets: ["latin"], variable: "--font-familjen", display: "swap" });
+// Geist for interface text and numbers; Schibsted Grotesk (an editorial grotesque) for headings.
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted", display: "swap", weight: ["500", "600", "700", "800"] });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
@@ -26,9 +30,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${familjen.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`dark ${geist.variable} ${schibsted.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh">
         <Splash />
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <a href="#main" className="skip-link">
           Skip to content
         </a>

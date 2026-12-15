@@ -135,10 +135,13 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
   }
   log.ok(`Created ${counts.auth_users} accounts`);
 
+  // Demo accounts are already onboarded (phone on file), so demos land straight on the dashboards.
+  const onboardedAt = new Date().toISOString();
+  const phone = (i: number) => `+1415555${String(1000 + i).slice(-4)}`;
   const allProfiles: Insert<"profiles">[] = [
-    { id: reza.id, full_name: reza.name, email: reza.email, seed_batch_id: B },
-    ...dsUsers.map((u, i) => ({ id: u.id, full_name: u.name, email: u.email, username: people[i]!.username, seed_batch_id: B })),
-    ...otherUsers.flatMap(({ users }) => users.map((u) => ({ id: u.id, full_name: u.name, email: u.email, username: u.username, seed_batch_id: B }))),
+    { id: reza.id, full_name: reza.name, email: reza.email, seed_batch_id: B, onboarded_at: onboardedAt, phone: phone(0) },
+    ...dsUsers.map((u, i) => ({ id: u.id, full_name: u.name, email: u.email, username: people[i]!.username, seed_batch_id: B, onboarded_at: onboardedAt, phone: phone(i + 1) })),
+    ...otherUsers.flatMap(({ users }) => users.map((u) => ({ id: u.id, full_name: u.name, email: u.email, username: u.username, seed_batch_id: B, onboarded_at: onboardedAt }))),
   ];
   await inChunks(allProfiles, 500, async (chunk) => {
     must(await db.from("profiles").insert(chunk, { defaultToNull: false }), "profiles");

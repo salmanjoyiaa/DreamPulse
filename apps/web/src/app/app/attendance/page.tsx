@@ -99,7 +99,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                   <tr key={m.user_id} className="border-b border-border/70 last:border-0">
                     <th scope="row" className="sticky left-0 bg-surface px-6 py-2.5 text-left font-normal">
                       <Link href={`/app/people/${m.user_id}`} className="flex items-center gap-2.5 hover:text-primary">
-                        <Avatar name={m.name} size={28} />
+                        <Avatar name={m.name} src={m.avatar} size={28} />
                         <span className="truncate text-fg">{m.name}</span>
                       </Link>
                     </th>

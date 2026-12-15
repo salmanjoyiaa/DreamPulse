@@ -40,6 +40,7 @@ const createSchema = z.object({
   require_mfa: z.boolean(),
   mode: z.enum(["invite", "password"]),
   request: z.string().uuid().optional(),
+  quote: z.string().uuid().optional(),
 });
 
 /**
@@ -96,6 +97,7 @@ export async function createCompany(input: z.input<typeof createSchema>) {
       if (!existing.data) unwrap(await admin.from("profiles").insert({ id: userId!, full_name: v.admin_name, email: v.admin_email, username, must_change_password: v.mode === "password" }));
       unwrap(await admin.from("memberships").insert({ company_id: company.id, user_id: userId!, role: "admin", is_owner: true, username, status: "active", title: "Owner" }));
       unwrap(await admin.from("companies").update({ status: "active" }).eq("id", company.id));
+      if (v.quote) unwrap(await admin.from("quote_requests").update({ status: "won", company_id: company.id, handled_by: s.user_id, handled_at: new Date().toISOString() }).eq("id", v.quote));
       if (v.request) unwrap(await admin.from("provisioning_requests").update({ status: "approved", company_id: company.id, handled_by: s.user_id, handled_at: new Date().toISOString() }).eq("id", v.request));
       unwrap(
         await admin.from("audit_log").insert({
@@ -355,4 +357,24 @@ export async function removePlatformAdmin(input: { user: string }) {
     done();
     return null;
   }, "Super admin removed");
+}
+
+// ------------------------------------------------------------------ quotation requests
+const quoteUpdateSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["new", "contacted", "quoted", "won", "lost", "spam"]),
+  notes: z.string().trim().max(4000).optional(),
+  price: z.coerce.number().min(0).max(10_000_000).optional(),
+});
+
+/** Status, private notes and the quoted monthly price. Runs as the signed-in super admin (audited). */
+export async function updateQuote(input: z.input<typeof quoteUpdateSchema>) {
+  return act(quoteUpdateSchema, input, async (v) => {
+    await assertSuper();
+    const sb = await getSupabase();
+    unwrap(await sb.rpc("update_quote_request", { p_id: v.id, p_status: v.status, p_notes: v.notes || undefined, p_price_cents: v.price !== undefined ? Math.round(v.price * 100) : undefined }));
+    revalidatePath("/platform/quotes");
+    revalidatePath("/platform", "layout");
+    return null;
+  }, "Quote updated");
 }

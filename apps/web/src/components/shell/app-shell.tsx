@@ -35,7 +35,7 @@ export type ShellProps = {
   groups: NavGroup[];
   org: ShellOrg;
   orgs?: ShellOrg[];
-  user: { name: string; role: string };
+  user: { name: string; role: string; avatar?: string | null };
   plan?: { name: string; status: string; used: number; total: number };
   envLabel?: string;
   notifications?: ShellNotification[];
@@ -151,7 +151,7 @@ function SidebarBody({ area, brandSubline, groups, org, orgs, user, plan, envLab
           </div>
         ) : (
           <div className="flex items-center gap-3 px-1">
-            <Avatar name={user.name} size={34} presence="online" />
+            <Avatar name={user.name} src={user.avatar} size={34} presence="online" />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-fg">{user.name}</p>
               <p className="truncate text-xs text-muted">{envLabel ?? user.role}</p>
@@ -267,7 +267,7 @@ export function AppShell(props: ShellProps) {
             </Popover>
             <DropdownMenu>
               <DropdownMenuTrigger className="flex items-center gap-2.5 rounded-[10px] py-1 pr-1 pl-1 hover:bg-surface-hover sm:pr-2" title="Account menu">
-                <Avatar name={user.name} size={34} presence="online" />
+                <Avatar name={user.name} src={user.avatar} size={34} presence="online" />
                 <span className="sr-only sm:hidden">{user.name}, account menu</span>
                 <span className="hidden text-left sm:block">
                   <span className="block text-sm leading-tight font-medium text-fg">{user.name}</span>

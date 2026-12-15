@@ -29,12 +29,14 @@ const leaveTypeSchema = z.object({
   notice_days: z.coerce.number().int().min(0).max(365),
   carry_over_days: z.coerce.number().min(0).max(365),
   is_active: z.boolean().default(true),
+  allow_emergency: z.boolean().default(true),
+  max_days_per_request: z.coerce.number().min(0.5).max(365).nullable().optional(),
 });
 export async function saveLeaveType(input: z.input<typeof leaveTypeSchema>) {
   return act(leaveTypeSchema, input, async (v) => {
     await assertAdmin(v.company);
     const sb = await getSupabase();
-    const row = { company_id: v.company, name: v.name, color: v.color, paid: v.paid, annual_days: v.annual_days, notice_days: v.notice_days, carry_over_days: v.carry_over_days, is_active: v.is_active };
+    const row = { company_id: v.company, name: v.name, color: v.color, paid: v.paid, annual_days: v.annual_days, notice_days: v.notice_days, carry_over_days: v.carry_over_days, is_active: v.is_active, allow_emergency: v.allow_emergency, max_days_per_request: v.max_days_per_request ?? null };
     if (v.id) unwrap(await sb.from("leave_types").update(row).eq("id", v.id).eq("company_id", v.company));
     else unwrap(await sb.from("leave_types").insert(row));
     done();

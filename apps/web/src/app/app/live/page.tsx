@@ -73,7 +73,7 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
                 <tr key={r.user_id} className="border-b border-border/70 last:border-0">
                   <td className="px-6 py-3">
                     <Link href={`/app/people/${r.user_id}`} className="group flex items-center gap-3">
-                      <Avatar name={r.name} size={32} presence={LIVE_TONE[s]} />
+                      <Avatar name={r.name} src={r.avatar} size={32} presence={LIVE_TONE[s]} />
                       <span className="min-w-0">
                         <span className="block truncate font-medium text-fg group-hover:text-primary">{r.name}</span>
                         <span className="block truncate text-xs text-muted">{r.department ?? r.title}</span>

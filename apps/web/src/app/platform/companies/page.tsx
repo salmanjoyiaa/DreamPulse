@@ -13,15 +13,17 @@ import { CompanyMenu, CreateCompany } from "./companies-client";
 
 export const metadata: Metadata = { title: "Companies" };
 
-export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ plan?: string; request?: string; status?: string }> }) {
+export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ plan?: string; request?: string; status?: string; quote?: string }> }) {
   const { supabase } = await requirePlatform("/platform/companies");
   const sp = await searchParams;
   const plan = ["basic", "pro", "enterprise"].includes(sp.plan ?? "") ? sp.plan! : "all";
   const showArchived = sp.status === "archived";
-  const [{ data }, req] = await Promise.all([
+  const [{ data }, req, quote] = await Promise.all([
     supabase.rpc("platform_companies"),
     sp.request && /^[0-9a-f-]{36}$/.test(sp.request) ? adminClient().from("provisioning_requests").select("*").eq("id", sp.request).eq("status", "pending").maybeSingle() : Promise.resolve({ data: null }),
+    sp.quote && /^[0-9a-f-]{36}$/.test(sp.quote) ? supabase.from("quote_requests").select("*").eq("id", sp.quote).is("company_id", null).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const q = quote.data;
   const all = data ?? [];
   const live = all.filter((c) => c.status !== "archived");
   const rows = (showArchived ? all.filter((c) => c.status === "archived") : live).filter((c) => plan === "all" || c.plan_id === plan).sort((a, b) => Number(b.seats_used) - Number(a.seats_used));
@@ -114,8 +116,14 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         </Panel>
         <div className="2xl:sticky 2xl:top-24">
           <CreateCompany
-            key={r?.id ?? "new"}
-            request={r ? { id: r.id, company_name: r.company_name, contact_name: r.contact_name, contact_email: r.contact_email, seats: r.seats, plan: r.plan_id as "basic" | "pro" | "enterprise", source: r.source } : null}
+            key={q?.id ?? r?.id ?? "new"}
+            request={
+              q
+                ? { id: q.id, company_name: q.company, contact_name: q.full_name, contact_email: q.email, seats: q.employees, plan: (q.plan ?? "pro") as "basic" | "pro" | "enterprise", source: "quote", billing: (q.billing ?? "monthly") as "monthly" | "annual" }
+                : r
+                  ? { id: r.id, company_name: r.company_name, contact_name: r.contact_name, contact_email: r.contact_email, seats: r.seats, plan: r.plan_id as "basic" | "pro" | "enterprise", source: r.source }
+                  : null
+            }
             zones={Intl.supportedValuesOf("timeZone")}
           />
         </div>

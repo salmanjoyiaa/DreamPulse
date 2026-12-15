@@ -1,10 +1,13 @@
 import "server-only";
+import { signAvatars } from "../avatars";
 import { buildSegments, dayBounds, localDate, parseHHMM, weekdayOf, zonedTime, type Segment } from "@dreampulse/core";
 import type { DreamPulseClient, MembershipContext, Row } from "@dreampulse/db";
 import { secondsOf, toEntry } from "./me";
 
 export type Member = {
   user_id: string;
+  /** Signed photo URL, or null to show initials. */
+  avatar: string | null;
   name: string;
   email: string | null;
   username: string;
@@ -20,12 +23,14 @@ export type Member = {
 export async function loadMembers(sb: DreamPulseClient, companyId: string, opts: { includeInactive?: boolean } = {}): Promise<Member[]> {
   let q = sb
     .from("memberships")
-    .select("user_id, username, role, is_owner, title, status, joined_at, department_id, department:departments(name), profile:profiles(full_name, email)")
+    .select("user_id, username, role, is_owner, title, status, joined_at, department_id, department:departments(name), profile:profiles(full_name, email, avatar_path)")
     .eq("company_id", companyId);
   if (!opts.includeInactive) q = q.eq("status", "active");
   const { data } = await q;
+  const photos = await signAvatars(sb, (data ?? []).map((m) => m.profile?.avatar_path));
   return (data ?? [])
     .map((m) => ({
+      avatar: m.profile?.avatar_path ? (photos.get(m.profile.avatar_path) ?? null) : null,
       user_id: m.user_id,
       name: m.profile?.full_name ?? m.username,
       email: m.profile?.email ?? null,

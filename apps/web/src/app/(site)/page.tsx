@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Eye, ShieldCheck, Users } from "lucide-react";
+import { Eye, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@dreampulse/ui";
 import { HeroPulse } from "@/components/hero-pulse";
 import { Eyebrow, Shot, SplitHeading } from "@/components/marketing/blocks";
+import { Showcase } from "@/components/marketing/showcase";
 import { POSTS } from "@/lib/blog";
 
 export const metadata: Metadata = {
@@ -23,22 +24,6 @@ const PRINCIPLES = [
   { icon: Users, title: "Humans stay in the loop", body: "Interaction is a signal, not a score. No automatic discipline, no leaderboards. Managers review, people can correct." },
   { icon: ShieldCheck, title: "Isolated per company", body: "Tenant isolation in the database, role-based access, two-step sign-in for admins and private storage with links that expire in a minute." },
 ];
-
-function Feature({ id, eyebrow, lead, rest, body, cta, href, shot, alt, flip }: { id: string; eyebrow: string; lead: string; rest: string; body: string; cta: string; href: string; shot: string; alt: string; flip?: boolean }) {
-  return (
-    <section id={id} className="mx-auto grid max-w-[1200px] scroll-mt-20 items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.25fr] lg:py-28">
-      <div className={flip ? "lg:order-2" : undefined}>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <SplitHeading lead={lead} rest={rest} className="mt-4" />
-        <p className="mt-5 max-w-md text-base leading-7 text-muted">{body}</p>
-        <Link href={href} className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg underline decoration-border-strong underline-offset-[6px] transition-colors hover:decoration-primary">
-          {cta} <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
-      </div>
-      <Shot src={shot} alt={alt} className={flip ? "lg:order-1" : undefined} />
-    </section>
-  );
-}
 
 export default function Home() {
   return (
@@ -66,41 +51,12 @@ export default function Home() {
         </p>
       </section>
 
-      <div id="product" className="scroll-mt-20">
-        <Feature
-          id="attendance"
-          eyebrow="Attendance"
-          lead="Clock in once."
-          rest="Know the whole day."
-          body="A desktop tracker for Windows, macOS and Linux. Breaks start automatically after five idle minutes and end when work resumes. Everything syncs, even after time offline."
-          cta="See the tracker in a demo"
-          href="/demo"
-          shot="/marketing/live-board.webp"
-          alt="Live board: each person’s status, today’s activity trace, clock-in time, hours worked and project"
-        />
-        <Feature
-          id="projects"
-          eyebrow="Projects"
-          lead="Every hour lands on a project."
-          rest="Nothing disappears."
-          body="Admins assign the work. Employees pick a project and see logged and unlogged time at a glance. Corrections go through approval, never silent edits."
-          cta="How time is counted"
-          href="/what-we-collect"
-          shot="/marketing/employee-today.webp"
-          alt="Employee view: today’s timer, the day as a pulse line, hours per project and this week"
-          flip
-        />
-        <Feature
-          id="control"
-          eyebrow="Control"
-          lead="Many companies."
-          rest="One accountable console."
-          body="Provision companies, approve capture policies and review an append-only audit trail. Every sensitive action leaves a record."
-          cta="Read about security"
-          href="/security"
-          shot="/marketing/platform-console.webp"
-          alt="Platform console: revenue, companies, seats, devices and infrastructure health"
-        />
+      <div className="relative mt-10 border-t border-border/60">
+        <div className="mx-auto max-w-[1280px] px-5 pt-24 text-center sm:px-8">
+          <Eyebrow>Product tour</Eyebrow>
+          <SplitHeading lead="One system, five views." rest="Scroll through a working day." className="mx-auto mt-4 max-w-3xl" />
+        </div>
+        <Showcase />
       </div>
 
       <section className="mx-auto grid max-w-[1200px] gap-10 border-t border-border px-5 py-24 sm:px-8 md:grid-cols-[1fr_1.3fr] md:items-center">

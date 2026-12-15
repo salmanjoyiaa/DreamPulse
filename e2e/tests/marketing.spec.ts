@@ -98,8 +98,27 @@ test("installers are not offered to signed-out visitors", async ({ page }) => {
   }
 });
 
-test("pricing asks visitors to contact us", async ({ page }) => {
+test("pricing asks for a quotation, not a price", async ({ page }) => {
   await page.goto("/pricing");
-  await expect(page.getByRole("link", { name: /Contact us for pricing/ })).toHaveCount(3);
+  await expect(page.getByRole("link", { name: /Request a quote/ })).toHaveCount(3);
   await expect(page.locator("main")).not.toContainText(/\$\d+/);
+});
+
+test("the quotation form validates, then sends", async ({ page }) => {
+  await page.goto("/pricing#quote");
+  const send = page.getByRole("button", { name: "Request a quotation" });
+  await send.click();
+  await expect(page.getByText("Enter a valid number for the selected country")).toBeVisible();
+  await page.getByLabel("Full name").fill("Quote Tester");
+  await page.getByLabel("Work email").fill(`quote+${Date.now()}@example.com`);
+  await page.getByRole("combobox", { name: "Country code" }).click();
+  await page.getByRole("option", { name: /United Kingdom/ }).click();
+  await page.getByLabel("Phone or WhatsApp").fill("07700 900123");
+  await page.locator("#q-company").fill("E2E Hospitality");
+  await page.getByLabel("Expected number of employees").fill("120");
+  await expect(page.getByText(/Estimate at list price/)).toBeVisible();
+  await page.getByText(/DreamPulse may contact me/).click();
+  await expect(page.getByRole("checkbox", { name: /may contact me/ })).toBeChecked();
+  await send.click();
+  await expect(page.getByRole("heading", { name: "Request received" })).toBeVisible();
 });

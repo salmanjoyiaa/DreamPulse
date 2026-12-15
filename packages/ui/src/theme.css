@@ -38,7 +38,7 @@
   --radius-xl: var(--dp-radius-xl);
 
   --font-sans: var(--dp-font-sans);
-  --font-display: var(--dp-font-sans);
+  --font-display: var(--dp-font-display);
   --font-mono: var(--dp-font-mono);
 
   --text-2xs: var(--dp-text-2xs);

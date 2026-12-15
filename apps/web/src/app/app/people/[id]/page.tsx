@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Laptop } from "lucide-react";
+import { ArrowLeft, Download, Laptop } from "lucide-react";
 import { addDays, ago, buildSegments, dayBounds, hm, hhmm, localDate, startOfWeek } from "@dreampulse/core";
 import { Avatar, Button, Chip, Panel, Pulse, STATUS_TONE } from "@dreampulse/ui";
 import { WeekBars } from "@dreampulse/ui/charts";
@@ -9,6 +9,8 @@ import { PageHeader } from "@/components/page-header";
 import { toEntry } from "@/lib/data/me";
 import { ATTENDANCE_LABEL, LIVE_LABEL, fmtDateTime } from "@/lib/labels";
 import { requireArea } from "@/lib/session";
+import { myAvatar } from "@/lib/avatars";
+import { LIVE_TONE } from "@/lib/data/admin";
 
 export const metadata: Metadata = { title: "Member" };
 
@@ -25,12 +27,13 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
 
   const { data: m } = await supabase
     .from("memberships")
-    .select("user_id, username, role, is_owner, title, status, joined_at, department:departments(name), profile:profiles(full_name, email)")
+    .select("user_id, username, role, is_owner, title, status, joined_at, department:departments(name), profile:profiles(full_name, email, phone, avatar_path)")
     .eq("company_id", C)
     .eq("user_id", id)
     .maybeSingle();
   if (!m) notFound();
   const name = m.profile?.full_name ?? m.username;
+  const photo = await myAvatar(supabase, m.profile?.avatar_path);
 
   const [live, entries, week, devices, audit, balances] = await Promise.all([
     supabase.from("live_status").select("status, since").eq("company_id", C).eq("user_id", id).maybeSingle(),
@@ -57,17 +60,22 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
       <PageHeader
         title={
           <span className="flex items-center gap-4">
-            <Avatar name={name} size={52} />
+            <Avatar name={name} src={photo} size={56} presence={m.status === "active" ? LIVE_TONE[live.data?.status ?? "not_started"] : null} />
             {name}
           </span>
         }
-        description={[m.title, m.department?.name, `@${m.username}`, m.profile?.email].filter(Boolean).join(" · ")}
+        description={[m.title, m.department?.name, `@${m.username}`, m.profile?.email, m.profile?.phone].filter(Boolean).join(" · ")}
         actions={
           <>
             {m.is_owner ? <Chip tone="primary">Owner</Chip> : m.role === "admin" ? <Chip tone="primary">Admin</Chip> : null}
             {m.status !== "active" ? <Chip tone="neutral">Deactivated</Chip> : <Chip tone={STATUS_TONE[s] ?? "neutral"}>{LIVE_LABEL[s] ?? s}</Chip>}
             <Button asChild variant="secondary">
               <Link href={`/app/captures?user=${id}`}>Captures</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <a href={`/api/export/leave?user=${id}&from=${addDays(today, -365)}`} download>
+                <Download /> Leave record
+              </a>
             </Button>
           </>
         }

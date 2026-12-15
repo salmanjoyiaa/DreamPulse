@@ -78,6 +78,7 @@ export async function requireArea(area: "me" | "app", path = `/${area}`): Promis
   const session = await getSession();
   if (!session) redirect(`/login?next=${encodeURIComponent(path)}`);
   if (session.profile?.must_change_password) redirect(`/account/password?next=${encodeURIComponent(path)}`);
+  if (session.profile && !session.profile.onboarded_at) redirect(`/welcome?next=${encodeURIComponent(path)}`);
   const companies = (area === "app" ? session.memberships.filter((m) => m.role === "admin") : session.memberships).filter(isOpen);
   const company = await pickCompany(companies);
   if (!company) {
@@ -117,6 +118,8 @@ export async function requirePlatform(path = "/platform"): Promise<{ session: Se
   const session = await getSession();
   if (!session) redirect(`/login?next=${encodeURIComponent(path)}`);
   if (!session.is_super_admin) redirect(homeFor(session));
+  if (session.profile?.must_change_password) redirect(`/account/password?next=${encodeURIComponent(path)}`);
+  if (session.profile && !session.profile.onboarded_at) redirect(`/welcome?next=${encodeURIComponent(path)}`);
   if (needsMfa(session, "platform", null)) redirect(`/account/mfa?next=${encodeURIComponent(path)}`);
   return { session, supabase: await getSupabase() };
 }

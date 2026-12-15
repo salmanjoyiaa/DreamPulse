@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/me", "/app", "/platform", "/account", "/no-access"];
+const PROTECTED = ["/me", "/app", "/platform", "/account", "/no-access", "/welcome"];
 type Claims = { sa?: boolean; admin?: string[]; member?: string[] };
 
 function isProtected(pathname: string) {
@@ -78,5 +78,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/me/:path*", "/app/:path*", "/platform/:path*", "/account/:path*", "/no-access"],
+  matcher: ["/me/:path*", "/app/:path*", "/platform/:path*", "/account/:path*", "/no-access", "/welcome"],
 };

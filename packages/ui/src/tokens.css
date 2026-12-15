@@ -81,7 +81,8 @@
   --dp-tracking-display: -0.035em;
 
   /* Fonts (variables set by next/font in apps/web/app/layout.tsx) */
-  --dp-font-sans: var(--font-familjen), "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --dp-font-sans: var(--font-geist), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --dp-font-display: var(--font-schibsted), "Schibsted Grotesk", var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --dp-font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
 
   /* Effects */

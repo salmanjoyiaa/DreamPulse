@@ -90,7 +90,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   <tr key={m.user_id} className="border-b border-border/70 last:border-0 hover:bg-white/[.015]">
                     <td className="px-6 py-3.5">
                       <Link href={`/app/people/${m.user_id}`} className="group flex items-center gap-3">
-                        <Avatar name={m.name} size={36} presence={m.status === "active" ? LIVE_TONE[s] : null} />
+                        <Avatar name={m.name} src={m.avatar} size={36} presence={m.status === "active" ? LIVE_TONE[s] : null} />
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-fg group-hover:text-primary">{m.name}</span>
                           <span className="block truncate text-xs text-muted">@{m.username}</span>

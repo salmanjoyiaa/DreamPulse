@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandIcon } from "@/components/brand-icon";
+import { TeamPulse } from "@/components/admin/team-pulse";
 import { ArrowRight, CalendarCheck, Clock3, FolderKanban, Inbox, UsersRound } from "lucide-react";
 import { greeting, hm, localParts, percent, hhmm } from "@dreampulse/core";
 import { Avatar, Button, Chip, EmptyState, Panel, Progress, SegmentBar, StatCard, STATUS_TONE } from "@dreampulse/ui";
@@ -33,9 +35,10 @@ export default async function AdminDashboard() {
     supabase.from("time_corrections").select("id, user_id, kind, work_date, minutes").eq("company_id", C).eq("status", "pending").order("created_at").limit(4),
   ]);
   const nameOf = new Map(d.members.map((m) => [m.user_id, m.name]));
+  const photoOf = new Map(d.members.map((m) => [m.user_id, m.avatar]));
   const approvals = [
-    ...(leave.data ?? []).map((r) => ({ id: r.id, kind: "leave" as const, who: nameOf.get(r.user_id) ?? "Someone", what: `${r.type?.name ?? "Leave"} · ${fmtDate(r.starts_on)}${r.ends_on !== r.starts_on ? `–${fmtDate(r.ends_on)}` : ""}`, label: "Leave" })),
-    ...(corrections.data ?? []).map((r) => ({ id: r.id, kind: "correction" as const, who: nameOf.get(r.user_id) ?? "Someone", what: `${CORRECTION_LABEL[r.kind]} · ${fmtDate(r.work_date)}${r.minutes ? ` · ${r.minutes} min` : ""}`, label: "Correction" })),
+    ...(leave.data ?? []).map((r) => ({ id: r.id, uid: r.user_id, kind: "leave" as const, who: nameOf.get(r.user_id) ?? "Someone", what: `${r.type?.name ?? "Leave"} · ${fmtDate(r.starts_on)}${r.ends_on !== r.starts_on ? `–${fmtDate(r.ends_on)}` : ""}`, label: "Leave" })),
+    ...(corrections.data ?? []).map((r) => ({ id: r.id, uid: r.user_id, kind: "correction" as const, who: nameOf.get(r.user_id) ?? "Someone", what: `${CORRECTION_LABEL[r.kind]} · ${fmtDate(r.work_date)}${r.minutes ? ` · ${r.minutes} min` : ""}`, label: "Correction" })),
   ].slice(0, 5);
   const pendingTotal = (await adminCounts(supabase, C)).approvals;
   const total = d.members.length;
@@ -75,6 +78,10 @@ export default async function AdminDashboard() {
         <StatCard label="Net hours today" value={hm(d.totals.work, { short: true })} icon={<CalendarCheck />} note="Work time, breaks excluded" />
         <StatCard label="Logged to projects" value={`${percent(d.totals.logged, d.totals.work)}%`} icon={<FolderKanban />} note={`${hm(d.totals.work - d.totals.logged)} unassigned`} tone={percent(d.totals.logged, d.totals.work) < 85 ? "warn" : "up"} />
         <StatCard label="Pending approvals" value={pendingTotal} icon={<Inbox />} note={pendingTotal ? "Waiting for you" : "All clear"} tone={pendingTotal ? "warn" : "muted"} />
+      </div>
+
+      <div className="mt-5">
+        <TeamPulse roster={d.roster} now={d.now} />
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.7fr_1fr]">
@@ -156,7 +163,7 @@ export default async function AdminDashboard() {
             <ul className="divide-y divide-border">
               {approvals.map((a) => (
                 <li key={a.id} className="flex items-center gap-3 py-3">
-                  <Avatar name={a.who} size={34} />
+                  <Avatar name={a.who} src={photoOf.get(a.uid)} size={34} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-fg">{a.who}</p>
                     <p className="truncate text-xs text-muted">{a.what}</p>
@@ -188,7 +195,7 @@ export default async function AdminDashboard() {
                   <tr key={r.user_id} className="border-b border-border/70 last:border-0">
                     <td className="px-6 py-3">
                       <Link href={`/app/people/${r.user_id}`} className="flex items-center gap-3 hover:text-primary">
-                        <Avatar name={r.name} size={32} presence={LIVE_TONE[s]} />
+                        <Avatar name={r.name} src={r.avatar} size={32} presence={LIVE_TONE[s]} />
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-fg">{r.name}</span>
                           <span className="block truncate text-xs text-muted">{r.department ?? r.title}</span>
@@ -216,12 +223,15 @@ export default async function AdminDashboard() {
           ) : (
             <ul className="space-y-4">
               {d.apps.map((a) => (
-                <li key={a.name}>
-                  <div className="mb-1.5 flex justify-between text-sm">
-                    <span className="text-fg">{a.name}</span>
-                    <span className="text-muted tabular">{hm(a.seconds)}</span>
+                <li key={a.name} className="flex items-center gap-3">
+                  <BrandIcon name={a.name} size={30} />
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1.5 flex justify-between gap-2 text-sm">
+                      <span className="truncate text-fg">{a.name}</span>
+                      <span className="text-muted tabular">{hm(a.seconds)}</span>
+                    </div>
+                    <Progress value={a.seconds} max={d.apps[0]!.seconds} label={`${a.name} time`} />
                   </div>
-                  <Progress value={a.seconds} max={d.apps[0]!.seconds} label={`${a.name} time`} />
                 </li>
               ))}
             </ul>

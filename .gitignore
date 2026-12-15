@@ -46,3 +46,6 @@ supabase/bundle/
 
 # Retired Electron app (kept in git history; local builds and secrets stay out of the repo)
 legacy/
+
+# Database backups (contain real data)
+backups/

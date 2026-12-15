@@ -132,3 +132,18 @@ test("an employee can be created, deactivated and deleted permanently", async ({
   await page.goto(`/app/people?status=deactivated&q=${encodeURIComponent(name)}`);
   await expect(page.getByRole("button", { name: `Actions for ${name}` })).toHaveCount(0);
 });
+
+test("the overview shows the team pulse", async ({ page }) => {
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { name: "Team pulse" })).toBeVisible();
+});
+
+test("leave register and summary download as CSV", async ({ page }) => {
+  for (const kind of ["leave", "leave_summary"]) {
+    const res = await page.request.get(`/api/export/${kind}`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("text/csv");
+    const head = (await res.text()).split("\n")[0];
+    expect(head).toContain(kind === "leave" ? "Decision" : "Approved unpaid days");
+  }
+});

@@ -6,7 +6,9 @@ import { requireArea } from "@/lib/session";
 import { adminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
-const KINDS = ["timesheet", "summary", "projects", "leave", "apps", "sites"] as const;
+const KINDS = ["timesheet", "summary", "projects", "leave", "leave_summary", "apps", "sites"] as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const FLAG_LABEL: Record<string, string> = { short_notice: "short notice", over_balance: "over balance", too_long: "over max length", past_dates: "past dates" };
 type Kind = (typeof KINDS)[number];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const hours = (s: number | null | undefined) => (s ? Math.round((s / 3600) * 100) / 100 : 0);
@@ -77,12 +79,55 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ kind: strin
       }).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
     );
   }
-  if (kind === "leave") {
-    const rows = await all((a, b) => supabase.from("leave_requests").select("user_id, starts_on, ends_on, days, half_day, status, reason, created_at, type:leave_types(name, paid)").eq("company_id", C).lte("starts_on", to).gte("ends_on", from).order("starts_on").range(a, b));
-    csv = toCsv(
-      ["Name", "Username", "Type", "Paid", "From", "To", "Days", "Status", "Reason", "Requested"],
-      rows.map((r) => [who.get(r.user_id)?.name, who.get(r.user_id)?.username, r.type?.name, r.type?.paid ? "yes" : "no", r.starts_on, r.ends_on, Number(r.days), r.status, r.reason, r.created_at.slice(0, 10)]),
-    );
+  if (kind === "leave" || kind === "leave_summary") {
+    // Optional: one employee's record only.
+    const person = UUID.test(sp.get("user") ?? "") ? sp.get("user")! : null;
+    const rows = await all((a, b) => {
+      let q = supabase
+        .from("leave_requests")
+        .select("user_id, starts_on, ends_on, days, half_day, status, reason, created_at, is_emergency, policy_flags, paid, reviewer_id, reviewed_at, review_note, type:leave_types(name, paid)")
+        .eq("company_id", C).lte("starts_on", to).gte("ends_on", from);
+      if (person) q = q.eq("user_id", person);
+      return q.order("starts_on").range(a, b);
+    });
+    const name = (id: string | null) => (id ? (who.get(id)?.name ?? "") : "");
+    if (kind === "leave") {
+      csv = toCsv(
+        ["Name", "Username", "Department", "Type", "From", "To", "Working days", "Half day", "Status", "Decision", "Emergency", "Policy exceptions", "Employee reason", "Reviewed by", "Reviewed at", "Admin note", "Requested"],
+        rows.map((r) => [
+          name(r.user_id), who.get(r.user_id)?.username, who.get(r.user_id)?.department, r.type?.name, r.starts_on, r.ends_on, Number(r.days), r.half_day ? "yes" : "no", r.status,
+          r.status === "approved" ? (r.paid ? "paid" : "unpaid") : "", r.is_emergency ? "yes" : "no", (r.policy_flags ?? []).map((f) => FLAG_LABEL[f] ?? f).join("; "),
+          r.reason, name(r.reviewer_id), r.reviewed_at?.slice(0, 16).replace("T", " ") ?? "", r.review_note ?? "", r.created_at.slice(0, 10),
+        ]),
+      );
+    } else {
+      // One line per person and leave type: approved paid / unpaid days, pending, declined, emergencies.
+      const agg = new Map<string, { paid: number; unpaid: number; pending: number; declined: number; emergency: number; requests: number }>();
+      for (const r of rows) {
+        const k = `${r.user_id}|${r.type?.name ?? "Leave"}`;
+        const a = agg.get(k) ?? { paid: 0, unpaid: 0, pending: 0, declined: 0, emergency: 0, requests: 0 };
+        const d = Number(r.days);
+        if (r.status === "approved") {
+          if (r.paid) a.paid += d;
+          else a.unpaid += d;
+        }
+        if (r.status === "pending") a.pending += d;
+        if (r.status === "declined") a.declined += d;
+        if (r.is_emergency) a.emergency += 1;
+        if (r.status !== "cancelled") a.requests += 1;
+        agg.set(k, a);
+      }
+      csv = toCsv(
+        ["Name", "Username", "Department", "Type", "Approved paid days", "Approved unpaid days", "Pending days", "Declined days", "Emergency requests", "Requests"],
+        [...agg]
+          .map(([k, a]) => {
+            const [uid, type] = k.split("|") as [string, string];
+            const m = who.get(uid);
+            return [m?.name, m?.username, m?.department, type, a.paid, a.unpaid, a.pending, a.declined, a.emergency, a.requests];
+          })
+          .sort((x, y) => String(x[0]).localeCompare(String(y[0])) || String(x[3]).localeCompare(String(y[3]))),
+      );
+    }
   }
 
   if (kind === "apps" || kind === "sites") {
@@ -114,7 +159,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ kind: strin
   }
 
   await adminClient().from("audit_log").insert({
-    company_id: C, actor_user_id: session.user_id, actor_label: session.full_name ?? session.email ?? "Admin", action: "report.export", target_type: "report", target_id: kind, metadata: { from, to },
+    company_id: C, actor_user_id: session.user_id, actor_label: session.full_name ?? session.email ?? "Admin", action: "report.export", target_type: "report", target_id: kind, metadata: { from, to, user: sp.get("user") ?? null },
   });
   const file = `dreampulse-${company.company_slug}-${kind as Kind}-${from}-to-${to}.csv`;
   return new NextResponse(csv, {

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Check, Mail } from "lucide-react";
+import { Check, FileText, Mail } from "lucide-react";
 import { PLAN_FEATURES, PLANS } from "@dreampulse/config";
 import { Button, cn } from "@dreampulse/ui";
 import { PageIntro } from "@/components/marketing/blocks";
 import { publicSettings } from "@/lib/public-settings";
+import { QuoteForm } from "@/components/marketing/quote-form";
 
 export const metadata: Metadata = { title: "Pricing", description: "Three plans, priced per seat for your team. Contact us for a quote." };
 
@@ -18,7 +18,7 @@ const FEATURES: Record<keyof typeof PLANS, string[]> = {
 };
 const FAQ = [
   { q: "What counts as a seat?", a: "One seat per active person in your company, admins included. Deactivating someone frees their seat right away." },
-  { q: "How much does it cost?", a: "Each plan is priced per active seat, with discounts for annual billing and larger teams. Contact us with your team size and we will send a quote the same working day." },
+  { q: "How much does it cost?", a: "Each plan is priced per employee per month, with discounts for annual billing and larger teams. Request a quotation above with your expected team size and we reply within one working day." },
   { q: "Is there a contract?", a: "Monthly or annual, invoiced. Change seats or plan at any time by contacting us; changes apply from the next invoice." },
   { q: "Can we turn screenshots off?", a: "Yes. Screenshots are off by default on every plan. Turning them on needs a new policy version that DreamPulse reviews, and every employee sees the change." },
   { q: "Where is our data stored?", a: "In the region you choose when we set up your company: EU (Frankfurt), US East or Asia Pacific (Singapore). Screen captures are kept for seven days at most." },
@@ -61,35 +61,40 @@ export default async function PricingPage() {
               </ul>
               <div className="mt-auto pt-8">
                 <Button asChild className="w-full" variant={featured ? "primary" : "secondary"} size="lg">
-                  <a href={contactHref(PLANS[id].name)}>
-                    <Mail /> Contact us for pricing
+                  <a href={`#quote`} data-plan={id}>
+                    <FileText /> Request a quote
                   </a>
                 </Button>
-                <Link href={`/demo?plan=${id}`} className="mt-3 block text-center text-sm text-muted hover:text-primary">
-                  Or book a demo
-                </Link>
+                <a href={contactHref(PLANS[id].name)} className="mt-3 flex items-center justify-center gap-1.5 text-sm text-muted hover:text-primary">
+                  <Mail className="size-3.5" aria-hidden="true" /> Or email sales
+                </a>
               </div>
             </div>
           );
         })}
       </section>
-      <section className="mx-auto mt-10 max-w-[1100px] px-5 sm:px-8">
-        <div className="card flex flex-col items-start justify-between gap-4 p-8 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-xl font-medium text-fg">Talk to sales</h2>
-            <p className="mt-1 text-sm text-muted">{note || "Tell us your team size and the plan you are looking at. We reply within one working day."}</p>
+      <section id="quote" className="mx-auto mt-16 max-w-[1100px] scroll-mt-24 px-5 sm:px-8">
+        <div className="card grid overflow-hidden lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="relative flex flex-col justify-between gap-10 border-b border-border bg-[radial-gradient(ellipse_at_0%_0%,rgba(250,100,54,.18),transparent_60%)] p-8 lg:border-r lg:border-b-0 sm:p-10">
+            <div>
+              <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">Request a quotation</p>
+              <h2 className="display mt-3 text-3xl leading-tight text-fg sm:text-4xl">Priced per employee. Quoted for your team.</h2>
+              <p className="mt-4 text-muted">{note || "Tell us how many people you’ll track and how you’d like to pay. A person on our team replies within one working day with a written quote."}</p>
+            </div>
+            <ul className="space-y-3 text-sm text-fg">
+              {["Volume pricing from 50 employees", "Two months free on annual billing", "Guided setup, admin accounts created for you", "No card needed to get a quote"].map((x) => (
+                <li key={x} className="flex gap-2.5">
+                  <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" /> {x}
+                </li>
+              ))}
+            </ul>
+            {email ? (
+              <p className="text-sm text-muted">
+                Prefer email? <a className="text-fg underline decoration-border-strong underline-offset-4 hover:decoration-primary" href={`mailto:${email}`}>{email}</a>
+              </p>
+            ) : null}
           </div>
-          {email ? (
-            <Button asChild size="lg">
-              <a href={`mailto:${email}`}>
-                <Mail /> {email}
-              </a>
-            </Button>
-          ) : (
-            <Button asChild size="lg">
-              <Link href="/demo">Contact us</Link>
-            </Button>
-          )}
+          <QuoteForm />
         </div>
       </section>
       <section className="mx-auto max-w-[760px] px-5 py-24 sm:px-8">

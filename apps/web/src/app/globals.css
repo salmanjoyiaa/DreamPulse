@@ -22,6 +22,12 @@
     font-family: var(--dp-font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "ss01" 1, "cv11" 1;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 {
+    font-family: var(--dp-font-display);
+    text-wrap: balance;
   }
   ::selection {
     background: rgb(250 100 54 / 0.35);
@@ -41,7 +47,8 @@
 }
 
 @utility display {
-  font-weight: 500;
+  font-family: var(--dp-font-display);
+  font-weight: 600;
   letter-spacing: var(--dp-tracking-display);
 }
 
@@ -137,4 +144,10 @@
 @media (prefers-reduced-motion: reduce) {
   .dp-splash { display: none; }
   .dp-loader-line { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Guide-cursor click ripple on the homepage tour. */
+@keyframes dp-ripple {
+  from { opacity: 0.9; transform: scale(0.3); }
+  to { opacity: 0; transform: scale(1.8); }
 }

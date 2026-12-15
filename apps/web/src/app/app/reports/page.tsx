@@ -79,7 +79,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               { kind: "timesheet", title: "Timesheet", note: "One row per person per day" },
               { kind: "summary", title: "Attendance summary", note: "Totals per person, for payroll" },
               { kind: "projects", title: "Project hours", note: "Hours per project and person" },
-              { kind: "leave", title: "Leave", note: "Requests overlapping the period" },
+              { kind: "leave", title: "Leave register", note: "Every request: decision, paid or unpaid, emergencies, reviewer" },
+              { kind: "leave_summary", title: "Leave summary", note: "Per person and type: paid, unpaid, pending, declined days" },
               { kind: "apps", title: "Apps used", note: "Hours per person per app, with work category" },
               { kind: "sites", title: "Websites visited", note: "Hours per person per domain (never full URLs)" },
             ].map((r) => (
@@ -123,7 +124,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 <tr key={r.user_id} className="border-b border-border/70 last:border-0">
                   <td className="px-6 py-2.5">
                     <Link href={`/app/people/${r.user_id}`} className="flex items-center gap-2.5 hover:text-primary">
-                      <Avatar name={m.name} size={26} />
+                      <Avatar name={m.name} src={m.avatar} size={26} />
                       <span className="text-fg">{m.name}</span>
                     </Link>
                   </td>

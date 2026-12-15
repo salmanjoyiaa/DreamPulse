@@ -31,11 +31,14 @@ export function Avatar({
   size = 36,
   presence = null,
   className,
+  src,
 }: {
   name: string;
   size?: number;
   presence?: Presence;
   className?: string;
+  /** Profile photo (signed URL). Falls back to initials. */
+  src?: string | null;
 }) {
   const g = AVATAR_GRADIENTS[hash(name) % AVATAR_GRADIENTS.length];
   return (
@@ -53,6 +56,16 @@ export function Avatar({
       >
         {toInitials(name)}
       </span>
+      {src ? (
+        // Plain img: signed, short-lived URLs that next/image would cache.
+        <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" className="absolute inset-0 size-full rounded-full object-cover ring-1 ring-white/10" />
+      ) : null}
+      {presence === "online" ? (
+        <span
+          className="absolute right-0 bottom-0 animate-ping rounded-full bg-success/70 motion-reduce:hidden"
+          style={{ width: Math.max(8, size * 0.26), height: Math.max(8, size * 0.26), animationDuration: "2.2s" }}
+        />
+      ) : null}
       {presence ? (
         <span
           className={cn(
@@ -88,7 +101,7 @@ const CHIP: Record<ChipTone, string> = {
   success: "border-success/25 bg-success/10 text-success",
   warning: "border-accent/30 bg-accent/10 text-accent",
   violet: "border-violet/30 bg-violet/12 text-violet",
-  danger: "border-danger/30 bg-danger/10 text-danger",
+  danger: "border-danger/30 bg-danger/10 text-[#ff8fae]",
   neutral: "border-border-strong bg-white/[.04] text-muted",
   primary: "border-primary/35 bg-primary/10 text-[#ff8a5c]",
 };

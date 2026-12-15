@@ -53,7 +53,7 @@ function PlanCards({ value, onChange }: { value: Plan; onChange: (p: Plan) => vo
   );
 }
 
-type Request = { id: string; company_name: string; contact_name: string; contact_email: string; seats: number; plan: Plan; source: string };
+type Request = { id: string; company_name: string; contact_name: string; contact_email: string; seats: number; plan: Plan; source: string; billing?: "monthly" | "annual" };
 
 export function CreateCompany({ request, zones }: { request: Request | null; zones: string[] }) {
   const router = useRouter();
@@ -65,7 +65,7 @@ export function CreateCompany({ request, zones }: { request: Request | null; zon
   const [region, setRegion] = useState<"eu-central" | "us-east" | "ap-southeast">("eu-central");
   const [plan, setPlan] = useState<Plan>(request?.plan ?? "pro");
   const [seats, setSeats] = useState(request?.seats ?? 25);
-  const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
+  const [billing, setBilling] = useState<"monthly" | "annual">(request?.billing ?? "monthly");
   const [adminName, setAdminName] = useState(request?.contact_name ?? "");
   const [adminEmail, setAdminEmail] = useState(request?.contact_email ?? "");
   const [mfa, setMfa] = useState(true);
@@ -147,7 +147,7 @@ export function CreateCompany({ request, zones }: { request: Request | null; zon
         e.preventDefault();
         setError(null);
         start(async () => {
-          const r = await createCompany({ name, slug, timezone, region, plan, seats, billing, admin_name: adminName, admin_email: adminEmail, require_mfa: mfa, mode, request: request?.id });
+          const r = await createCompany({ name, slug, timezone, region, plan, seats, billing, admin_name: adminName, admin_email: adminEmail, require_mfa: mfa, mode, request: request?.source === "quote" ? undefined : request?.id, quote: request?.source === "quote" ? request.id : undefined });
           if (r.ok) {
             setResult({ ...r.data, slug });
             toast.success(`${name} is live`);

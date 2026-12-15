@@ -547,14 +547,14 @@ isOneToOne: false
                   ]
                 },"leave_requests": {
                   Row: {
-                    "company_id": string,"created_at": string,"days": number,"ends_on": string,"half_day": boolean,"id": string,"leave_type_id": string,"reason": string,"review_note": string | null,"reviewed_at": string | null,"reviewer_id": string | null,"seed_batch_id": string | null,"starts_on": string,"status": string,"user_id": string
+                    "company_id": string,"created_at": string,"days": number,"ends_on": string,"half_day": boolean,"id": string,"is_emergency": boolean,"leave_type_id": string,"paid": boolean | null,"policy_flags": (string)[],"reason": string,"review_note": string | null,"reviewed_at": string | null,"reviewer_id": string | null,"seed_batch_id": string | null,"starts_on": string,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"days": number,"ends_on": string,"half_day"?: boolean,"id"?: string,"leave_type_id": string,"reason"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"starts_on": string,"status"?: string,"user_id": string
+                    "company_id": string,"created_at"?: string,"days": number,"ends_on": string,"half_day"?: boolean,"id"?: string,"is_emergency"?: boolean,"leave_type_id": string,"paid"?: boolean | null,"policy_flags"?: (string)[],"reason"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"starts_on": string,"status"?: string,"user_id": string
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"days"?: number,"ends_on"?: string,"half_day"?: boolean,"id"?: string,"leave_type_id"?: string,"reason"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"starts_on"?: string,"status"?: string,"user_id"?: string
+                    "company_id"?: string,"created_at"?: string,"days"?: number,"ends_on"?: string,"half_day"?: boolean,"id"?: string,"is_emergency"?: boolean,"leave_type_id"?: string,"paid"?: boolean | null,"policy_flags"?: (string)[],"reason"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"seed_batch_id"?: string | null,"starts_on"?: string,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -591,14 +591,14 @@ isOneToOne: false
                   ]
                 },"leave_types": {
                   Row: {
-                    "annual_days": number,"carry_over_days": number,"color": string,"company_id": string,"id": string,"is_active": boolean,"name": string,"notice_days": number,"paid": boolean,"seed_batch_id": string | null
+                    "allow_emergency": boolean,"annual_days": number,"carry_over_days": number,"color": string,"company_id": string,"id": string,"is_active": boolean,"max_days_per_request": number | null,"name": string,"notice_days": number,"paid": boolean,"seed_batch_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "annual_days"?: number,"carry_over_days"?: number,"color"?: string,"company_id": string,"id"?: string,"is_active"?: boolean,"name": string,"notice_days"?: number,"paid"?: boolean,"seed_batch_id"?: string | null
+                    "allow_emergency"?: boolean,"annual_days"?: number,"carry_over_days"?: number,"color"?: string,"company_id": string,"id"?: string,"is_active"?: boolean,"max_days_per_request"?: number | null,"name": string,"notice_days"?: number,"paid"?: boolean,"seed_batch_id"?: string | null
                   }
                   Update: {
-                    "annual_days"?: number,"carry_over_days"?: number,"color"?: string,"company_id"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"notice_days"?: number,"paid"?: boolean,"seed_batch_id"?: string | null
+                    "allow_emergency"?: boolean,"annual_days"?: number,"carry_over_days"?: number,"color"?: string,"company_id"?: string,"id"?: string,"is_active"?: boolean,"max_days_per_request"?: number | null,"name"?: string,"notice_days"?: number,"paid"?: boolean,"seed_batch_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -823,14 +823,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"seed_batch_id": string | null,"timezone": string | null,"updated_at": string,"username": string | null
+                    "avatar_path": string | null,"avatar_url": string | null,"created_at": string,"email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"onboarded_at": string | null,"phone": string | null,"seed_batch_id": string | null,"timezone": string | null,"updated_at": string,"username": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"full_name": string,"id": string,"must_change_password"?: boolean,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
+                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"full_name": string,"id": string,"must_change_password"?: boolean,"onboarded_at"?: string | null,"phone"?: string | null,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string,"id"?: string,"must_change_password"?: boolean,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
+                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string,"id"?: string,"must_change_password"?: boolean,"onboarded_at"?: string | null,"phone"?: string | null,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
                   }
                   Relationships: [
                     {
@@ -952,6 +952,26 @@ isOneToOne: false
       columns: ["seed_batch_id"]
 isOneToOne: false
       referencedRelation: "seed_batches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quote_requests": {
+                  Row: {
+                    "billing": string | null,"company": string,"company_id": string | null,"country": string,"created_at": string,"email": string,"employees": number,"full_name": string,"handled_at": string | null,"handled_by": string | null,"id": string,"internal_notes": string | null,"ip_hash": string | null,"job_title": string | null,"message": string | null,"phone": string,"plan": string | null,"quoted_price_cents": number | null,"start_by": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing"?: string | null,"company": string,"company_id"?: string | null,"country": string,"created_at"?: string,"email": string,"employees": number,"full_name": string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"internal_notes"?: string | null,"ip_hash"?: string | null,"job_title"?: string | null,"message"?: string | null,"phone": string,"plan"?: string | null,"quoted_price_cents"?: number | null,"start_by"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "billing"?: string | null,"company"?: string,"company_id"?: string | null,"country"?: string,"created_at"?: string,"email"?: string,"employees"?: number,"full_name"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"internal_notes"?: string | null,"ip_hash"?: string | null,"job_title"?: string | null,"message"?: string | null,"phone"?: string,"plan"?: string | null,"quoted_price_cents"?: number | null,"start_by"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quote_requests_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
       referencedColumns: ["id"]
     }
                   ]
@@ -1403,6 +1423,28 @@ isOneToOne: false
 "company_slug_available":
 { Args: { "p_slug": string }; Returns: boolean
                            },
+"complete_onboarding":
+{ Args: { "p_avatar_path"?: string,"p_full_name": string,"p_phone": string }; Returns: {
+              "avatar_path": string | null,
+"avatar_url": string | null,
+"created_at": string,
+"email": string | null,
+"full_name": string,
+"id": string,
+"must_change_password": boolean,
+"onboarded_at": string | null,
+"phone": string | null,
+"seed_batch_id": string | null,
+"timezone": string | null,
+"updated_at": string,
+"username": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "delete_capture":
 { Args: { "p_capture": string,"p_reason": string }; Returns: string
                            },
@@ -1473,6 +1515,9 @@ isOneToOne: false
       } },
 "heartbeat":
 { Args: { "p_app_version"?: string,"p_company": string,"p_device": string,"p_queue_depth"?: number }; Returns: Json
+                           },
+"leave_preview":
+{ Args: { "p_company": string,"p_ends_on": string,"p_half_day"?: boolean,"p_leave_type": string,"p_starts_on": string }; Returns: Json
                            },
 "my_context":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1608,14 +1653,17 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "request_leave":
-{ Args: { "p_company": string,"p_ends_on": string,"p_half_day"?: boolean,"p_leave_type": string,"p_reason"?: string,"p_starts_on": string }; Returns: {
+{ Args: { "p_company": string,"p_emergency"?: boolean,"p_ends_on": string,"p_half_day"?: boolean,"p_leave_type": string,"p_reason"?: string,"p_starts_on": string }; Returns: {
               "company_id": string,
 "created_at": string,
 "days": number,
 "ends_on": string,
 "half_day": boolean,
 "id": string,
+"is_emergency": boolean,
 "leave_type_id": string,
+"paid": boolean | null,
+"policy_flags": (string)[],
 "reason": string,
 "review_note": string | null,
 "reviewed_at": string | null,
@@ -1735,14 +1783,17 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "review_leave":
-{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: {
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string,"p_paid"?: boolean }; Returns: {
               "company_id": string,
 "created_at": string,
 "days": number,
 "ends_on": string,
 "half_day": boolean,
 "id": string,
+"is_emergency": boolean,
 "leave_type_id": string,
+"paid": boolean | null,
+"policy_flags": (string)[],
 "reason": string,
 "review_note": string | null,
 "reviewed_at": string | null,
@@ -1996,6 +2047,35 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "capture_policies"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"update_quote_request":
+{ Args: { "p_company"?: string,"p_id": string,"p_notes"?: string,"p_price_cents"?: number,"p_status": string }; Returns: {
+              "billing": string | null,
+"company": string,
+"company_id": string | null,
+"country": string,
+"created_at": string,
+"email": string,
+"employees": number,
+"full_name": string,
+"handled_at": string | null,
+"handled_by": string | null,
+"id": string,
+"internal_notes": string | null,
+"ip_hash": string | null,
+"job_title": string | null,
+"message": string | null,
+"phone": string,
+"plan": string | null,
+"quoted_price_cents": number | null,
+"start_by": string | null,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "quote_requests"
         isOneToOne: true
         isSetofReturn: false
       } },

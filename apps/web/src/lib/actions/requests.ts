@@ -44,17 +44,34 @@ export async function requestCorrection(input: z.input<typeof correctionSchema>)
 }
 
 const leaveSchema = z
-  .object({ company: uuid, leave_type: uuid, starts_on: date, ends_on: date, half_day: z.boolean().default(false), reason: z.string().trim().max(500).default("") })
+  .object({ company: uuid, leave_type: uuid, starts_on: date, ends_on: date, half_day: z.boolean().default(false), reason: z.string().trim().max(500).default(""), emergency: z.boolean().default(false) })
+  .refine((v) => !v.emergency || v.reason.length >= 15, { path: ["reason"], message: "Explain the emergency (15+ characters)" })
   .refine((v) => v.ends_on >= v.starts_on, { path: ["ends_on"], message: "End date must be on or after the start" })
   .refine((v) => !v.half_day || v.starts_on === v.ends_on, { path: ["half_day"], message: "Half days are single days" });
 
 export async function requestLeave(input: z.input<typeof leaveSchema>) {
   return act(leaveSchema, input, async (v) => {
     const sb = await getSupabase();
-    unwrap(await sb.rpc("request_leave", { p_company: v.company, p_leave_type: v.leave_type, p_starts_on: v.starts_on, p_ends_on: v.ends_on, p_half_day: v.half_day, p_reason: v.reason }));
+    unwrap(await sb.rpc("request_leave", { p_company: v.company, p_leave_type: v.leave_type, p_starts_on: v.starts_on, p_ends_on: v.ends_on, p_half_day: v.half_day, p_reason: v.reason, p_emergency: v.emergency }));
     revalidatePath("/me", "layout");
     return null;
-  }, "Leave request sent");
+  }, input.emergency ? "Emergency request sent. Your admin is notified now." : "Leave request sent");
+}
+
+export type LeavePreview = {
+  days: number; entitled: number; used: number; pending: number; remaining_after: number; notice_days: number;
+  earliest_regular: string; paid: boolean; allow_emergency: boolean; overlap: boolean;
+  flags: ("short_notice" | "over_balance" | "too_long" | "past_dates")[];
+};
+
+const previewSchema = z.object({ company: uuid, leave_type: uuid, starts_on: date, ends_on: date, half_day: z.boolean().default(false) });
+
+/** Checks dates against the leave policy without sending anything. */
+export async function previewLeave(input: z.input<typeof previewSchema>) {
+  return act(previewSchema, input, async (v) => {
+    const sb = await getSupabase();
+    return unwrap(await sb.rpc("leave_preview", { p_company: v.company, p_leave_type: v.leave_type, p_starts_on: v.starts_on, p_ends_on: v.ends_on, p_half_day: v.half_day })) as unknown as LeavePreview;
+  });
 }
 
 const swapSchema = z.object({ company: uuid, counterpart: uuid, shift_date: date, note: z.string().trim().max(300).optional() });

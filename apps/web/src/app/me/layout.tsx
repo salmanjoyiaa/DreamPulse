@@ -1,3 +1,4 @@
+import { myAvatar } from "@/lib/avatars";
 import { AppShell, type ShellNotification } from "@/components/shell/app-shell";
 import type { NavGroup } from "@/components/shell/nav";
 import { companyFeatures, featureFor, requireArea } from "@/lib/session";
@@ -54,7 +55,7 @@ export default async function MeLayout({ children }: { children: React.ReactNode
       groups={groups}
       org={orgOf(company)}
       orgs={companies.map(orgOf)}
-      user={{ name: session.full_name, role: roleLabel(company) }}
+      user={{ name: session.full_name, role: roleLabel(company), avatar: await myAvatar(supabase, session.profile?.avatar_path) }}
       notifications={notifications}
     >
       {children}

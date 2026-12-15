@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { CancelRequest } from "@/components/cancel-request";
 import { REQUEST_LABEL, fmtDate } from "@/lib/labels";
 import { requireArea } from "@/lib/session";
-import { LeaveRequestButton } from "./leave-form";
+import { LeavePlanner } from "./leave-planner";
 
 export const metadata: Metadata = { title: "Leave" };
 
@@ -20,8 +20,9 @@ export default async function MyLeavePage() {
     supabase.from("leave_types").select("*").eq("company_id", C).eq("is_active", true).order("name"),
     supabase.from("leave_balances").select("*").eq("company_id", C).eq("user_id", session.user_id).eq("year", year),
     supabase.from("leave_requests").select("*, type:leave_types(name, color)").eq("company_id", C).eq("user_id", session.user_id).order("starts_on", { ascending: false }).limit(30),
-    supabase.from("holidays").select("*").eq("company_id", C).gte("on_date", today).order("on_date").limit(6),
+    supabase.from("holidays").select("*").eq("company_id", C).gte("on_date", `${year}-01-01`).lte("on_date", `${year + 1}-12-31`).order("on_date"),
   ]);
+  const upcoming = (holidays.data ?? []).filter((h) => h.on_date >= today).slice(0, 6);
   const bal = new Map((balances.data ?? []).map((b) => [b.leave_type_id, b]));
   const pendingDays = (requests.data ?? []).filter((r) => r.status === "pending");
 
@@ -29,8 +30,7 @@ export default async function MyLeavePage() {
     <>
       <PageHeader
         title="Leave"
-        description={`${year} balances · requests go to your admin`}
-        actions={<LeaveRequestButton companyId={C} today={today} types={(types.data ?? []).map((t) => ({ id: t.id, name: t.name, notice: t.notice_days }))} />}
+        description={`Plan time off against your company’s policy · ${year} balances`}
       />
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {(types.data ?? [])
@@ -59,6 +59,28 @@ export default async function MyLeavePage() {
           })}
       </div>
 
+      <div className="mt-5">
+        {(types.data ?? []).length ? (
+          <LeavePlanner
+            companyId={C}
+            today={today}
+            holidays={(holidays.data ?? []).map((h) => ({ on_date: h.on_date, name: h.name }))}
+            busy={(requests.data ?? []).filter((r) => r.status === "pending" || r.status === "approved").map((r) => ({ starts_on: r.starts_on, ends_on: r.ends_on, status: r.status, color: r.type?.color ?? "#9d9894", name: r.type?.name ?? "Leave" }))}
+            types={(types.data ?? []).map((t) => {
+              const b = bal.get(t.id);
+              const entitled = Number(b?.entitled_days ?? t.annual_days);
+              return {
+                id: t.id, name: t.name, color: t.color, paid: t.paid, notice: t.notice_days, annual: Number(t.annual_days),
+                left: t.paid && Number(t.annual_days) > 0 ? Math.max(0, entitled - Number(b?.used_days ?? 0)) : null,
+                allowEmergency: t.allow_emergency, maxDays: t.max_days_per_request === null ? null : Number(t.max_days_per_request),
+              };
+            })}
+          />
+        ) : (
+          <Panel><EmptyState icon={<CalendarDays />} title="Leave isn’t set up yet" description="Your admin hasn’t added any leave types." /></Panel>
+        )}
+      </div>
+
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
         <Panel title="My requests">
           {(requests.data ?? []).length === 0 ? (
@@ -78,6 +100,8 @@ export default async function MyLeavePage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    {r.is_emergency ? <Chip tone="danger">Emergency</Chip> : null}
+                    {r.status === "approved" && r.paid !== null ? <Chip tone={r.paid ? "success" : "neutral"}>{r.paid ? "Paid" : "Unpaid"}</Chip> : null}
                     <Chip tone={STATUS_TONE[r.status] ?? "neutral"}>{REQUEST_LABEL[r.status] ?? r.status}</Chip>
                     {r.status === "pending" || (r.status === "approved" && r.starts_on > today) ? <CancelRequest table="leave_requests" id={r.id} /> : null}
                   </div>
@@ -87,11 +111,11 @@ export default async function MyLeavePage() {
           )}
         </Panel>
         <Panel title="Upcoming holidays">
-          {(holidays.data ?? []).length === 0 ? (
+          {upcoming.length === 0 ? (
             <p className="text-sm text-muted">No company holidays scheduled.</p>
           ) : (
             <ul className="space-y-3">
-              {(holidays.data ?? []).map((h) => (
+              {upcoming.map((h) => (
                 <li key={h.id} className="flex items-center justify-between text-sm">
                   <span className="text-fg">{h.name}</span>
                   <Chip tone="violet">{fmtDate(h.on_date, { weekday: "short", day: "numeric", month: "short" })}</Chip>

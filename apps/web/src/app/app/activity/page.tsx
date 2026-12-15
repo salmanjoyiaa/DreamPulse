@@ -4,6 +4,7 @@ import { addDays, hm, localDate } from "@dreampulse/core";
 import { EmptyState, Panel } from "@dreampulse/ui";
 import { Heatmap } from "@dreampulse/ui/charts";
 import { PageHeader } from "@/components/page-header";
+import { BrandIcon } from "@/components/brand-icon";
 import { SegmentedLinks } from "@/components/segmented-links";
 import { loadMembers } from "@/lib/data/admin";
 import { requireArea } from "@/lib/session";
@@ -107,10 +108,13 @@ function ActivityList({ items, kind, companyId }: { items: Item[]; kind: "app" |
     <ul className="space-y-3.5">
       {items.slice(0, 12).map((i) => (
         <li key={i.name} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5">
-          <span className="truncate text-sm text-fg">{i.name}</span>
+          <span className="flex min-w-0 items-center gap-2.5">
+            <BrandIcon name={i.name} size={26} />
+            <span className="truncate text-sm text-fg">{i.name}</span>
+          </span>
           <span className="text-sm text-fg tabular">{hm(Number(i.seconds), { short: true })}</span>
           <CategoryPicker companyId={companyId} kind={kind} name={i.name} value={i.category} />
-          <span className="col-span-3 h-1.5 overflow-hidden rounded-full bg-white/[.05]">
+          <span className="col-span-3 ml-[36px] h-1.5 overflow-hidden rounded-full bg-white/[.05]">
             <span className="block h-full rounded-full" style={{ width: `${(Number(i.seconds) / max) * 100}%`, background: CAT_COLOR[i.category] }} />
           </span>
         </li>

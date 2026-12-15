@@ -8,6 +8,7 @@ const PAGES = [
   "/platform",
   "/platform/companies",
   "/platform/revenue",
+  "/platform/quotes",
   "/platform/provisioning",
   "/platform/policies",
   "/platform/health",
@@ -77,4 +78,14 @@ test("super admins can be listed and added from access reviews", async ({ page }
   await page.goto("/platform/access");
   await expect(page.getByRole("button", { name: "Add super admin" })).toBeVisible();
   await expect(page.getByText("you", { exact: true })).toBeVisible();
+});
+
+test("quotation requests can be worked from the inbox", async ({ page }) => {
+  await page.goto("/platform/quotes?tab=all");
+  await expect(page.getByRole("heading", { name: "Quotations" })).toBeVisible();
+  const card = page.locator("li.card").first();
+  if (await card.count()) {
+    await expect(card.getByRole("link", { name: /@/ })).toBeVisible();
+    await expect(card.getByRole("button", { name: /Notes & price/ })).toBeVisible();
+  }
 });

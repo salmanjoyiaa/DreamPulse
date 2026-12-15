@@ -1,3 +1,4 @@
+import { myAvatar } from "@/lib/avatars";
 import { PLANS } from "@dreampulse/config";
 import { AppShell, type ShellNotification } from "@/components/shell/app-shell";
 import type { NavGroup } from "@/components/shell/nav";
@@ -58,7 +59,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       groups={groups}
       org={{ ...orgOf(company), subline: `${PLANS[company.plan_id].name} plan` }}
       orgs={companies.map(orgOf)}
-      user={{ name: session.full_name, role: roleLabel(company) }}
+      user={{ name: session.full_name, role: roleLabel(company), avatar: await myAvatar(supabase, session.profile?.avatar_path) }}
       plan={{ name: `${PLANS[company.plan_id].name} plan`, status: company.company_status, used: n.members, total: company.seat_limit }}
       notifications={notifications}
     >

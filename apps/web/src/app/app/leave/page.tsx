@@ -98,10 +98,12 @@ export default async function AdminLeavePage({ searchParams }: { searchParams: P
                       <p className="text-xs text-muted">
                         {Number(t.annual_days)} days/year · {t.notice_days}d notice · {t.paid ? "paid" : "unpaid"}
                         {Number(t.carry_over_days) ? ` · carry ${Number(t.carry_over_days)}` : ""}
+                        {t.max_days_per_request ? ` · max ${Number(t.max_days_per_request)}/request` : ""}
+                        {t.allow_emergency ? " · emergencies allowed" : ""}
                       </p>
                     </div>
                   </div>
-                  <LeaveTypeEditor companyId={C} type={{ id: t.id, name: t.name, color: t.color, paid: t.paid, annual_days: Number(t.annual_days), notice_days: t.notice_days, carry_over_days: Number(t.carry_over_days), is_active: t.is_active }} />
+                  <LeaveTypeEditor companyId={C} type={{ id: t.id, name: t.name, color: t.color, paid: t.paid, annual_days: Number(t.annual_days), notice_days: t.notice_days, carry_over_days: Number(t.carry_over_days), is_active: t.is_active, allow_emergency: t.allow_emergency, max_days_per_request: t.max_days_per_request === null ? null : Number(t.max_days_per_request) }} />
                 </li>
               ))}
             </ul>
