@@ -26,10 +26,12 @@ function useRun() {
   };
 }
 
+const NEW_SHIFT: Omit<Shift, "id"> = { name: "", starts_at: "09:00", ends_at: "17:30", break_minutes: 30, weekdays: [1, 2, 3, 4, 5] };
+
 export function ShiftEditor({ companyId, shift }: { companyId: string; shift?: Shift }) {
   const [open, setOpen] = useState(false);
   const [del, setDel] = useState(false);
-  const [v, setV] = useState<Omit<Shift, "id">>(shift ?? { name: "", starts_at: "09:00", ends_at: "17:30", break_minutes: 30, weekdays: [1, 2, 3, 4, 5] });
+  const [v, setV] = useState<Omit<Shift, "id">>(shift ?? NEW_SHIFT);
   const { pending, run } = useRun();
   return (
     <>
@@ -44,7 +46,7 @@ export function ShiftEditor({ companyId, shift }: { companyId: string; shift?: S
       )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent title={shift ? `Edit ${shift.name}` : "New shift"} description="Times are in the company time zone. A shift may end after midnight.">
-          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); run(() => saveShift({ company: companyId, id: shift?.id, ...v }), () => setOpen(false)); }}>
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); run(() => saveShift({ company: companyId, id: shift?.id, ...v }), () => { setOpen(false); if (!shift) setV(NEW_SHIFT); }); }}>
             <Field label="Name" htmlFor="sh-name">
               <Input id="sh-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} required minLength={2} maxLength={60} placeholder="Day" />
             </Field>

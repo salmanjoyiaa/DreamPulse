@@ -1457,6 +1457,9 @@ isOneToOne: false
 "download_links":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"end_sessions":
+{ Args: { "p_user": string }; Returns: number
+                           },
 "enroll_device":
 { Args: { "p_app_version": string,"p_company": string,"p_fingerprint": string,"p_name": string,"p_os": string,"p_os_version": string,"p_ownership"?: string }; Returns: {
               "app_version": string | null,
@@ -1481,6 +1484,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"find_sign_in":
+{ Args: { "p_email": string }; Returns: {
+              "has_profile": boolean,"user_id": string
+            }[]
+                           },
 "flag_capture":
 { Args: { "p_capture": string,"p_flag": boolean,"p_reason"?: string }; Returns: {
               "app_name": string | null,

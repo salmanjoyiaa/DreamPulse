@@ -1,5 +1,6 @@
 import "server-only";
 import { parseServerEnv, type ServerEnv } from "@dreampulse/config/env";
+import { resolveSiteUrl } from "./site-url";
 
 let cached: ServerEnv | null = null;
 
@@ -10,7 +11,7 @@ export function env(): ServerEnv {
   cached = parseServerEnv({
     ...e,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: e.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    NEXT_PUBLIC_SITE_URL: e.NEXT_PUBLIC_SITE_URL ?? e.NEXT_PUBLIC_APP_URL ?? (e.VERCEL_URL ? `https://${e.VERCEL_URL}` : undefined),
+    NEXT_PUBLIC_SITE_URL: resolveSiteUrl(e),
     APP_ENV: e.APP_ENV ?? (e.VERCEL_ENV === "production" ? "production" : e.VERCEL_ENV === "preview" ? "staging" : undefined),
   });
   return cached;

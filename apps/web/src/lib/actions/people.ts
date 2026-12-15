@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Update } from "@dreampulse/db";
 import { act, fail, unwrap } from "../actions";
-import { env } from "../env";
+import { createSignIn, discardSignIn, endSessions } from "../accounts";
 import { getSession, getSupabase } from "../session";
 import { adminClient } from "../supabase/admin";
 import { tempPassword } from "../temp-password";
@@ -55,21 +55,8 @@ export async function createEmployee(input: z.input<typeof createSchema>) {
     const admin = adminClient();
     const email = v.email ? v.email.toLowerCase() : `${membership.company_slug}.${v.username}@users.dreampulse.invalid`;
     const password = v.access === "password" ? v.password! : v.access === "temporary" ? tempPassword() : null;
-    const created =
-      v.access === "invite"
-        ? await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${env().NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/account/password`, data: { full_name: v.full_name } })
-        : await admin.auth.admin.createUser({ email, password: password!, email_confirm: true, user_metadata: { full_name: v.full_name } });
-    if (created.error || !created.data.user) {
-      const msg = created.error?.message ?? "";
-      fail(
-        msg.includes("already") ? "Someone with that email already has an account. Ask DreamPulse support to add them to your company."
-          : /password/i.test(msg) ? `Password not accepted: ${msg}`
-          : v.access === "invite" ? "The invite email could not be sent. Check the address, or create the account with a password instead."
-          : "Could not create the account.",
-        "create_failed",
-      );
-    }
-    const userId = created.data.user.id;
+    const signIn = await createSignIn({ email, name: v.full_name, password });
+    const userId = signIn.userId;
     try {
       unwrap(await admin.from("profiles").insert({ id: userId, full_name: v.full_name, email: v.email || null, username: v.username, must_change_password: v.access === "temporary" || (v.access === "password" && v.must_change) }));
       unwrap(
@@ -89,7 +76,7 @@ export async function createEmployee(input: z.input<typeof createSchema>) {
     } catch (e) {
       // Roll back the half-created account so the username and email can be reused.
       await admin.from("memberships").delete().eq("user_id", userId).eq("company_id", v.company);
-      await admin.auth.admin.deleteUser(userId);
+      await discardSignIn(signIn);
       throw e;
     }
     revalidatePath("/app", "layout");
@@ -124,7 +111,7 @@ export async function updateMember(input: z.input<typeof updateSchema>) {
     if (v.status === "deactivated") {
       // End their sessions everywhere and close any open time entry.
       await adminClient().from("time_entries").update({ ended_at: new Date().toISOString() }).eq("user_id", v.user).eq("company_id", v.company).is("ended_at", null);
-      await adminClient().auth.admin.signOut(v.user).catch(() => undefined);
+      await endSessions(v.user);
     }
     revalidatePath("/app", "layout");
     return null;
@@ -139,10 +126,18 @@ export async function resetMemberPassword(input: { company: string; user: string
     const { data: m } = await admin.from("memberships").select("is_owner").eq("company_id", v.company).eq("user_id", v.user).maybeSingle();
     if (!m) fail("That person is not in your company.", "not_member");
     if (m.is_owner) fail("The owner resets their own password.", "owner");
+    // One sign-in can open several companies, or the platform console. Its password is not one company's to set.
+    const [others, platform] = await Promise.all([
+      admin.from("memberships").select("user_id", { count: "exact", head: true }).eq("user_id", v.user).neq("company_id", v.company),
+      admin.from("platform_admins").select("user_id", { count: "exact", head: true }).eq("user_id", v.user),
+    ]);
+    if (others.error || platform.error) fail("Could not check this account. Try again.", "reset_failed");
+    if (others.count || platform.count) fail("This person also uses DreamPulse outside your company. They reset their own password from the sign-in page.", "shared_account");
     const password = tempPassword();
     const { error } = await admin.auth.admin.updateUserById(v.user, { password });
     if (error) fail("Could not reset the password.", "reset_failed");
     await admin.from("profiles").update({ must_change_password: true }).eq("id", v.user);
+    await endSessions(v.user);
     await admin.from("audit_log").insert({ company_id: v.company, actor_user_id: session.user_id, actor_label: session.full_name, action: "member.password_reset", target_type: "membership", target_id: v.user, subject_user_id: v.user });
     return { password };
   });

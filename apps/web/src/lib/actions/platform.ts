@@ -6,6 +6,7 @@ import { seedingAllowed } from "@dreampulse/config/env";
 import { deleteSeed, loadSeed, seedStatus } from "@dreampulse/scripts/seed";
 import type { Json } from "@dreampulse/db";
 import { act, fail, unwrap } from "../actions";
+import { createSignIn, discardSignIn, type SignIn } from "../accounts";
 import { env } from "../env";
 import { getSession, getSupabase } from "../session";
 import { adminClient } from "../supabase/admin";
@@ -67,6 +68,7 @@ export async function createCompany(input: z.input<typeof createSchema>) {
         .single(),
     )!;
     let userId: string | null = null;
+    let signIn: SignIn | null = null;
     try {
       unwrap(
         await admin.from("capture_policies").insert({
@@ -87,16 +89,10 @@ export async function createCompany(input: z.input<typeof createSchema>) {
       let password: string | null = null;
       if (existing.data) {
         userId = existing.data.id; // already a DreamPulse user: just add the membership
-      } else if (v.mode === "invite") {
-        const appUrl = env().NEXT_PUBLIC_SITE_URL;
-        const res = await admin.auth.admin.inviteUserByEmail(v.admin_email, { redirectTo: `${appUrl}/auth/confirm?next=/account/password`, data: { full_name: v.admin_name } });
-        if (res.error || !res.data.user) fail(`The invite could not be sent: ${res.error?.message ?? "unknown error"}.`, "invite_failed");
-        userId = res.data.user!.id;
       } else {
-        password = tempPassword();
-        const res = await admin.auth.admin.createUser({ email: v.admin_email, password, email_confirm: true, user_metadata: { full_name: v.admin_name } });
-        if (res.error || !res.data.user) fail("Could not create the admin account.", "create_failed");
-        userId = res.data.user!.id;
+        if (v.mode !== "invite") password = tempPassword();
+        signIn = await createSignIn({ email: v.admin_email, name: v.admin_name, password });
+        userId = signIn.userId;
       }
       const username = usernameFrom(v.admin_email);
       if (!existing.data) unwrap(await admin.from("profiles").insert({ id: userId!, full_name: v.admin_name, email: v.admin_email, username, must_change_password: v.mode === "password" }));
@@ -118,9 +114,9 @@ export async function createCompany(input: z.input<typeof createSchema>) {
       await admin.from("leave_types").delete().eq("company_id", company.id);
       await admin.from("shifts").delete().eq("company_id", company.id);
       await admin.from("companies").delete().eq("id", company.id);
-      if (userId && !(await admin.from("memberships").select("user_id").eq("user_id", userId).limit(1)).data?.length) {
-        await admin.from("profiles").delete().eq("id", userId);
-        await admin.auth.admin.deleteUser(userId);
+      if (signIn) {
+        await admin.from("profiles").delete().eq("id", signIn.userId);
+        await discardSignIn(signIn);
       }
       throw e;
     }
@@ -257,16 +253,15 @@ async function accountFor(email: string, name: string) {
   const existing = await admin.from("profiles").select("id, full_name").eq("email", email).maybeSingle();
   if (existing.data) return { userId: existing.data.id, password: null as string | null, created: false };
   const password = tempPassword();
-  const res = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } });
-  if (res.error || !res.data.user) fail(res.error?.message?.includes("already") ? "That email has an account without a profile. Contact support." : "Could not create the account.", "create_failed");
-  const userId = res.data.user!.id;
+  const signIn = await createSignIn({ email, name, password });
+  const userId = signIn.userId;
   const username = usernameFrom(email);
   const p = await admin.from("profiles").insert({ id: userId, full_name: name, email, username, must_change_password: true });
   if (p.error) {
-    await admin.auth.admin.deleteUser(userId);
+    await discardSignIn(signIn);
     fail("Could not create the account.", "create_failed");
   }
-  return { userId, password, created: true };
+  return { userId, password, created: signIn.created };
 }
 
 const addAdminSchema = z.object({

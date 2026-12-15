@@ -104,7 +104,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
     ) : null;
   }
   if (tab === "corrections") {
-    const { data } = await supabase.from("time_corrections").select("*, project:projects(name), entry:time_entries(started_at, ended_at)").eq("company_id", C).eq("status", "pending").order("created_at");
+    const { data } = await supabase.from("time_corrections").select("*, project:projects(name), entry:time_entries!time_corrections_time_entry_id_fkey(started_at, ended_at)").eq("company_id", C).eq("status", "pending").order("created_at");
     body = (data ?? []).length ? (
       <ul className="space-y-4">
         {(data ?? []).map((c) => (

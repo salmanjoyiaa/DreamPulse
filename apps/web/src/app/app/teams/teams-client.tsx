@@ -47,7 +47,16 @@ export function TeamEditor({ companyId, members, team }: { companyId: string; me
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              run(() => saveTeam({ company: companyId, id: team?.id, name, description, lead: lead || null, members: picked }), () => setOpen(false));
+              run(() => saveTeam({ company: companyId, id: team?.id, name, description, lead: lead || null, members: picked }), () => {
+                setOpen(false);
+                // The "New team" form starts empty next time.
+                if (!team) {
+                  setName("");
+                  setDescription("");
+                  setLead("");
+                  setPicked([]);
+                }
+              });
             }}
           >
             <Field label="Name" htmlFor="team-name">

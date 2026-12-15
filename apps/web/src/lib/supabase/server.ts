@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { loggedFetch } from "./logged-fetch";
 import type { Database, DreamPulseClient } from "@dreampulse/db";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../public-env";
 
@@ -9,6 +10,7 @@ export async function createClient(): Promise<DreamPulseClient> {
   const store = await cookies();
   return createServerClient<Database, "dreampulse">(SUPABASE_URL, SUPABASE_ANON_KEY, {
     db: { schema: "dreampulse" },
+    global: { fetch: loggedFetch },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {

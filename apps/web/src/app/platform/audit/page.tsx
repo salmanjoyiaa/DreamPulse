@@ -76,12 +76,20 @@ export default async function PlatformAudit({ searchParams }: { searchParams: Pr
             Page {page + 1} of {pages} · {count?.toLocaleString()} entries
           </span>
           <span className="flex gap-2">
-            <Button asChild variant="secondary" size="sm" className={cn(page === 0 && "pointer-events-none opacity-40")}>
-              <Link href={href({ page: page - 1 })}>Newer</Link>
-            </Button>
-            <Button asChild variant="secondary" size="sm" className={cn(page + 1 >= pages && "pointer-events-none opacity-40")}>
-              <Link href={href({ page: page + 1 })}>Older</Link>
-            </Button>
+            {page === 0 ? (
+              <Button variant="secondary" size="sm" disabled>Newer</Button>
+            ) : (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={href({ page: page - 1 })}>Newer</Link>
+              </Button>
+            )}
+            {page + 1 >= pages ? (
+              <Button variant="secondary" size="sm" disabled>Older</Button>
+            ) : (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={href({ page: page + 1 })}>Older</Link>
+              </Button>
+            )}
           </span>
         </nav>
       ) : null}

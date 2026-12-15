@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { resolveSiteUrl } from "@/lib/site-url";
 import { POSTS } from "@/lib/blog";
 
-const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const base = resolveSiteUrl(process.env);
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = ["", "/pricing", "/security", "/what-we-collect", "/demo", "/blog", "/legal/privacy", "/legal/terms"];

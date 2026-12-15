@@ -1,3 +1,4 @@
+import { resolveSiteUrl } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Schibsted_Grotesk } from "next/font/google";
 import { Suspense } from "react";
@@ -11,7 +12,7 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "sw
 const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted", display: "swap", weight: ["500", "600", "700", "800"] });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const siteUrl = resolveSiteUrl(process.env);
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

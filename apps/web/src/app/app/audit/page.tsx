@@ -90,12 +90,20 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             Page {page + 1} of {pages} · {count?.toLocaleString()} entries
           </span>
           <span className="flex gap-2">
-            <Button asChild variant="secondary" size="sm" className={cn(page === 0 && "pointer-events-none opacity-40")}>
-              <Link href={link({ page: page - 1 })} aria-disabled={page === 0}>Newer</Link>
-            </Button>
-            <Button asChild variant="secondary" size="sm" className={cn(page + 1 >= pages && "pointer-events-none opacity-40")}>
-              <Link href={link({ page: page + 1 })} aria-disabled={page + 1 >= pages}>Older</Link>
-            </Button>
+            {page === 0 ? (
+              <Button variant="secondary" size="sm" disabled>Newer</Button>
+            ) : (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={link({ page: page - 1 })}>Newer</Link>
+              </Button>
+            )}
+            {page + 1 >= pages ? (
+              <Button variant="secondary" size="sm" disabled>Older</Button>
+            ) : (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={link({ page: page + 1 })}>Older</Link>
+              </Button>
+            )}
           </span>
         </nav>
       ) : null}
