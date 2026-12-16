@@ -80,6 +80,7 @@ jobs:
           SEED_PASSWORD=DreamPulse-demo-2026
           ENV
           cp .env apps/web/.env.production.local
+          cp .env apps/web/.env.test.local # read by the end-to-end tests
       - run: pnpm seed -- --captures none
       - run: pnpm --filter @dreampulse/web build
       - run: pnpm --filter @dreampulse/e2e exec playwright install --with-deps chromium
