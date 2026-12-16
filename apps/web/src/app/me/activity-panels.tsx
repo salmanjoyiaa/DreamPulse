@@ -1,7 +1,7 @@
 import { AppWindow, Globe } from "lucide-react";
 import { hm, percent } from "@dreampulse/core";
 import { EmptyState, Panel, Progress, Tooltip } from "@dreampulse/ui";
-import { BrandIcon } from "@/components/brand-icon";
+import { BrandIcon, appLabel } from "@/components/brand-icon";
 
 export type UsageRow = { name: string; seconds: number };
 
@@ -25,7 +25,7 @@ export function UsagePanel({ kind, rows, range, tracked }: { kind: "apps" | "sit
               <BrandIcon name={r.name} size={32} />
               <div className="min-w-0 flex-1">
                 <div className="mb-1.5 flex justify-between gap-3 text-[13.5px]">
-                  <span className="truncate text-fg">{r.name}</span>
+                  <span className="truncate text-fg">{apps ? appLabel(r.name) : r.name}</span>
                   <span className="shrink-0 text-muted tabular">
                     {hm(r.seconds)} <span className="text-faint">· {percent(r.seconds, total)}%</span>
                   </span>

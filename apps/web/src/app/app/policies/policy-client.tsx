@@ -56,7 +56,7 @@ export function PolicyEditor({ companyId, initial, screenshotsAllowed }: { compa
         <Toggle
           k="screenshots_enabled"
           label="Take screenshots"
-          hint={screenshotsAllowed ? "One at clock-in, one at clock-out, and one at each interval while working. Employees see their own in their dashboard." : "Not included in your plan. Contact DreamPulse to turn screenshots on."}
+          hint={screenshotsAllowed ? "From clock-in to clock-out at each interval, breaks included. Employees see their own in their dashboard." : "Not included in your plan. Contact DreamPulse to turn screenshots on."}
           v={v}
           set={set}
           disabled={!screenshotsAllowed && !v.screenshots_enabled}
@@ -83,7 +83,6 @@ export function PolicyEditor({ companyId, initial, screenshotsAllowed }: { compa
         <legend className="mb-1 text-xs font-medium tracking-wide text-faint uppercase">Activity</legend>
         <Toggle k="track_apps" label="Record app names" hint="Name and time only. Never keystrokes, window contents or clipboard." v={v} set={set} />
         <Toggle k="track_websites" label="Record website domains" hint="Domain only (example.com), never full addresses or page titles." v={v} set={set} />
-        <Toggle k="work_window_only" label="Only while clocked in" v={v} set={set} />
       </fieldset>
       <fieldset className="mt-6 divide-y divide-border">
         <legend className="mb-1 text-xs font-medium tracking-wide text-faint uppercase">Idle and breaks</legend>

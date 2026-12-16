@@ -979,14 +979,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"avatar_url": string | null,"created_at": string,"email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"onboarded_at": string | null,"phone": string | null,"seed_batch_id": string | null,"timezone": string | null,"updated_at": string,"username": string | null
+                    "avatar_path": string | null,"avatar_url": string | null,"created_at": string,"date_of_birth": string | null,"email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"onboarded_at": string | null,"phone": string | null,"seed_batch_id": string | null,"timezone": string | null,"updated_at": string,"username": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"full_name": string,"id": string,"must_change_password"?: boolean,"onboarded_at"?: string | null,"phone"?: string | null,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
+                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"email"?: string | null,"full_name": string,"id": string,"must_change_password"?: boolean,"onboarded_at"?: string | null,"phone"?: string | null,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
                   }
                   Update: {
-                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string,"id"?: string,"must_change_password"?: boolean,"onboarded_at"?: string | null,"phone"?: string | null,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
+                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"email"?: string | null,"full_name"?: string,"id"?: string,"must_change_password"?: boolean,"onboarded_at"?: string | null,"phone"?: string | null,"seed_batch_id"?: string | null,"timezone"?: string | null,"updated_at"?: string,"username"?: string | null
                   }
                   Relationships: [
                     {
@@ -1263,14 +1263,14 @@ isOneToOne: false
                   ]
                 },"shifts": {
                   Row: {
-                    "break_minutes": number,"company_id": string,"created_at": string,"department_id": string | null,"ends_at": string,"id": string,"is_active": boolean,"name": string,"seed_batch_id": string | null,"starts_at": string,"weekdays": (number)[]
+                    "break_minutes": number,"company_id": string,"created_at": string,"department_id": string | null,"ends_at": string,"id": string,"is_active": boolean,"name": string,"personal_for": string | null,"seed_batch_id": string | null,"starts_at": string,"weekdays": (number)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "break_minutes"?: number,"company_id": string,"created_at"?: string,"department_id"?: string | null,"ends_at": string,"id"?: string,"is_active"?: boolean,"name": string,"seed_batch_id"?: string | null,"starts_at": string,"weekdays"?: (number)[]
+                    "break_minutes"?: number,"company_id": string,"created_at"?: string,"department_id"?: string | null,"ends_at": string,"id"?: string,"is_active"?: boolean,"name": string,"personal_for"?: string | null,"seed_batch_id"?: string | null,"starts_at": string,"weekdays"?: (number)[]
                   }
                   Update: {
-                    "break_minutes"?: number,"company_id"?: string,"created_at"?: string,"department_id"?: string | null,"ends_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"seed_batch_id"?: string | null,"starts_at"?: string,"weekdays"?: (number)[]
+                    "break_minutes"?: number,"company_id"?: string,"created_at"?: string,"department_id"?: string | null,"ends_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"personal_for"?: string | null,"seed_batch_id"?: string | null,"starts_at"?: string,"weekdays"?: (number)[]
                   }
                   Relationships: [
                     {
@@ -1284,6 +1284,12 @@ isOneToOne: false
       columns: ["department_id"]
 isOneToOne: false
       referencedRelation: "departments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shifts_personal_for_fkey"
+      columns: ["personal_for"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "shifts_seed_batch_id_fkey"
@@ -1615,14 +1621,18 @@ isOneToOne: false
 "company_features":
 { Args: { "p_company": string }; Returns: (string)[]
                            },
+"company_sender":
+{ Args: { "p_company": string }; Returns: string
+                           },
 "company_slug_available":
 { Args: { "p_slug": string }; Returns: boolean
                            },
 "complete_onboarding":
-{ Args: { "p_avatar_path"?: string,"p_full_name": string,"p_phone": string }; Returns: {
+{ Args: { "p_avatar_path"?: string,"p_date_of_birth"?: string,"p_full_name": string,"p_phone": string }; Returns: {
               "avatar_path": string | null,
 "avatar_url": string | null,
 "created_at": string,
+"date_of_birth": string | null,
 "email": string | null,
 "full_name": string,
 "id": string,
@@ -2262,6 +2272,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_my_birthday":
+{ Args: { "p_date": string }; Returns: string
+                           },
 "set_pay_rate":
 { Args: { "p_amount": number,"p_company": string,"p_effective_from"?: string,"p_pay_type": string,"p_user": string }; Returns: {
               "amount": number,
@@ -2385,6 +2398,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"upcoming_birthdays":
+{ Args: { "p_company": string,"p_days"?: number }; Returns: {
+              "avatar_path": string,"days_away": number,"full_name": string,"next_birthday": string,"role": string,"user_id": string
+            }[]
+                           },
 "update_payroll_line":
 { Args: { "p_bonus": number,"p_deductions": number,"p_line": string,"p_note"?: string }; Returns: {
               "base_pay": number,

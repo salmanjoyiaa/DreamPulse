@@ -10,9 +10,13 @@ import { completeOnboarding } from "@/lib/actions/onboarding";
 import { compressAvatar } from "@/lib/image/compress";
 import { browserClient } from "@/lib/supabase/browser";
 
-export function WelcomeForm({ userId, initialName, initialPhone, photo, next, isAdmin }: {
-  userId: string; initialName: string; initialPhone: string; photo: string | null; next: string; isAdmin: boolean;
+/** Latest date of birth accepted: 14 years ago. Fixed when the module loads, so rendering stays pure. */
+const LATEST_BIRTH_DATE = new Date(Date.now() - 14 * 365.25 * 86_400_000).toISOString().slice(0, 10);
+
+export function WelcomeForm({ userId, initialName, initialPhone, initialBirthday, photo, next, isAdmin }: {
+  userId: string; initialName: string; initialPhone: string; initialBirthday: string; photo: string | null; next: string; isAdmin: boolean;
 }) {
+  const [birthday, setBirthday] = useState(initialBirthday);
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [country, setCountry] = useState("US");
@@ -62,7 +66,7 @@ export function WelcomeForm({ userId, initialName, initialPhone, photo, next, is
             }
             avatar_path = path;
           }
-          const res = await completeOnboarding({ full_name: name, phone, avatar_path });
+          const res = await completeOnboarding({ full_name: name, phone, avatar_path, date_of_birth: birthday || null });
           if (!res.ok) {
             setFields(res.fieldErrors ?? {});
             setError(res.fieldErrors ? null : res.error);
@@ -109,6 +113,9 @@ export function WelcomeForm({ userId, initialName, initialPhone, photo, next, is
       </Field>
       <Field label="Mobile number" htmlFor="welcome-phone" error={fields.phone} hint="Used by your admin for urgent shift and leave questions. Never shown publicly.">
         <PhoneInput id="welcome-phone" country={country} number={number} onCountry={setCountry} onNumber={setNumber} invalid={!!fields.phone} />
+      </Field>
+      <Field label={isAdmin ? "Date of birth (optional)" : "Date of birth"} htmlFor="welcome-birthday" error={fields.date_of_birth} hint="So your team can wish you a happy birthday. Colleagues only see the day, never your age.">
+        <Input id="welcome-birthday" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} required={!isAdmin} min="1900-01-01" max={LATEST_BIRTH_DATE} autoComplete="bday" />
       </Field>
       <Button type="submit" size="lg" className="w-full" loading={pending}>
         <Check /> Continue to DreamPulse

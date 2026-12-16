@@ -11,7 +11,7 @@ const COLLECTED = [
   { t: "Time", d: "When you clock in and out, take breaks and pause, and which project your time goes to." },
   { t: "Activity signal", d: "Whether there was keyboard or mouse input in each minute, not what it was. No input for a few minutes shows a warning, then starts a break." },
   { t: "Apps and website domains", d: "Names of the applications you use and the domain of the website (example.com), with time spent. Only if your company’s policy turns these on." },
-  { t: "Screen captures", d: "Only if your company turns them on. Taken at clock-in, at clock-out and at a fixed interval while you are clocked in. You see every one in your dashboard; they are deleted after your company’s retention period (30 days at most)." },
+  { t: "Screen captures", d: "Only if your company turns them on. Taken at clock-in, at clock-out and at a fixed interval in between, breaks included. Never while you are clocked out. You see every one in your dashboard; they are deleted after your company’s retention period (30 days at most)." },
   { t: "Device", d: "The computer’s name, operating system and app version, so your admin can approve it." },
 ];
 

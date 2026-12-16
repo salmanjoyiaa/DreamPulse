@@ -1,6 +1,6 @@
 /**
- * Opens the built Windows app (WebView2), signs in, accepts the policy, clocks in, takes a break and
- * clocks out. Catches what unit tests cannot: missing native permissions, a blocked plugin, a bad bundle.
+ * Opens the built Windows app (WebView2), signs in, accepts the one-time tracking notice, clocks in,
+ * takes a break, clocks out (which locks the app) and continues with one click. Catches what unit tests cannot: missing native permissions, a blocked plugin, a bad bundle.
  *
  *   node --experimental-strip-types desktop-smoke.mts <path to exe>
  *
@@ -18,6 +18,7 @@ const live = !!email && !!password;
 const PORT = 9333;
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const calls: { fn: string; body: Record<string, unknown> }[] = [];
+let consentAt: string | null = null;
 
 type Entry = { kind: string; project_id: string | null; started_at: string; ended_at: string | null };
 const entries: Entry[] = [];
@@ -36,7 +37,7 @@ const token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: id(1), role: "a
 // Nobody touches the keyboard during the test, so the automatic break must stay out of the way.
 const policy = {
   id: id(4), company_id: id(2), version: 1, status: "active", idle_warning_seconds: 80_000, auto_break_seconds: 86_000, auto_resume: true, backdate_idle: false,
-  screenshots_enabled: false, capture_interval_minutes: 5, retention_days: 7, track_apps: true, work_window_only: false, skip_private_windows: true, require_acknowledgement: true,
+  screenshots_enabled: false, capture_interval_minutes: 5, retention_days: 7, track_apps: true, work_window_only: true, skip_private_windows: true, track_websites: true,
 };
 
 /** Stand-in for the website and the database. */
@@ -54,7 +55,8 @@ async function answer(route: Route) {
   if (rpc) {
     calls.push({ fn: rpc, body: (req.postDataJSON() ?? {}) as Record<string, unknown> });
     record(rpc, String(calls.at(-1)!.body.p_at));
-    if (rpc === "my_context") return json({ user_id: id(1), profile: { full_name: "Sam Smoke" }, memberships: [{ company_id: id(2), company_name: "Smoke Test Co", company_slug: "smoke", timezone: "Europe/London", role: "employee", username: "sam" }] });
+    if (rpc === "my_context") return json({ user_id: id(1), profile: { full_name: "Sam Smoke", date_of_birth: null }, memberships: [{ company_id: id(2), company_name: "Smoke Test Co", company_slug: "smoke", timezone: "Europe/London", role: "employee", username: "sam", monitoring_consent_at: consentAt }] });
+    if (rpc === "give_monitoring_consent") return json((consentAt = new Date().toISOString()));
     if (rpc === "enroll_device") return json({ id: id(3), status: "active" });
     if (rpc === "heartbeat") return json({ device_status: "active", policy });
     return json({});
@@ -93,23 +95,29 @@ try {
     await page.getByLabel("Password").fill(password ?? "not-a-real-password");
     await page.getByRole("button", { name: "Sign in" }).click();
 
-    const read = page.getByRole("button", { name: "I have read this" });
+    const agree = page.getByRole("button", { name: "Agree and start" });
     const clockIn = page.getByRole("button", { name: "Clock in" });
-    await expect(read.or(clockIn)).toBeVisible({ timeout: 20_000 });
-    if (await read.isVisible()) await read.click();
+    await expect(agree.or(clockIn)).toBeVisible({ timeout: 20_000 });
+    if (await agree.isVisible()) {
+      await page.getByRole("checkbox").check();
+      await agree.click();
+    }
     await clockIn.click();
     await expect(page.locator("#main").getByText("Working", { exact: true })).toBeVisible();
     await expect(page.getByText(/Synced \d/)).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(live ? Number(process.env.SMOKE_WORK_MS ?? 5000) : 2000);
     if (process.env.SMOKE_SHOT) await page.screenshot({ path: process.env.SMOKE_SHOT });
-    await page.getByRole("button", { name: /Take a break/ }).click();
+    await page.getByRole("button", { name: /^(Take a break|Break)\b/ }).click();
     await expect(page.locator("#main").getByText("On a break", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Clock out" }).click();
-    await expect(page.locator("#main").getByText("Not clocked in", { exact: true })).toBeVisible();
-    await expect(page.getByText("Offline queue empty")).toBeVisible({ timeout: 20_000 });
+    // Clocking out signs the person out of the tracker; one click brings them back.
+    await expect(page.getByText("You are clocked out. Nothing is recorded now.")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: /^Continue as/ }).click();
+    await expect(page.getByRole("button", { name: "Clock in" })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Offline queue empty")).toBeAttached({ timeout: 20_000 });
 
     if (!live) {
-      const needed = ["enroll_device", "acknowledge_policy", "clock_in", "start_break", "clock_out"];
+      const needed = ["enroll_device", ...(live ? [] : ["give_monitoring_consent"]), "clock_in", "start_break", "clock_out"];
       await expect.poll(() => needed.filter((fn) => !calls.some((c) => c.fn === fn)), { message: "requests never sent", timeout: 20_000 }).toEqual([]);
       const device = calls.find((c) => c.fn === "enroll_device")!.body;
       expect(device.p_os).toBe("windows");
@@ -117,7 +125,7 @@ try {
     }
     expect(problems, "errors in the app window").toEqual([]);
     ok = true;
-    console.log("Desktop app: signed in, clocked in, took a break and clocked out.");
+    console.log("Desktop app: signed in, accepted the notice, clocked in, took a break, clocked out and continued.");
   } catch (e) {
     console.log("Errors:", problems);
     console.log("On screen:", (await page.locator("body").innerText().catch(() => "")).slice(0, 800));

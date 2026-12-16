@@ -11,6 +11,7 @@ import { fmtDate } from "@/lib/labels";
 import { requireArea } from "@/lib/session";
 import { adminClient } from "@/lib/supabase/admin";
 import { CaptureCard, PersonFilter } from "./captures-client";
+import { RealtimeRefresh } from "@/components/admin/realtime-refresh";
 
 export const metadata: Metadata = { title: "Captures" };
 const PAGE = 48;
@@ -65,9 +66,12 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Captures"
         description={
-          policy.data?.screenshots_enabled
-            ? `At clock-in, clock-out and every ${policy.data.capture_interval_minutes} min while working · kept ${policy.data.retention_days} days`
-            : "Screenshots are off. Turn them on in Tracking settings."
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {policy.data?.screenshots_enabled
+              ? `Every ${policy.data.capture_interval_minutes} min from clock-in to clock-out, breaks included · kept ${policy.data.retention_days} days`
+              : "Screenshots are off. Turn them on in Tracking settings."}
+            {date === today && !flagged ? <RealtimeRefresh companyId={C} minIntervalMs={15_000} /> : null}
+          </span>
         }
         actions={<PersonFilter value={user} options={members.map((m) => ({ value: m.user_id, label: m.name }))} />}
       />

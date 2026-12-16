@@ -229,3 +229,54 @@ export async function saveCompanySettings(input: { company: string; name: string
     "Settings saved",
   );
 }
+
+// ------------------------------------------------------------------ one person's timetable
+const personScheduleSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("shift"), company: uuid, user: uuid, from: date, shift: uuid }),
+  z.object({
+    mode: z.literal("custom"), company: uuid, user: uuid, from: date,
+    name: z.string().trim().min(2).max(60), starts_at: hhmm, ends_at: hhmm,
+    break_minutes: z.coerce.number().int().min(0).max(240),
+    weekdays: z.array(z.number().int().min(0).max(6)).min(1, "Pick at least one day"),
+  }),
+  z.object({ mode: z.literal("none"), company: uuid, user: uuid, from: date }),
+]);
+
+/**
+ * Sets one employee's working hours from a date: a company shift, their own personal hours, or none.
+ * Their earlier schedule ends the day before; past days keep the goals they had.
+ */
+export async function setPersonSchedule(input: z.input<typeof personScheduleSchema>) {
+  return act(personScheduleSchema, input, async (v) => {
+    await assertAdmin(v.company);
+    const sb = await getSupabase();
+    const { data: member } = await sb.from("memberships").select("role").eq("company_id", v.company).eq("user_id", v.user).maybeSingle();
+    if (!member) fail("This person is not in your company.", "not_found");
+    if (member!.role === "admin") fail("Admins do not clock in, so they have no timetable.", "admin");
+
+    let shiftId: string | null = null;
+    if (v.mode === "shift") {
+      const { data: s } = await sb.from("shifts").select("id").eq("id", v.shift).eq("company_id", v.company).maybeSingle();
+      if (!s) fail("That shift no longer exists.", "not_found");
+      shiftId = s!.id;
+    } else if (v.mode === "custom") {
+      const row = { company_id: v.company, name: v.name, starts_at: v.starts_at, ends_at: v.ends_at, break_minutes: v.break_minutes, weekdays: [...new Set(v.weekdays)].sort(), personal_for: v.user };
+      const { data: mine } = await sb.from("shifts").select("id").eq("company_id", v.company).eq("personal_for", v.user).maybeSingle();
+      const { data: clash } = await sb.from("shifts").select("id").eq("company_id", v.company).eq("name", v.name).neq("id", mine?.id ?? "00000000-0000-0000-0000-000000000000").maybeSingle();
+      if (clash) fail("Another shift already has this name. Pick a different one.", "name_taken");
+      shiftId = mine
+        ? unwrap(await sb.from("shifts").update(row).eq("id", mine.id).select("id").single())!.id
+        : unwrap(await sb.from("shifts").insert(row).select("id").single())!.id;
+    }
+
+    // End whatever they were on; anything that had not started yet is removed.
+    const { data: current } = await sb.from("shift_assignments").select("id, effective_from").eq("company_id", v.company).eq("user_id", v.user).or(`effective_to.is.null,effective_to.gte.${v.from}`);
+    for (const a of current ?? []) {
+      if (a.effective_from >= v.from) unwrap(await sb.from("shift_assignments").delete().eq("id", a.id));
+      else unwrap(await sb.from("shift_assignments").update({ effective_to: addDays(v.from, -1) }).eq("id", a.id));
+    }
+    if (shiftId) unwrap(await sb.from("shift_assignments").insert({ company_id: v.company, user_id: v.user, shift_id: shiftId, effective_from: v.from }));
+    done();
+    return null;
+  }, "Timetable saved");
+}

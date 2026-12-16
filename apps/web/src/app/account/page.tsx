@@ -45,6 +45,7 @@ export default async function AccountPage() {
               userId={session.user_id}
               name={session.profile?.full_name ?? session.full_name}
               phone={session.profile?.phone ?? ""}
+              birthday={session.profile?.date_of_birth ?? ""}
               timezone={session.profile?.timezone ?? ""}
               photo={await myAvatar(supabase, session.profile?.avatar_path)}
               zones={Intl.supportedValuesOf("timeZone")}

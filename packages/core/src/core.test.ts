@@ -113,7 +113,9 @@ describe("capture rules", () => {
   it("captures only inside the work window while working", () => {
     expect(decideCapture(base)).toEqual({ capture: true });
     expect(decideCapture({ ...base, insideWorkWindow: false })).toEqual({ capture: false, skip: "outside_work_window" });
-    expect(decideCapture({ ...base, status: "on_break" })).toEqual({ capture: false, skip: "on_break" });
+    expect(decideCapture({ ...base, status: "on_break" })).toEqual({ capture: true });
+    expect(decideCapture({ ...base, status: "auto_break" })).toEqual({ capture: true });
+    expect(decideCapture({ ...base, status: "paused" })).toEqual({ capture: true });
     expect(decideCapture({ ...base, status: "clocked_out" })).toEqual({ capture: false, skip: null });
     expect(decideCapture({ ...base, screenshotsEnabled: false })).toEqual({ capture: false, skip: null });
   });
@@ -122,5 +124,23 @@ describe("capture rules", () => {
     expect(isPrivateWindow("1Password 8", "Vault")).toBe(true);
     expect(isPrivateWindow("Slack", "#guest-support")).toBe(false);
     expect(decideCapture({ ...base, privateWindow: true })).toEqual({ capture: false, skip: "private_window" });
+  });
+});
+
+import { siteFromWindow } from "./sites";
+describe("websites from window titles", () => {
+  it("recognises the site, never the page", () => {
+    expect(siteFromWindow("Google Chrome", "Pull requests · salmanjoyiaa/DreamPulse · GitHub - Google Chrome")).toBe("github.com");
+    expect(siteFromWindow("Google Chrome", "Inbox (3) - someone@gmail.com - Gmail - Google Chrome")).toBe("mail.google.com");
+    expect(siteFromWindow("Microsoft Edge", "How to cook rice - YouTube - Personal - Microsoft​ Edge")).toBe("youtube.com");
+    expect(siteFromWindow("Firefox", "Quarterly plan - Google Sheets — Mozilla Firefox")).toBe("sheets.google.com");
+    expect(siteFromWindow("Google Chrome", "dreampulse-ten.vercel.app/me - Google Chrome")).toBe("dreampulse-ten.vercel.app");
+    expect(siteFromWindow("Google Chrome", "localhost:3000/app - Google Chrome")).toBe("localhost:3000");
+  });
+  it("records nothing it cannot place, or outside a browser", () => {
+    expect(siteFromWindow("Google Chrome", "My private notes - Google Chrome")).toBeNull();
+    expect(siteFromWindow("Google Chrome", "New Tab - Google Chrome")).toBeNull();
+    expect(siteFromWindow("Visual Studio Code", "github.com - README.md")).toBeNull();
+    expect(siteFromWindow("Google Chrome", "report.pdf - Google Chrome")).toBeNull();
   });
 });

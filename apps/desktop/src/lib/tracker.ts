@@ -8,6 +8,7 @@ import {
   dailyGoalSeconds,
   decideCapture,
   isPrivateWindow,
+  siteFromWindow,
   localDate,
   nextIdleState,
   parseHHMM,
@@ -26,11 +27,16 @@ export type Membership = { company_id: string; company_name: string; company_slu
 export type Project = { id: string; code: string; name: string; color: string | null };
 export type LocalEntry = { kind: "work" | "break" | "auto_break" | "idle"; project_id: string | null; start: number; end: number | null };
 export type Policy = Row<"capture_policies">;
+export type Remembered = { identifier: string; name: string | null };
 export type Shift = { name: string; start: string; end: string; startAt: number; endAt: number; goalSeconds: number } | null;
 
 export type TrackerState = {
-  phase: "boot" | "signed_out" | "admin" | "choose_company" | "acknowledge" | "ready";
-  user: { id: string; name: string } | null;
+  phase: "boot" | "signed_out" | "locked" | "admin" | "choose_company" | "acknowledge" | "ready";
+  user: { id: string; name: string; birthday: string | null } | null;
+  /** The last account used on this computer, offered again on the sign-in screen. */
+  remembered: Remembered | null;
+  /** Today's birthday wish, from the company's admin. */
+  birthday: { from: string | null } | null;
   memberships: Membership[];
   company: Membership | null;
   device: { id: string; status: string } | null;
@@ -52,6 +58,8 @@ const POLL_MS = 5_000;
 const initial: TrackerState = {
   phase: "boot",
   user: null,
+  remembered: null,
+  birthday: null,
   memberships: [],
   company: null,
   device: null,
@@ -127,6 +135,7 @@ let activeSecondsThisMinute = 0;
 let minuteStart = Date.now();
 const samples: { started_at: string; seconds: number; active_seconds: number }[] = [];
 const appSeconds = new Map<string, { at: string; app_name: string; project_id: string | null; seconds: number }>();
+const siteSeconds = new Map<string, { at: string; domain: string; seconds: number }>();
 let timers: ReturnType<typeof setInterval>[] = [];
 let flushing = false;
 
@@ -134,9 +143,46 @@ let flushing = false;
 // Session and context
 // --------------------------------------------------------------------------------------------
 export async function boot() {
+  const remembered = await loadRemembered();
+  set({ remembered });
   const { data } = await supabase.auth.getSession();
   if (!data.session) return set({ phase: "signed_out" });
+  // Clocking out locks the app; the saved session is kept so the next day starts with one click.
+  if ((await store.get("locked")) === "1") return set({ phase: "locked" });
   await start();
+}
+
+async function loadRemembered(): Promise<Remembered | null> {
+  const raw = await store.get("remembered");
+  try {
+    return raw ? (JSON.parse(raw) as Remembered) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function remember(r: Remembered | null) {
+  await store.set("remembered", r ? JSON.stringify(r) : "");
+  set({ remembered: r && r.identifier ? r : null });
+}
+
+/** Continue as the remembered person after clocking out, without typing the password again. */
+export async function unlock(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) {
+    set({ phase: "signed_out" });
+    return "Your session ended. Enter your password to sign in again.";
+  }
+  await store.set("locked", "");
+  set({ phase: "boot", notice: null });
+  await start();
+  return null;
+}
+
+/** Forget the remembered account on this computer (and sign it out). */
+export async function forgetAccount() {
+  await signOut();
+  await remember(null);
 }
 
 /** Opens the person's day. A failure here is not a sign-in problem, so it says what happened and tries again. */
@@ -172,6 +218,8 @@ export async function signIn(identifier: string, password: string): Promise<stri
     }
     const { error } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
     if (error) return "Could not start your session.";
+    await store.set("locked", "");
+    await remember({ identifier: identifier.trim(), name: null });
     await start();
     return null;
   } catch {
@@ -185,7 +233,8 @@ export async function signOut() {
   stopLoops();
   await supabase.auth.signOut({ scope: "local" });
   await store.set("company", null);
-  state = { ...initial, phase: "signed_out" };
+  await store.set("locked", "");
+  state = { ...initial, phase: "signed_out", remembered: state.remembered };
   listeners.forEach((l) => l());
   await setTrayStatus("DreamPulse · signed out");
 }
@@ -199,11 +248,12 @@ async function loadContext() {
     return;
   }
   if (error || !data) return set({ phase: "signed_out", notice: "Your session ended. Sign in again." });
-  const ctx = data as unknown as { user_id: string; profile: { full_name: string } | null; memberships: Membership[] };
+  const ctx = data as unknown as { user_id: string; profile: { full_name: string; date_of_birth?: string | null } | null; memberships: Membership[] };
   const memberships = ctx.memberships ?? [];
   // Admins manage the company on the web and do not clock in.
   const tracked = memberships.filter((m) => m.role !== "admin");
-  set({ user: { id: ctx.user_id, name: ctx.profile?.full_name ?? "You" }, memberships: tracked });
+  set({ user: { id: ctx.user_id, name: ctx.profile?.full_name ?? "You", birthday: ctx.profile?.date_of_birth ?? null }, memberships: tracked });
+  if (state.remembered) void remember({ ...state.remembered, name: ctx.profile?.full_name ?? null });
   if (memberships.length && !tracked.length) return set({ phase: "admin", notice: null });
   if (!memberships.length) return set({ phase: "choose_company", notice: "Your account is not part of an active company. Ask your admin." });
   const saved = await store.get("company");
@@ -219,6 +269,7 @@ export async function chooseCompany(companyId: string) {
   set({ company, busy: true });
   await ensureDevice();
   await refresh();
+  void checkBirthday();
   // null: not accepted yet. undefined: an older server without consent; it does not ask.
   set({ phase: company.monitoring_consent_at === null ? "acknowledge" : "ready" });
   set({ busy: false });
@@ -248,6 +299,19 @@ async function ensureDevice() {
     const cached = await store.get(`device:${c.company_id}`);
     if (cached) set({ device: JSON.parse(cached) });
   }
+}
+
+/** On the person's birthday, the app shows a wish from their company's admin. */
+async function checkBirthday() {
+  const c = state.company, b = state.user?.birthday;
+  if (!c || !b) return set({ birthday: null });
+  if (localDate(Date.now(), c.timezone).slice(5) !== b.slice(5)) return set({ birthday: null });
+  const { data } = await supabase.rpc("company_sender", { p_company: c.company_id });
+  set({ birthday: { from: (data as string | null) ?? null } });
+}
+
+export function dismissBirthday() {
+  set({ birthday: null });
 }
 
 /** The one-time agreement to share work activity with the company (also offered on the web). */
@@ -351,10 +415,21 @@ export function pause() {
   return act("pause_tracking", {}, () => open("idle", null, at), at);
 }
 export async function clockOut() {
-  // One screenshot at clock-out, taken while the work entry is still open. Never blocks for long.
-  if (statusOf(state.entries) === "working") await Promise.race([captureNow(), sleep(8_000)]);
+  // One screenshot at clock-out, taken while the day is still open. Never blocks for long.
+  if (statusOf(state.entries) !== "clocked_out") await Promise.race([captureNow(), sleep(8_000)]);
   const at = Date.now();
-  return act("clock_out", {}, () => closeOpen(at), at);
+  await act("clock_out", {}, () => closeOpen(at), at);
+  await lock();
+}
+
+/** After clock-out the app signs the person out of the tracker screen. Their sign-in is kept on this computer. */
+async function lock() {
+  await flushActivity();
+  await queueDrained(10_000);
+  stopLoops();
+  await store.set("locked", "1");
+  set({ phase: "locked", busy: false, notice: null, capture: { nextAt: null, lastAt: null, lastSkip: null } });
+  await setTrayStatus("DreamPulse · clocked out");
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -468,6 +543,15 @@ async function poll() {
       cur.seconds += POLL_MS / 1000;
       appSeconds.set(key, cur);
     }
+    const domain = w && p?.track_websites && !isPrivateWindow(w.app_name, w.title) ? siteFromWindow(w.app_name, w.title) : null;
+    if (domain) {
+      const hour = new Date();
+      hour.setMinutes(0, 0, 0);
+      const key = `${hour.getTime()}|${domain}`;
+      const cur = siteSeconds.get(key) ?? { at: hour.toISOString(), domain, seconds: 0 };
+      cur.seconds += POLL_MS / 1000;
+      siteSeconds.set(key, cur);
+    }
   }
   if (Date.now() - minuteStart >= 60_000) {
     if (statusOf(state.entries) === "working") samples.push({ started_at: new Date(minuteStart).toISOString(), seconds: 60, active_seconds: Math.min(60, activeSecondsThisMinute) });
@@ -478,16 +562,12 @@ async function poll() {
 }
 
 async function flushActivity() {
-  if (!samples.length && !appSeconds.size) return;
-  const s = samples.splice(0), apps = [...appSeconds.values()];
+  if (!state.company || (!samples.length && !appSeconds.size && !siteSeconds.size)) return;
+  const s = samples.splice(0), apps = [...appSeconds.values()], sites = [...siteSeconds.values()];
   appSeconds.clear();
-  await store.enqueue("record_activity", { p_company: state.company!.company_id, p_device: state.device?.id, p_samples: s, p_apps: apps, p_sites: [] });
+  siteSeconds.clear();
+  await store.enqueue("record_activity", { p_company: state.company.company_id, p_device: state.device?.id, p_samples: s, p_apps: apps, p_sites: sites });
   void flush();
-}
-
-function insideWorkWindow(now: number) {
-  const sh = state.shift;
-  return !sh || (now >= sh.startAt && now <= sh.endAt);
 }
 
 async function maybeCapture() {
@@ -495,9 +575,10 @@ async function maybeCapture() {
   const now = Date.now();
   if (!p?.screenshots_enabled || state.device?.status !== "active") return set((s) => ({ capture: { ...s.capture, nextAt: null } }));
   const interval = (p.capture_interval_minutes ?? POLICY_DEFAULTS.captureIntervalMinutes) * 60_000;
+  if (statusOf(state.entries) === "clocked_out") return set((s) => ({ capture: { ...s.capture, nextAt: null } }));
   if (state.capture.nextAt === null) {
-    // Random offset inside the first interval so captures are not predictable to the second.
-    return set((s) => ({ capture: { ...s.capture, nextAt: now + Math.round(interval * (0.3 + Math.random() * 0.7)) } }));
+    // Opened while already clocked in (a restart): take one shortly, then every interval.
+    return set((s) => ({ capture: { ...s.capture, nextAt: now + Math.min(interval, 60_000) } }));
   }
   if (now < state.capture.nextAt) return;
   set((s) => ({ capture: { ...s.capture, nextAt: now + interval } }));
@@ -519,16 +600,17 @@ async function shoot(now: number) {
   const w = await activeWindow();
   const decision = decideCapture({
     screenshotsEnabled: true,
-    status: status === "on_break" ? "on_break" : status,
-    insideWorkWindow: insideWorkWindow(now),
-    workWindowOnly: p.work_window_only,
+    status,
+    // The window is clock-in to clock-out: being clocked in is the whole condition.
+    insideWorkWindow: true,
+    workWindowOnly: false,
     privateWindow: w ? isPrivateWindow(w.app_name, w.title) : false,
     skipPrivateWindows: p.skip_private_windows,
   });
   if (!decision.capture) {
     if (decision.skip) set((s) => ({ capture: { ...s.capture, lastSkip: decision.skip } }));
     // Skips during work are recorded so the employee and admin see a gap was intentional.
-    if (decision.skip === "private_window" && status === "working") {
+    if (decision.skip === "private_window" && status !== "clocked_out") {
       await supabase.rpc("record_capture", { p_company: state.company!.company_id, p_device: state.device!.id, p_captured_at: new Date(now).toISOString(), p_storage_path: null as unknown as string, p_skipped_reason: decision.skip });
     }
     return;
@@ -543,7 +625,7 @@ async function shoot(now: number) {
     if (up.error) return;
     const { error } = await supabase.rpc("record_capture", {
       p_company: c.company_id, p_device: state.device!.id, p_captured_at: new Date(now).toISOString(), p_storage_path: path, p_skipped_reason: null as unknown as string,
-      p_app_name: w?.app_name?.slice(0, 120), p_width: shot.width, p_height: shot.height, p_bytes: shot.bytes,
+      p_app_name: w?.app_name?.slice(0, 120), p_domain: w && p.track_websites ? (siteFromWindow(w.app_name, w.title) ?? undefined) : undefined, p_width: shot.width, p_height: shot.height, p_bytes: shot.bytes,
     });
     if (error) await supabase.storage.from("captures").remove([path]);
     else set((s) => ({ capture: { ...s.capture, lastAt: now, lastSkip: null } }));

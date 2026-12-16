@@ -24,6 +24,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         userId={session.user_id}
         initialName={session.profile?.full_name ?? session.full_name}
         initialPhone={session.profile?.phone ?? ""}
+        initialBirthday={session.profile?.date_of_birth ?? ""}
         photo={await myAvatar(await getSupabase(), session.profile?.avatar_path)}
         next={target}
         isAdmin={isAdmin}

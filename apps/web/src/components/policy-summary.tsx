@@ -11,7 +11,7 @@ export function PolicyFacts({ policy }: { policy: Pick<Row<"capture_policies">, 
     `Whether you are active: no input for ${minSec(policy.idle_warning_seconds)} shows a warning, ${minSec(policy.auto_break_seconds)} starts an automatic break`,
     ...(policy.screenshots_enabled
       ? [
-          `Screenshots at clock-in, at clock-out and every ${policy.capture_interval_minutes} minutes while you are working, kept for ${policy.retention_days} days, then deleted`,
+          `Screenshots from clock-in to clock-out, every ${policy.capture_interval_minutes} minutes, breaks included, kept for ${policy.retention_days} days, then deleted`,
           "You can see every screenshot of your screen in your own dashboard",
         ]
       : []),
@@ -47,7 +47,7 @@ export function PolicyFacts({ policy }: { policy: Pick<Row<"capture_policies">, 
           ))}
         </ul>
         <p className="mt-4 text-xs leading-relaxed text-faint">
-          {policy.work_window_only ? "Tracking runs only between clock-in and clock-out. " : ""}
+          Tracking runs only between clock-in and clock-out.{" "}
           {policy.skip_private_windows ? "Private and incognito windows are skipped. " : ""}
         </p>
       </div>

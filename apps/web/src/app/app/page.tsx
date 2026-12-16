@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BrandIcon } from "@/components/brand-icon";
+import { BrandIcon, appLabel } from "@/components/brand-icon";
 import { TeamPulse } from "@/components/admin/team-pulse";
 import { AppWindow, ArrowRight, CalendarCheck, Clock3, FolderKanban, FileDown, Inbox, UserPlus, UsersRound } from "lucide-react";
 import { greeting, hm, localParts, percent, hhmm } from "@dreampulse/core";
@@ -15,7 +15,13 @@ import { LIVE_TONE, loadCompanyToday } from "@/lib/data/admin";
 import { loadSetup } from "@/lib/data/setup";
 import { adminCounts } from "@/lib/data/admin-counts";
 import { CORRECTION_LABEL, LIVE_LABEL, fmtDate } from "@/lib/labels";
-import { requireArea } from "@/lib/session";
+import { companyFeatures, requireArea } from "@/lib/session";
+import { BirthdaysPanel } from "@/components/birthdays";
+import { LatestCaptures, type LatestCapture } from "@/components/admin/latest-captures";
+import { loadBirthdays } from "@/lib/data/birthdays";
+import { adminClient } from "@/lib/supabase/admin";
+import { CAPTURES_BUCKET } from "@dreampulse/db";
+import { dayBounds, localDate } from "@dreampulse/core";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -23,10 +29,25 @@ export default async function AdminDashboard() {
   const { session, supabase, company } = await requireArea("app");
   const d = await loadCompanyToday(supabase, company);
   const C = company.company_id;
-  const [leave, corrections] = await Promise.all([
+  const { start: dayStart } = dayBounds(localDate(Date.now(), company.timezone), company.timezone);
+  const [leave, corrections, birthdays, shots, policy, features] = await Promise.all([
     supabase.from("leave_requests").select("id, user_id, starts_on, ends_on, days, type:leave_types(name)").eq("company_id", C).eq("status", "pending").order("created_at").limit(4),
     supabase.from("time_corrections").select("id, user_id, kind, work_date, minutes").eq("company_id", C).eq("status", "pending").order("created_at").limit(4),
+    loadBirthdays(supabase, C, 7),
+    supabase.from("captures").select("user_id, captured_at, storage_path, app_name, domain").eq("company_id", C).is("deleted_at", null).not("storage_path", "is", null).gte("captured_at", dayStart.toISOString()).order("captured_at", { ascending: false }).limit(400),
+    supabase.from("capture_policies").select("screenshots_enabled, capture_interval_minutes").eq("company_id", C).eq("status", "active").maybeSingle(),
+    companyFeatures(C),
   ]);
+  // Newest screenshot per person today; the list is already limited to this company by row security.
+  const newest = new Map<string, { at: string; path: string; app: string | null; domain: string | null; count: number }>();
+  for (const c of shots.data ?? []) {
+    const cur = newest.get(c.user_id);
+    if (cur) cur.count += 1;
+    else newest.set(c.user_id, { at: c.captured_at, path: c.storage_path!, app: c.app_name, domain: c.domain, count: 1 });
+  }
+  const shotPaths = [...newest.values()].map((n) => n.path);
+  const signedShots = shotPaths.length ? ((await adminClient().storage.from(CAPTURES_BUCKET).createSignedUrls(shotPaths, 900)).data ?? []) : [];
+  const shotUrl = new Map(signedShots.filter((x) => x.path && x.signedUrl).map((x) => [x.path!, x.signedUrl]));
   const nameOf = new Map(d.members.map((m) => [m.user_id, m.name]));
   const photoOf = new Map(d.members.map((m) => [m.user_id, m.avatar]));
   const approvals = [
@@ -42,6 +63,7 @@ export default async function AdminDashboard() {
   const first = session.full_name.split(" ")[0];
   const nowLabel = hhmm(d.now, d.tz);
   const nowSlot = d.coverage.filter((c) => c.clockedIn !== null).at(-1)?.label;
+  const latest: LatestCapture[] = [...newest.entries()].map(([uid, n]) => ({ userId: uid, name: nameOf.get(uid) ?? "Former member", avatar: photoOf.get(uid) ?? null, url: shotUrl.get(n.path) ?? null, at: n.at, app: n.app, domain: n.domain, count: n.count })).sort((a, b) => a.name.localeCompare(b.name));
   const roster = [...d.roster].sort((a, b) => {
     const order = ["working", "on_break", "auto_break", "idle", "not_started", "on_leave", "offline"];
     return order.indexOf(a.live?.status ?? "not_started") - order.indexOf(b.live?.status ?? "not_started") || a.name.localeCompare(b.name);
@@ -82,9 +104,13 @@ export default async function AdminDashboard() {
         <StatCard label="Pending approvals" value={pendingTotal} icon={<Inbox />} note={pendingTotal ? "Waiting for you" : "All clear"} tone={pendingTotal ? "warn" : "muted"} className="sm:col-span-2 lg:col-span-1" />
       </div>
 
+      <BirthdaysPanel className="mt-4" list={birthdays.list} me={session.user_id} admin />
+
       <div className="mt-4">
         <TeamPulse roster={d.roster} now={d.now} />
       </div>
+
+      {features.has("screenshots") ? <LatestCaptures className="mt-4" items={latest} tz={d.tz} interval={policy.data?.capture_interval_minutes ?? null} on={!!policy.data?.screenshots_enabled} /> : null}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.75fr_1fr]">
         <Panel title="Attendance and coverage" subtitle="Clocked in versus scheduled, every 30 minutes" action={<span className="hidden items-center gap-4 text-xs text-muted sm:flex"><span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-primary" />Clocked in</span><span className="flex items-center gap-1.5"><span className="h-0 w-4 border-t-2 border-dashed border-[#8b8b94]" />Scheduled</span></span>}>
@@ -211,7 +237,7 @@ export default async function AdminDashboard() {
                 <BrandIcon name={a.name} size={32} />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1.5 flex justify-between gap-2 text-[13.5px]">
-                    <span className="truncate text-fg">{a.name}</span>
+                    <span className="truncate text-fg">{appLabel(a.name)}</span>
                     <span className="text-muted tabular">{hm(a.seconds)}</span>
                   </div>
                   <Progress value={a.seconds} max={d.apps[0]!.seconds} label={`${a.name} time`} height={4} />

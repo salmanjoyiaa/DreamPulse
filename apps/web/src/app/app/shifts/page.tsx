@@ -28,6 +28,9 @@ export default async function ShiftsPage() {
     supabase.from("shift_assignments").select("user_id, shift_id").eq("company_id", C).is("effective_to", null),
   ]);
   const nameOf = new Map(members.map((m) => [m.user_id, m.name]));
+  // Personal timetables (one person's own hours) are edited on that person's page.
+  const personal = (shifts.data ?? []).filter((x) => (x as { personal_for?: string | null }).personal_for);
+  const sharedShifts = (shifts.data ?? []).filter((x) => !(x as { personal_for?: string | null }).personal_for);
   const onShift = (id: string) => (assignments.data ?? []).filter((a) => a.shift_id === id && nameOf.has(a.user_id)).map((a) => a.user_id);
   const unassigned = members.filter((m) => !(assignments.data ?? []).some((a) => a.user_id === m.user_id));
   const memberOptions = members.map((m) => ({ value: m.user_id, label: m.name }));
@@ -41,13 +44,13 @@ export default async function ShiftsPage() {
           {unassigned.length > 4 ? ` and ${unassigned.length - 4} more` : ""}. Without one, their day has no goal and lateness is not tracked.
         </p>
       ) : null}
-      {(shifts.data ?? []).length === 0 ? (
+      {sharedShifts.length === 0 ? (
         <Panel>
           <EmptyState icon={<CalendarClock />} title="No shifts yet" description="Create a shift to set working hours." />
         </Panel>
       ) : (
         <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
-          {(shifts.data ?? []).map((s) => {
+          {sharedShifts.map((s) => {
             const people = onShift(s.id);
             return (
               <li key={s.id} className="card flex flex-col p-6">
@@ -84,6 +87,23 @@ export default async function ShiftsPage() {
           })}
         </ul>
       )}
+    {personal.length ? (
+        <Panel className="mt-5" title="Own hours" subtitle="People with a personal timetable. Change it on their page.">
+          <ul className="divide-y divide-border">
+            {personal.map((p) => {
+              const uid = (p as { personal_for?: string | null }).personal_for!;
+              return (
+                <li key={p.id} className="flex items-center justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0">
+                  <a href={`/app/people/${uid}`} className="text-fg underline-offset-4 hover:underline">{nameOf.get(uid) ?? p.name}</a>
+                  <span className="text-muted tabular">
+                    {p.starts_at.slice(0, 5)}–{p.ends_at.slice(0, 5)} · {ORDER.filter((d) => p.weekdays.includes(d)).map((d) => DAYS[d]).join(" ")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+      ) : null}
     </>
   );
 }

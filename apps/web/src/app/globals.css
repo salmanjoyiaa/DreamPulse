@@ -201,3 +201,22 @@ main tbody tr:hover { background-color: rgb(255 255 255 / 0.028); }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+
+/* Birthday card: a few slow, soft confetti specks. */
+.dp-confetti {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 30%, rgb(250 100 54 / .55) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 22%, rgb(250 172 54 / .6) 0 2px, transparent 3px),
+    radial-gradient(circle at 64% 78%, rgb(167 139 250 / .6) 0 2px, transparent 3px),
+    radial-gradient(circle at 30% 82%, rgb(52 211 153 / .5) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 90% 60%, rgb(96 165 250 / .55) 0 1.5px, transparent 2.5px);
+  animation: dp-float 9s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes dp-float {
+  from { transform: translateY(4px); }
+  to { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) { .dp-confetti { animation: none; } }

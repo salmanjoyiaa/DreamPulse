@@ -21,3 +21,16 @@ body {
 :root, .dark { --dp-font-sans: "Geist Variable", "Segoe UI", ui-sans-serif, system-ui, sans-serif; --dp-font-display: var(--dp-font-sans); }
 .tabular { font-variant-numeric: tabular-nums; }
 input, textarea { user-select: text; }
+
+/* Live pulse: the heartbeat sweeps right to left like a monitor; a ring ripples from the "now" dot. */
+@keyframes dp-sweep { from { transform: translateX(0); } to { transform: translateX(-600px); } }
+.dp-sweep { animation: dp-sweep 5s linear infinite; }
+@keyframes dp-ring-out { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(3.2); } }
+.dp-ring { animation: dp-ring-out 1.8s ease-out infinite; }
+@keyframes dp-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.dp-fade-up { animation: dp-fade-up .35s ease both; }
+@media (prefers-reduced-motion: reduce) { .dp-sweep, .dp-ring { animation: none; } }
+
+/* Maximised on a large screen: everything scales up a step. */
+@media (min-width: 1500px) and (min-height: 860px) { html { font-size: 17px; } }
+@media (min-width: 1800px) and (min-height: 980px) { html { font-size: 18.5px; } }

@@ -33,6 +33,7 @@ export function RealtimeRefresh({ companyId, minIntervalMs = 4000, pollMs = 60_0
         sb
           .channel(`live:${companyId}`)
           .on("postgres_changes", { event: "*", schema: "dreampulse", table: "live_status", filter: `company_id=eq.${companyId}` }, refresh)
+          .on("postgres_changes", { event: "INSERT", schema: "dreampulse", table: "captures", filter: `company_id=eq.${companyId}` }, refresh)
           .subscribe((status) => setState(status === "SUBSCRIBED" ? "live" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "offline" : "connecting")),
       () => setState("offline"),
     );

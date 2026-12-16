@@ -1,9 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Building2, ShieldCheck } from "lucide-react";
+import { ArrowRight, Building2, Moon, ShieldCheck } from "lucide-react";
 import { NEVER_COLLECTED } from "@dreampulse/config";
-import { Button, Field, Input, Logo } from "@dreampulse/ui";
+import { Avatar, Button, Field, Input, Logo } from "@dreampulse/ui";
 import { configured, WEB_URL } from "./lib/config";
-import { acknowledge, boot, chooseCompany, signIn, signOut, tracker } from "./lib/tracker";
+import { acknowledge, boot, chooseCompany, forgetAccount, signIn, signOut, tracker, unlock } from "./lib/tracker";
+import { LivePulse } from "./components/live-pulse";
 import { TrackerView } from "./components/tracker-view";
 import { useUpdater } from "./lib/updater";
 
@@ -21,6 +22,7 @@ export function App() {
   if (!configured) return <Centered title="DreamPulse is not configured" body="This build is missing its server settings. Install the official release from your company." />;
   if (s.phase === "boot") return <Centered title="Starting DreamPulse" body={s.notice ?? "Loading your day…"} />;
   if (s.phase === "signed_out") return <SignIn notice={s.notice} />;
+  if (s.phase === "locked") return <Locked />;
   if (s.phase === "admin") return <AdminNotice />;
   if (s.phase === "choose_company") return <ChooseCompany />;
   if (s.phase === "acknowledge") return <Acknowledge />;
@@ -67,16 +69,61 @@ function Centered({ title, body }: { title: string; body: string }) {
   );
 }
 
+/** After clock-out: the person is signed out of the tracker, and continues with one click. */
+function Locked() {
+  const s = useTracker();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const name = s.remembered?.name ?? s.user?.name ?? null;
+  return (
+    <Frame>
+      <div className="dp-fade-up text-center">
+        <Logo size={36} className="justify-center" />
+        <div className="mt-8 flex justify-center">
+          <Avatar name={name ?? "?"} size={72} />
+        </div>
+        <h1 className="mt-5 text-2xl font-semibold tracking-tight text-fg">{name ? `See you next time, ${name.split(" ")[0]}` : "You are clocked out"}</h1>
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-sm text-muted">
+          <Moon className="size-4" aria-hidden="true" /> You are clocked out. Nothing is recorded now.
+        </p>
+        <LivePulse status="clocked_out" height={40} className="mt-6" />
+        {error ? <p role="alert" className="mt-4 text-sm text-danger">{error}</p> : null}
+        <Button
+          size="lg"
+          className="mt-6 w-full"
+          loading={pending}
+          onClick={async () => {
+            setPending(true);
+            setError(await unlock());
+            setPending(false);
+          }}
+        >
+          Continue as {name?.split(" ")[0] ?? "you"} <ArrowRight />
+        </Button>
+        <div className="mt-4 flex justify-center gap-4 text-xs">
+          <button type="button" className="text-muted underline-offset-4 hover:text-fg hover:underline" onClick={() => void signOut()}>
+            Use another account
+          </button>
+          <button type="button" className="text-muted underline-offset-4 hover:text-fg hover:underline" onClick={() => void forgetAccount()}>
+            Forget me on this computer
+          </button>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
 function SignIn({ notice }: { notice: string | null }) {
-  const [identifier, setIdentifier] = useState("");
+  const remembered = useTracker().remembered;
+  const [identifier, setIdentifier] = useState(remembered?.identifier ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(notice);
   const [pending, setPending] = useState(false);
   return (
     <Frame>
       <Logo size={40} />
-      <h1 className="mt-8 text-2xl font-semibold tracking-tight text-fg">Sign in to start tracking</h1>
-      <p className="mt-2 text-sm text-muted">Use the details your admin gave you. Nothing is recorded until you clock in.</p>
+      <h1 className="mt-8 text-2xl font-semibold tracking-tight text-fg">{remembered?.name ? `Welcome back, ${remembered.name.split(" ")[0]}` : "Sign in to start tracking"}</h1>
+      <p className="mt-2 text-sm text-muted">{remembered ? "Enter your password to continue. You stay signed in on this computer after that." : "Use the details your admin gave you. Nothing is recorded until you clock in."}</p>
       <form
         className="mt-8 space-y-4"
         onSubmit={async (e) => {
@@ -92,10 +139,10 @@ function SignIn({ notice }: { notice: string | null }) {
           </p>
         ) : null}
         <Field label="Email or company / username" htmlFor="identifier" hint="For example dream-stays / daniel.reyes">
-          <Input id="identifier" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} required autoFocus />
+          <Input id="identifier" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} required autoFocus={!remembered} />
         </Field>
         <Field label="Password" htmlFor="password">
-          <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus={!!remembered} />
         </Field>
         <Button type="submit" size="lg" className="w-full" loading={pending}>
           Sign in
@@ -144,7 +191,7 @@ function Acknowledge() {
     p?.track_apps !== false ? "The apps you use and for how long." : null,
     p?.track_websites ? "The website domains you visit, never full addresses." : null,
     p?.screenshots_enabled
-      ? `Screenshots of your screen at clock-in, at clock-out and every ${p.capture_interval_minutes} minutes while you work, kept for ${p.retention_days} days.`
+      ? `Screenshots of your screen from clock-in to clock-out, every ${p.capture_interval_minutes} minutes, breaks included, kept for ${p.retention_days} days.`
       : "Screenshots of your screen while you work, if your company turns them on.",
   ].filter(Boolean) as string[];
   return (

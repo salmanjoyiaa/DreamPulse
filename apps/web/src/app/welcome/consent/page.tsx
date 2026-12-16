@@ -28,7 +28,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
     ...(policy?.track_apps !== false ? ["The apps you use and for how long"] : []),
     ...(policy?.track_websites ? ["The website domains you visit (for example docs.google.com)"] : []),
     policy?.screenshots_enabled
-      ? `Screenshots of your screen at clock-in, at clock-out and every ${policy.capture_interval_minutes} minutes while you work, kept for ${policy.retention_days} days`
+      ? `Screenshots of your screen from clock-in to clock-out, every ${policy.capture_interval_minutes} minutes, breaks included, kept for ${policy.retention_days} days`
       : "Screenshots of your screen while you work, if your company turns them on",
   ];
 

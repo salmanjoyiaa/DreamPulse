@@ -48,7 +48,7 @@ export default async function MyCapturesPage({ searchParams }: { searchParams: P
         title="My captures"
         description={
           policy.data?.screenshots_enabled
-            ? `At clock-in, clock-out and every ${policy.data.capture_interval_minutes} min while you work · deleted after ${policy.data.retention_days} days · only you and your company’s admins can see them`
+            ? `Every ${policy.data.capture_interval_minutes} min from clock-in to clock-out · deleted after ${policy.data.retention_days} days · only you and your company’s admins can see them`
             : "Screen captures are off for your company"
         }
       />
@@ -67,7 +67,7 @@ export default async function MyCapturesPage({ searchParams }: { searchParams: P
             <EmptyState
               icon={<Camera />}
               title="No captures on this day"
-              description={policy.data?.screenshots_enabled ? "Captures happen only while you are clocked in and working." : "Your company does not take screen captures."}
+              description={policy.data?.screenshots_enabled ? "Captures happen only while you are clocked in." : "Your company does not take screen captures."}
             />
           ) : (
             <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-4">

@@ -151,8 +151,9 @@ export async function loadToday(sb: DreamPulseClient, company: MembershipContext
       .eq("company_id", C)
       .eq("user_id", userId)
       .is("deleted_at", null)
+      .gte("captured_at", start.toISOString())
       .order("captured_at", { ascending: false })
-      .limit(6);
+      .limit(11);
     const rows = data ?? [];
     const paths = rows.map((r) => r.storage_path).filter((p): p is string => !!p);
     const signed = paths.length ? (await sb.storage.from(CAPTURES_BUCKET).createSignedUrls(paths, 300)).data ?? [] : [];

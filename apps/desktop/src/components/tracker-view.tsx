@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import { CircleStop, Coffee, Eye, Lock, LogOut, Pause, Play, RefreshCw, Search, WifiOff } from "lucide-react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Cake, CircleStop, Coffee, Eye, Lock, LogOut, Pause, Play, RefreshCw, Search, WifiOff, X } from "lucide-react";
 import { NEVER_COLLECTED } from "@dreampulse/config";
 import { buildSegments, clock, hm, idleProgress, minSec, percent } from "@dreampulse/core";
-import { Button, Chip, Dialog, DialogContent, Kbd, Logo, Pulse, Ring, cn, type ChipTone } from "@dreampulse/ui";
+import { Avatar, Button, Chip, Dialog, DialogContent, Kbd, Logo, Pulse, Ring, cn, type ChipTone } from "@dreampulse/ui";
+import { LivePulse } from "./live-pulse";
 import { useTracker } from "../app";
 import { APP_VERSION } from "../lib/native";
 import {
   clockIn,
   clockOut,
   currentProject,
+  dismissBirthday,
   dismissNotice,
   pause,
   projectRunSeconds,
@@ -29,6 +31,19 @@ function useNow(ms = 1000) {
     return () => clearInterval(t);
   }, [ms]);
   return now;
+}
+
+/** Wide (maximised) layout from 900 px; below that the compact window. */
+const WIDE = "(min-width: 900px)";
+function useWide() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(WIDE);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(WIDE).matches,
+  );
 }
 
 const STATUS: Record<Status, { label: string; tone: ChipTone }> = {
@@ -89,6 +104,26 @@ export function TrackerView() {
   const autoBreak = policy?.auto_break_seconds ?? 300;
   const filtered = s.projects.filter((p) => !query || `${p.name} ${p.code}`.toLowerCase().includes(query.toLowerCase()));
 
+  const wide = useWide();
+  const collectedDialog = <CollectedDialog open={collectedOpen} onOpenChange={setCollectedOpen} />;
+  if (!wide) {
+    return (
+      <Compact
+        status={status}
+        now={now}
+        work={t.work}
+        logged={t.logged}
+        breaks={t.breaks}
+        goal={goal}
+        active={active}
+        onPick={(id) => (status === "clocked_out" ? setSelected(id) : void switchProject(id))}
+        onCollected={() => setCollectedOpen(true)}
+      >
+        {collectedDialog}
+      </Compact>
+    );
+  }
+
   return (
     <div className="page-glow flex h-full flex-col">
       <header className="glass relative flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
@@ -121,7 +156,9 @@ export function TrackerView() {
         </div>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 min-[901px]:grid-cols-[256px_1fr_280px]">
+      <BirthdayBanner />
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 min-[901px]:grid-cols-[256px_1fr_280px] min-[1500px]:grid-cols-[300px_1fr_340px]">
         {/* Projects */}
         <aside className="flex min-h-0 flex-col border-r border-border bg-white/[.012] p-3.5 max-[900px]:hidden" aria-label="Projects">
           <label className="relative block">
@@ -167,7 +204,8 @@ export function TrackerView() {
           <p className="tabular mt-1 text-[clamp(60px,8vw,96px)] leading-none font-semibold tracking-[-0.05em] text-fg" role="timer" aria-live="off" aria-label={`Worked ${hm(t.work)} today`}>
             {clock(t.work)}
           </p>
-          <div className="card mt-6 flex items-stretch px-5 py-3.5">
+          <LivePulse status={status} height={56} className="mt-4 max-w-[560px]" />
+          <div className="card mt-4 flex items-stretch px-5 py-3.5">
             <div className="min-w-0 pr-5">
               <p className="text-xs text-muted">Project</p>
               <p className="mt-1 max-w-[220px] truncate text-[15px] text-fg max-[900px]:hidden">{projectName}</p>
@@ -281,22 +319,7 @@ export function TrackerView() {
 
       <StatusBar now={now} />
 
-      <Dialog open={collectedOpen} onOpenChange={setCollectedOpen}>
-        <DialogContent title="What DreamPulse collects" description={s.company?.company_name}>
-          <ul className="list-disc space-y-2 pl-5 text-sm text-fg">
-            <li>Clock-in, breaks and project time, only while you are clocked in.</li>
-            <li>Keyboard or mouse activity per minute: yes or no, never what you typed.</li>
-            {policy?.track_apps ? <li>Names of the apps you use. Window titles stay on this computer.</li> : null}
-            {policy?.screenshots_enabled ? <li>Screenshots at clock-in, at clock-out and every {policy.capture_interval_minutes} minutes while you work. You can see each one in your dashboard.</li> : <li>No screenshots.</li>}
-          </ul>
-          <p className="mt-5 text-sm font-medium text-fg">Never collected</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
-            {NEVER_COLLECTED.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
-        </DialogContent>
-      </Dialog>
+      {collectedDialog}
     </div>
   );
 }
@@ -325,5 +348,177 @@ function StatusBar({ now }: { now: number }) {
         <span>v{APP_VERSION}</span>
       </div>
     </footer>
+  );
+}
+
+function CollectedDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const s = useTracker();
+  const policy = s.policy;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent title="What DreamPulse collects" description={s.company?.company_name}>
+        <ul className="list-disc space-y-2 pl-5 text-sm text-fg">
+          <li>Clock-in, breaks and project time, only while you are clocked in.</li>
+          <li>Keyboard or mouse activity per minute: yes or no, never what you typed.</li>
+          {policy?.track_apps ? <li>Names of the apps you use. Window titles stay on this computer.</li> : null}
+          {policy?.track_websites ? <li>The website domains you visit, never full addresses.</li> : null}
+          {policy?.screenshots_enabled ? <li>Screenshots from clock-in to clock-out, every {policy.capture_interval_minutes} minutes, breaks included. You can see each one in your dashboard.</li> : <li>No screenshots.</li>}
+        </ul>
+        <p className="mt-5 text-sm font-medium text-fg">Never collected</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
+          {NEVER_COLLECTED.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function BirthdayBanner() {
+  const s = useTracker();
+  if (!s.birthday || !s.user) return null;
+  return (
+    <div role="status" className="dp-fade-up relative flex items-center gap-3 overflow-hidden border-b border-primary/25 bg-[linear-gradient(90deg,rgba(250,100,54,.16),rgba(250,172,54,.08))] px-4 py-2.5">
+      <Cake className="size-5 shrink-0 text-primary" aria-hidden="true" />
+      <p className="min-w-0 flex-1 text-[13px] text-fg">
+        <span className="font-semibold">Happy birthday, {s.user.name.split(" ")[0]}!</span>{" "}
+        <span className="text-muted">
+          Wishing you a wonderful year ahead{s.birthday.from ? ` — ${s.birthday.from}, ${s.company?.company_name}` : ` — ${s.company?.company_name}`}
+        </span>
+      </p>
+      <button type="button" aria-label="Dismiss" onClick={dismissBirthday} className="grid size-7 place-items-center rounded-md text-muted hover:bg-white/5 hover:text-fg">
+        <X className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+/** The small window: everything for the day in one column, like the homepage preview. */
+function Compact({ status, now, work, logged, breaks, goal, active, onPick, onCollected, children }: {
+  status: Status; now: number; work: number; logged: number; breaks: number; goal: number; active: string | null;
+  onPick: (id: string) => void; onCollected: () => void; children: React.ReactNode;
+}) {
+  const s = useTracker();
+  const name = s.user?.name ?? "";
+  const pct = percent(work, goal);
+  const autoBreak = s.policy?.auto_break_seconds ?? 300;
+  const warning = s.idle.state === "warning" && status === "working";
+  return (
+    <div className="page-glow flex h-full flex-col">
+      <header className="glass flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3.5">
+        <Logo size={22} />
+        <div className="flex items-center gap-0.5">
+          <Button variant="ghost" size="icon-sm" aria-label="What is collected" onClick={onCollected}>
+            <Eye />
+          </Button>
+          <Button variant="ghost" size="icon-sm" aria-label="Sign out" onClick={() => void signOut()}>
+            <LogOut />
+          </Button>
+        </div>
+      </header>
+      {s.notice ? (
+        <div role="status" className="flex items-center justify-between gap-3 border-b border-warning/30 bg-warning/10 px-4 py-2 text-[13px] text-warning">
+          {s.notice}
+          <button type="button" className="text-xs underline" onClick={dismissNotice}>
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+      <BirthdayBanner />
+
+      <main id="main" className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-4 pb-4">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(70%_70%_at_50%_0%,rgba(250,100,54,.16),transparent_70%)]" aria-hidden="true" />
+        <div className="relative flex items-center gap-3">
+          <Avatar name={name || "?"} size={38} presence={status === "working" ? "online" : status === "clocked_out" ? "offline" : "break"} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14px] font-medium text-fg">{name}</p>
+            <p className="truncate text-[11.5px] text-muted">{s.company?.company_name}{s.shift ? ` · ${s.shift.name} ${s.shift.start}–${s.shift.end}` : ""}</p>
+          </div>
+          <Chip tone={STATUS[status].tone}>{STATUS[status].label}</Chip>
+        </div>
+
+        <div className="relative text-center">
+          <p className="tabular text-[clamp(44px,15vw,64px)] leading-none font-semibold tracking-[-0.05em] text-fg" role="timer" aria-live="off" aria-label={`Worked ${hm(work)} today`}>
+            {clock(work).slice(0, 5)}
+            <span className="text-[0.5em] text-muted">{clock(work).slice(5)}</span>
+          </p>
+          <p className="mt-1.5 text-[12px] text-muted">worked today{goal ? ` · goal ${hm(goal)}` : ""}</p>
+        </div>
+
+        <LivePulse status={status} height={48} />
+
+        <label className="block text-[11.5px] text-muted">
+          Project
+          <select
+            value={active ?? ""}
+            disabled={!s.projects.length}
+            onChange={(e) => onPick(e.target.value)}
+            className="mt-1 h-10 w-full truncate rounded-[10px] border border-border-strong bg-white/[.04] px-3 text-[14px] text-fg outline-none transition-colors hover:border-white/20 focus-visible:border-primary/70 disabled:opacity-60"
+          >
+            {active ? null : <option value="">{s.projects.length ? "No project" : "No projects assigned"}</option>}
+            {s.projects.map((p) => (
+              <option key={p.id} value={p.id} className="bg-[#17171a]">
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div className="grid grid-cols-2 gap-2">
+          {status === "clocked_out" ? (
+            <Button size="lg" className="col-span-2" onClick={() => void clockIn(active)}>
+              <Play /> Clock in
+            </Button>
+          ) : status === "working" ? (
+            <>
+              <Button size="lg" variant="secondary" onClick={() => void takeBreak()} aria-keyshortcuts="B">
+                <Coffee /> Break
+              </Button>
+              <Button size="lg" variant="secondary" onClick={() => void pause()} aria-keyshortcuts="P">
+                <Pause /> Pause
+              </Button>
+            </>
+          ) : (
+            <Button size="lg" className="col-span-2" onClick={() => void resume()}>
+              <Play /> Resume work
+            </Button>
+          )}
+          {status !== "clocked_out" ? (
+            <Button size="lg" variant="danger" className="col-span-2" onClick={() => void clockOut()}>
+              <CircleStop /> Clock out
+            </Button>
+          ) : null}
+        </div>
+
+        <dl className="grid grid-cols-3 gap-2">
+          <div className="card flex flex-col items-center gap-1 px-2 py-3">
+            <Ring value={pct} size={40} stroke={4} label={`${pct}% of today's goal`}>
+              <span className="text-[10px] font-semibold text-fg">{pct}%</span>
+            </Ring>
+            <dt className="text-[11px] text-muted">Goal</dt>
+          </div>
+          <div className="card flex flex-col items-center justify-center gap-1 px-2 py-3">
+            <dd className="tabular text-[17px] font-semibold text-fg">{hm(logged, { short: true })}</dd>
+            <dt className="text-[11px] text-muted">On projects</dt>
+          </div>
+          <div className="card flex flex-col items-center justify-center gap-1 px-2 py-3">
+            <dd className="tabular text-[17px] font-semibold text-fg">{hm(breaks, { short: true })}</dd>
+            <dt className="text-[11px] text-muted">Breaks</dt>
+          </div>
+        </dl>
+
+        {status === "working" ? (
+          <div className={cn("rounded-[12px] border px-3.5 py-2.5 text-[12px] transition-colors", warning ? "border-warning/40 bg-warning/10 text-warning" : "border-border text-muted")} role={warning ? "alert" : undefined}>
+            {warning ? `No input for a while. A break starts in ${minSec(Math.max(0, autoBreak - s.idle.seconds))}` : `Automatic break after ${Math.round(autoBreak / 60)} min without input`}
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-track" aria-hidden="true">
+              <div className={cn("h-full rounded-full transition-[width] duration-700", warning ? "bg-warning" : "bg-[image:var(--dp-gradient-button)]")} style={{ width: `${Math.max(2, idleProgress(s.idle.seconds, { warningSeconds: s.policy?.idle_warning_seconds ?? 240, autoBreakSeconds: autoBreak, autoResume: true }) * 100)}%` }} />
+            </div>
+          </div>
+        ) : null}
+      </main>
+      <StatusBar now={now} />
+      {children}
+    </div>
   );
 }

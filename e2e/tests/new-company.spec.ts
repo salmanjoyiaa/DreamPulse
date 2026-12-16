@@ -39,6 +39,11 @@ async function firstSignIn(browser: Browser, who: typeof admin, home: RegExp, la
   await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Full name").fill(who.name);
   await page.locator("#welcome-phone").fill("4155550123");
+  // The new employee's birthday is today (28 years ago), so the wishes show up below.
+  // "Today" in the company's time zone (the create-company form's default, Europe/Berlin).
+  const [y, md] = [Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric" }).format(new Date())), new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date()).slice(4)];
+  const today = `${y - 28}${md}`;
+  await page.locator("#welcome-birthday").fill(label === "employee" ? today : "1990-05-20");
   await snap(page, `${label}-2-welcome`);
   await page.getByRole("button", { name: /Continue/ }).click();
   if (home.source.includes("me")) {
@@ -140,6 +145,9 @@ test("the new employee signs in, accepts the tracking notice, clocks in and asks
   await employeePage.goto("/me/collected");
   await expect(employeePage.getByText(/^Accepted/).first()).toBeVisible();
   await employeePage.goto("/me");
+  // A birthday wish signed by the company's admin.
+  await expect(employeePage.getByRole("region", { name: "Birthday wish" })).toContainText(admin.name);
+  await snap(employeePage, "employee-3b-birthday");
   // The dashboard only shows time; the clock itself is in the desktop app.
   const state = (text: string) => expect(employeePage.locator("#main").getByText(text, { exact: true }).first()).toBeVisible();
   await state("Not clocked in");
@@ -177,6 +185,7 @@ test("the new employee signs in, accepts the tracking notice, clocks in and asks
 test("the admin sees the employee live and approves the leave", async () => {
   await adminPage.goto("/app");
   await expect(adminPage.getByText(employee.name).first()).toBeVisible();
+  await expect(adminPage.getByText(`Today is ${employee.name.split(" ")[0]}’s birthday`)).toBeVisible();
   await snap(adminPage, "admin-5-live");
   await adminPage.goto("/app/approvals?tab=leave");
   await snap(adminPage, "admin-6-approvals");
@@ -354,6 +363,24 @@ test("the admin edits an employee and adds a shift", async () => {
   await page.locator("#sh-end").fill("22:00");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("button", { name: "Edit Evening" })).toBeVisible();
+
+  // One person's own timetable, set from their page.
+  await page.goto("/app/people");
+  await page.getByRole("link", { name: new RegExp(employee.name) }).first().click();
+  await page.getByRole("button", { name: "Change timetable" }).click();
+  const tt = page.getByRole("dialog");
+  await tt.getByRole("radio", { name: "Own hours" }).click();
+  await tt.locator("#sched-start").fill("10:00");
+  await tt.locator("#sched-end").fill("18:00");
+  await tt.getByRole("button", { name: "Save timetable" }).click();
+  await expect(tt).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Working hours by day" })).toContainText("10:00");
+  await snap(page, "admin-7b-timetable");
+  await page.getByRole("button", { name: "Change timetable" }).click();
+  await page.getByRole("dialog").getByRole("radio", { name: "Company shift" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save timetable" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Working hours by day" })).not.toContainText("10:00");
 });
 
 test("the employee clocks out, and a correction reaches the admin", async () => {

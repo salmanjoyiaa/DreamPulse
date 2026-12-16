@@ -5,7 +5,9 @@ import { greeting, hm, hhmm, localParts, percent } from "@dreampulse/core";
 import { Button, Chip, EmptyState, Panel, Progress, StatCard, cn } from "@dreampulse/ui";
 import { WeekBars } from "@dreampulse/ui/charts";
 import { RealtimeRefresh } from "@/components/admin/realtime-refresh";
+import { BirthdaysPanel, MyBirthdayWish } from "@/components/birthdays";
 import { CaptureThumb } from "@/components/capture-thumb";
+import { loadBirthdays } from "@/lib/data/birthdays";
 import { JoinButton } from "@/components/meetings/meeting-live";
 import { MeetingRow } from "@/components/meetings/meeting-row";
 import { PageHeader } from "@/components/page-header";
@@ -33,12 +35,14 @@ export default async function MeDashboard({ searchParams }: { searchParams: Prom
   const d = await loadToday(supabase, company, session.user_id);
   const asked = (await searchParams).range;
   const range = reportRange(TABS.some((t) => t.value === asked) ? asked : "today", d.today);
-  const [report, meetings, device, features] = await Promise.all([
+  const [report, meetings, device, features, birthdays] = await Promise.all([
     loadMyReport(supabase, C, session.user_id, range.from, range.to),
     loadMyMeetings(supabase, C),
     supabase.from("devices").select("name, status, last_heartbeat_at").eq("company_id", C).eq("user_id", session.user_id).neq("status", "revoked").order("last_heartbeat_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle(),
     companyFeatures(C),
+    loadBirthdays(supabase, C, 7),
   ]);
+  const myBirthday = birthdays.list.some((b) => b.userId === session.user_id && b.daysAway === 0);
   const hour = localParts(d.now, d.tz).hour;
   const first = session.full_name.split(" ")[0];
   const openToday = d.open && d.open.company_id === C ? d.open : null;
@@ -71,6 +75,8 @@ export default async function MeDashboard({ searchParams }: { searchParams: Prom
         }
       />
 
+
+      {myBirthday ? <MyBirthdayWish name={session.full_name} from={birthdays.from} company={company.company_name} /> : null}
 
       <MonitorHero
         tz={d.tz}
@@ -110,24 +116,30 @@ export default async function MeDashboard({ searchParams }: { searchParams: Prom
         </Panel>
       </div>
 
+      <BirthdaysPanel className="mt-5" list={birthdays.list} me={session.user_id} admin={false} missingOwn={!session.profile?.date_of_birth} />
+
       {features.has("screenshots") ? (
         <Panel
           className="mt-5"
-          title="Latest screenshots"
-          subtitle={capturesOn ? `One every ${d.policy?.capture_interval_minutes} min while you work · deleted after ${d.policy?.retention_days} days` : "Your company has screenshots turned off"}
+          title="Today’s screenshots"
+          subtitle={capturesOn ? `Every ${d.policy?.capture_interval_minutes} min from clock-in to clock-out · deleted after ${d.policy?.retention_days} days` : "Your company has screenshots turned off"}
           action={<Button asChild variant="ghost" size="sm"><Link href="/me/captures">Open gallery <ArrowRight /></Link></Button>}
         >
           {!capturesOn ? (
             <EmptyState icon={<Camera />} title="Screenshots are off" description="Your company’s policy does not take any. See What is collected for details." className="py-8" />
           ) : d.captures.length === 0 ? (
-            <EmptyState icon={<Camera />} title="No screenshots yet" description="They are taken only while you are clocked in and working, never on breaks or in private windows." className="py-8" />
+            <EmptyState icon={<Camera />} title="No screenshots yet" description="They are taken from clock-in to clock-out, never while you are clocked out or in private windows." className="py-8" />
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-              {d.captures.map((c) => (
-                <li key={c.id} className="min-w-0">
+              {d.captures.map((c, i) => (
+                <li key={c.id} className={cn("min-w-0", i === 0 && "col-span-2 row-span-2")}>
                   <CaptureThumb url={c.url} skipped={c.skipped} alt={`Screenshot at ${hhmm(c.at, d.tz)}${c.app ? `, ${c.app}` : ""}`} />
                   <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-fg tabular">{hhmm(c.at, d.tz)}</span>
+                    <span className="flex items-center gap-1.5 text-fg tabular">
+                      {i === 0 ? <span className="size-1.5 rounded-full bg-success shadow-[0_0_8px_var(--dp-success)]" aria-hidden="true" /> : null}
+                      {hhmm(c.at, d.tz)}
+                      {i === 0 ? <span className="text-muted">· latest</span> : null}
+                    </span>
                     <span className="truncate text-muted">{c.skipped ? "Skipped" : (c.app ?? "")}</span>
                   </div>
                 </li>

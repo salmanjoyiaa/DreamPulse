@@ -7,9 +7,12 @@ import { updateAccount } from "@/lib/actions/onboarding";
 import { compressAvatar } from "@/lib/image/compress";
 import { browserClient } from "@/lib/supabase/browser";
 
+/** Latest date of birth accepted: 14 years ago. Fixed when the module loads, so rendering stays pure. */
+const LATEST_BIRTH_DATE = new Date(Date.now() - 14 * 365.25 * 86_400_000).toISOString().slice(0, 10);
+
 const COMPANY_ZONE = "company";
 
-export function ProfileForm({ userId, name, phone, timezone, photo, zones }: { userId: string; name: string; phone: string; timezone: string; photo: string | null; zones: string[] }) {
+export function ProfileForm({ userId, name, phone, birthday, timezone, photo, zones }: { userId: string; name: string; phone: string; birthday: string; timezone: string; photo: string | null; zones: string[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -46,7 +49,7 @@ export function ProfileForm({ userId, name, phone, timezone, photo, zones }: { u
               return;
             }
           }
-          const res = await updateAccount({ full_name: String(fd.get("full_name")), phone: String(fd.get("phone") ?? ""), timezone: zone === COMPANY_ZONE ? "" : zone, avatar_path });
+          const res = await updateAccount({ full_name: String(fd.get("full_name")), phone: String(fd.get("phone") ?? ""), timezone: zone === COMPANY_ZONE ? "" : zone, avatar_path, date_of_birth: String(fd.get("date_of_birth") ?? "") || null });
           setErrors(res.ok ? {} : (res.fieldErrors ?? {}));
           if (res.ok) {
             setFile(null);
@@ -78,7 +81,10 @@ export function ProfileForm({ userId, name, phone, timezone, photo, zones }: { u
         <Field label="Mobile number" htmlFor="phone" error={errors.phone} hint={errors.phone ? undefined : "With country code. Only your admins see it."}>
           <Input id="phone" name="phone" type="tel" autoComplete="tel" defaultValue={phone} placeholder="+14155550123" />
         </Field>
-        <Field label="Time zone" htmlFor="timezone" className="sm:col-span-2">
+        <Field label="Date of birth" htmlFor="date_of_birth" error={errors.date_of_birth} hint={errors.date_of_birth ? undefined : "For birthday wishes. Colleagues only see the day."}>
+          <Input id="date_of_birth" name="date_of_birth" type="date" defaultValue={birthday} min="1900-01-01" max={LATEST_BIRTH_DATE} autoComplete="bday" />
+        </Field>
+        <Field label="Time zone" htmlFor="timezone">
           <Select id="timezone" value={zone} onValueChange={setZone} options={[{ value: COMPANY_ZONE, label: "Same as my company" }, ...zones.map((z) => ({ value: z, label: z.replace(/_/g, " ") }))]} />
         </Field>
       </div>

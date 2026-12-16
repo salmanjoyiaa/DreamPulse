@@ -1,6 +1,9 @@
 import type { SkipReason } from "@dreampulse/config";
 
-/** Decides whether the tracker may capture now. Mirrors the product rules. */
+/**
+ * Decides whether the tracker may capture now. Screenshots cover the whole time between clock-in and
+ * clock-out, breaks and pauses included, as the onboarding notice says. Private windows are skipped.
+ */
 export type CaptureContext = {
   screenshotsEnabled: boolean;
   status: "working" | "on_break" | "auto_break" | "paused" | "clocked_out";
@@ -14,8 +17,6 @@ export type CaptureDecision = { capture: true } | { capture: false; skip: SkipRe
 
 export function decideCapture(c: CaptureContext): CaptureDecision {
   if (!c.screenshotsEnabled || c.status === "clocked_out") return { capture: false, skip: null };
-  if (c.status === "paused") return { capture: false, skip: "paused" };
-  if (c.status === "on_break" || c.status === "auto_break") return { capture: false, skip: "on_break" };
   if (c.workWindowOnly && !c.insideWorkWindow) return { capture: false, skip: "outside_work_window" };
   if (c.skipPrivateWindows && c.privateWindow) return { capture: false, skip: "private_window" };
   return { capture: true };

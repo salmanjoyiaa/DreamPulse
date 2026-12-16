@@ -4,7 +4,7 @@ import { addDays, hm, localDate } from "@dreampulse/core";
 import { EmptyState, Panel } from "@dreampulse/ui";
 import { Heatmap } from "@dreampulse/ui/charts";
 import { PageHeader } from "@/components/page-header";
-import { BrandIcon } from "@/components/brand-icon";
+import { BrandIcon, appLabel } from "@/components/brand-icon";
 import { SegmentedLinks } from "@/components/segmented-links";
 import { loadMembers } from "@/lib/data/admin";
 import { requireArea } from "@/lib/session";
@@ -110,7 +110,7 @@ function ActivityList({ items, kind, companyId }: { items: Item[]; kind: "app" |
         <li key={i.name} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5">
           <span className="flex min-w-0 items-center gap-2.5">
             <BrandIcon name={i.name} size={26} />
-            <span className="truncate text-sm text-fg">{i.name}</span>
+            <span className="truncate text-sm text-fg">{kind === "app" ? appLabel(i.name) : i.name}</span>
           </span>
           <span className="text-sm text-fg tabular">{hm(Number(i.seconds), { short: true })}</span>
           <CategoryPicker companyId={companyId} kind={kind} name={i.name} value={i.category} />
