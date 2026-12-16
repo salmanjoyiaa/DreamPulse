@@ -1,0 +1,113 @@
+/**
+ * Opens the built Windows app (WebView2), signs in, accepts the policy, clocks in, takes a break and
+ * clocks out. Catches what unit tests cannot: missing native permissions, a blocked plugin, a bad bundle.
+ *
+ *   node --experimental-strip-types desktop-smoke.mts <path to exe>
+ *
+ * Every request is answered here, so no server is touched. To run against the local stack instead, use a
+ * build made for it and set SMOKE_EMAIL and SMOKE_PASSWORD.
+ */
+import { spawn } from "node:child_process";
+import { resolve } from "node:path";
+import { chromium, expect, type Browser, type Route } from "@playwright/test";
+
+const exe = resolve(process.argv[2] ?? "");
+const email = process.env.SMOKE_EMAIL;
+const password = process.env.SMOKE_PASSWORD;
+const live = !!email && !!password;
+const PORT = 9333;
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const calls: { fn: string; body: Record<string, unknown> }[] = [];
+
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const exp = Math.floor(Date.now() / 1000) + 3600;
+const token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: id(1), role: "authenticated", aud: "authenticated", exp })}.${b64({ s: 1 })}`;
+const policy = {
+  id: id(4), company_id: id(2), version: 1, status: "active", idle_warning_seconds: 240, auto_break_seconds: 300, auto_resume: true, backdate_idle: false,
+  screenshots_enabled: false, capture_interval_minutes: 5, retention_days: 7, track_apps: true, work_window_only: false, skip_private_windows: true, require_acknowledgement: true,
+};
+
+/** Stand-in for the website and the database. */
+async function answer(route: Route) {
+  const req = route.request();
+  const url = new URL(req.url());
+  if (url.hostname === "tauri.localhost" || url.hostname === "ipc.localhost" || !url.protocol.startsWith("http")) return route.fallback();
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+  const json = (body: unknown, status = 200) => route.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify(body) });
+  const p = url.pathname;
+  if (p.endsWith("/api/desktop/session")) return json({ access_token: token, refresh_token: "smoke", expires_at: exp });
+  if (p.endsWith("/auth/v1/user")) return json({ id: id(1), aud: "authenticated", role: "authenticated", email: "smoke@example.test", app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() });
+  const rpc = p.match(/\/rpc\/(\w+)$/)?.[1];
+  if (rpc) {
+    calls.push({ fn: rpc, body: (req.postDataJSON() ?? {}) as Record<string, unknown> });
+    if (rpc === "my_context") return json({ user_id: id(1), profile: { full_name: "Sam Smoke" }, memberships: [{ company_id: id(2), company_name: "Smoke Test Co", company_slug: "smoke", timezone: "Europe/London", role: "employee", username: "sam" }] });
+    if (rpc === "enroll_device") return json({ id: id(3), status: "active" });
+    if (rpc === "heartbeat") return json({ device_status: "active", policy });
+    return json({});
+  }
+  if (p.endsWith("/capture_policies")) return json([policy]);
+  return json([]);
+}
+
+async function connect(): Promise<Browser> {
+  for (let i = 0; ; i++) {
+    try {
+      return await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
+    } catch (e) {
+      if (i > 60) throw e;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+}
+
+const app = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }, stdio: "ignore" });
+let browser: Browser | undefined;
+let ok = false;
+try {
+  browser = await connect();
+  const context = browser.contexts()[0]!;
+  await expect.poll(() => context.pages().length, { timeout: 20_000 }).toBeGreaterThan(0);
+  const page = context.pages()[0]!;
+  page.on("console", (m) => m.type() === "error" && console.log("console:", m.text()));
+  page.on("pageerror", (e) => console.log("page error:", e.message));
+  if (!live) await context.route("**/*", answer);
+
+  try {
+    await page.getByLabel("Email or company / username").fill(email ?? "smoke@example.test");
+    await page.getByLabel("Password").fill(password ?? "not-a-real-password");
+    await page.getByRole("button", { name: "Sign in" }).click();
+
+    const read = page.getByRole("button", { name: "I have read this" });
+    const clockIn = page.getByRole("button", { name: "Clock in" });
+    await expect(read.or(clockIn)).toBeVisible({ timeout: 20_000 });
+    if (await read.isVisible()) await read.click();
+    await clockIn.click();
+    await expect(page.locator("#main").getByText("Working", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Synced/)).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(live ? Number(process.env.SMOKE_WORK_MS ?? 5000) : 2000);
+    if (process.env.SMOKE_SHOT) await page.screenshot({ path: process.env.SMOKE_SHOT });
+    await page.getByRole("button", { name: /Take a break/ }).click();
+    await expect(page.locator("#main").getByText("On a break", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Clock out" }).click();
+    await expect(page.locator("#main").getByText("Not clocked in", { exact: true })).toBeVisible();
+    await expect(page.getByText("Offline queue empty")).toBeVisible({ timeout: 20_000 });
+
+    if (!live) {
+      const sent = calls.map((c) => c.fn);
+      for (const fn of ["enroll_device", "acknowledge_policy", "clock_in", "start_break", "clock_out"]) expect(sent, "requests sent").toContain(fn);
+      const device = calls.find((c) => c.fn === "enroll_device")!.body;
+      expect(device.p_os).toBe("windows");
+      expect(device.p_name, "the computer name is readable").not.toBe("Computer");
+    }
+    ok = true;
+    console.log("Desktop app: signed in, clocked in, took a break and clocked out.");
+  } catch (e) {
+    console.log("On screen:", (await page.locator("body").innerText().catch(() => "")).slice(0, 800));
+    throw e;
+  }
+} finally {
+  await browser?.close().catch(() => {});
+  app.kill();
+}
+process.exit(ok ? 0 : 1);

@@ -13,6 +13,7 @@
     "sql:allow-select",
     "sql:allow-load",
     "os:default",
+    "os:allow-hostname",
     "process:default",
     "process:allow-restart",
     "updater:default",

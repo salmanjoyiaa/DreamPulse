@@ -1,6 +1,6 @@
 [package]
 name = "dreampulse-desktop"
-version = "1.0.5"
+version = "1.0.6"
 description = "DreamPulse desktop tracker"
 authors = ["Dream Stays"]
 edition = "2021"

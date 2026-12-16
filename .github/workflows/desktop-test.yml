@@ -1,0 +1,43 @@
+name: Desktop app test
+
+# Builds the Windows app for the local stack (its own identifier, so it runs next to an installed copy),
+# opens it and goes through a working day. The build is kept for testing by hand.
+on:
+  push:
+    branches: [main]
+    paths: ["apps/desktop/**", "packages/core/**", "packages/ui/**", "e2e/desktop-smoke.mts", ".github/workflows/desktop-test.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:56321
+      # The public demo key every local Supabase stack uses.
+      VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
+      VITE_WEB_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        shell: bash
+        run: |
+          echo '{"identifier":"app.dreampulse.test","productName":"DreamPulse Test"}' > test.conf.json
+          pnpm --filter @dreampulse/desktop tauri build --no-bundle --config "$PWD/test.conf.json"
+      - name: Try the built app
+        run: pnpm --filter @dreampulse/e2e desktop:smoke ../apps/desktop/src-tauri/target/release/dreampulse-desktop.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-test-build
+          path: apps/desktop/src-tauri/target/release/dreampulse-desktop.exe
+          retention-days: 7

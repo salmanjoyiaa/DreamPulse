@@ -116,3 +116,7 @@ jobs:
           releaseId: ${{ needs.draft.outputs.id }}
           includeUpdaterJson: ${{ env.UPDATER == 'true' }}
           args: ${{ matrix.args }} --config ${{ env.TAURI_CONFIG_OVERRIDE }}
+      # Opens the app that was just built, signs in and clocks in against a stand-in server.
+      - name: Try the built app
+        if: startsWith(matrix.os, 'windows')
+        run: pnpm --filter @dreampulse/e2e desktop:smoke ../apps/desktop/src-tauri/target/release/dreampulse-desktop.exe

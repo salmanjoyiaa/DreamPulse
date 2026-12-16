@@ -136,7 +136,23 @@ let flushing = false;
 export async function boot() {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return set({ phase: "signed_out" });
-  await loadContext();
+  await start();
+}
+
+/** Opens the person's day. A failure here is not a sign-in problem, so it says what happened and tries again. */
+async function start() {
+  try {
+    await loadContext();
+  } catch (e) {
+    console.error("Could not open the day", e);
+    const reason = e instanceof Error ? e.message : String(e);
+    set({ phase: "boot", busy: false, notice: `You are signed in, but DreamPulse could not open your day. Trying again… (${reason.slice(0, 160)})` });
+    retrySoon();
+  }
+}
+
+function retrySoon() {
+  setTimeout(() => void (state.phase === "boot" && start()), 15_000);
 }
 
 export async function signIn(identifier: string, password: string): Promise<string | null> {
@@ -156,7 +172,7 @@ export async function signIn(identifier: string, password: string): Promise<stri
     }
     const { error } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
     if (error) return "Could not start your session.";
-    await loadContext();
+    await start();
     return null;
   } catch {
     return "DreamPulse is not reachable. Check your connection.";
@@ -179,7 +195,7 @@ async function loadContext() {
   if (error && errorCode(error) !== "auth") {
     // Offline or server unreachable at start-up: keep the saved sign-in and try again shortly.
     set({ phase: "boot", notice: "Waiting for a connection…" });
-    setTimeout(() => void loadContext(), 15_000);
+    retrySoon();
     return;
   }
   if (error || !data) return set({ phase: "signed_out", notice: "Your session ended. Sign in again." });
@@ -383,8 +399,12 @@ export async function flush() {
 }
 
 async function heartbeat() {
-  const c = state.company, d = state.device;
-  if (!c || !d) return;
+  const c = state.company;
+  if (!c) return;
+  // Started offline: the computer still has to be registered.
+  if (!state.device) await ensureDevice();
+  const d = state.device;
+  if (!d) return;
   const { data, error } = await supabase.rpc("heartbeat", { p_company: c.company_id, p_device: d.id, p_queue_depth: await store.depth(), p_app_version: APP_VERSION });
   if (error) {
     if (errorCode(error) === "device_unknown") await ensureDevice();

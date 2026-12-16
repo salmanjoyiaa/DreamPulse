@@ -52,7 +52,9 @@ export async function deviceInfo(): Promise<DeviceInfo> {
   }
   const os = await import("@tauri-apps/plugin-os");
   const p = os.platform();
-  return { os: p === "macos" ? "macos" : p === "windows" ? "windows" : "linux", osVersion: os.version(), hostname: (await os.hostname()) ?? "Computer" };
+  // The name only labels the computer in the admin's device list, so sign-in never depends on it.
+  const hostname = await os.hostname().catch(() => null);
+  return { os: p === "macos" ? "macos" : p === "windows" ? "windows" : "linux", osVersion: os.version(), hostname: hostname || "Computer" };
 }
 
 export const APP_VERSION = __APP_VERSION__;
