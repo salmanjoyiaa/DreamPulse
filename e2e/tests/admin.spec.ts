@@ -18,6 +18,9 @@ const PAGES = [
   "/app/activity",
   "/app/captures",
   "/app/policies",
+  "/app/payroll",
+  "/app/payroll?tab=rates",
+  "/app/payroll?tab=settings",
   "/app/devices",
   "/app/reports",
   "/app/audit",
@@ -42,21 +45,14 @@ test("people search filters the list", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("viewing a capture needs a reason", async ({ page }) => {
+test("an admin opens a capture straight away, without a reason", async ({ page }) => {
   await page.goto("/app/captures");
-  const reveal = page.getByRole("button", { name: /^View capture of/ }).first();
-  test.skip((await reveal.count()) === 0, "no captures in this dataset");
-  await reveal.click();
+  const open = page.getByRole("button", { name: /^Open capture of/ }).first();
+  test.skip((await open.count()) === 0, "no captures in this dataset");
+  await open.click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Reason").fill("short");
-  await dialog.getByRole("button", { name: "Log reason and view" }).click();
-  expect(
-    await dialog
-      .getByLabel("Reason")
-      .evaluate((el: HTMLTextAreaElement) => el.validity.tooShort),
-  ).toBe(true);
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator("img[src*='token=']")).toHaveCount(0);
+  await expect(dialog.getByLabel("Reason")).toHaveCount(0);
+  await expect(dialog.getByRole("img", { name: /^Screen capture of/ })).toBeVisible();
 });
 
 test("timesheet export downloads a CSV", async ({ page }) => {

@@ -108,8 +108,17 @@
   box-shadow: var(--dp-shadow-pop);
 }
 
+/* The glow sits on its own fixed layer: background-attachment: fixed would repaint the page on every scroll frame. */
 @utility page-glow {
-  background-image: var(--dp-glow-page);
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--dp-glow-page);
+    background-repeat: no-repeat;
+  }
 }

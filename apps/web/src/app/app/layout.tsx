@@ -28,7 +28,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (n.swaps) notifications.push({ id: "swaps", title: `${n.swaps} shift swap${n.swaps === 1 ? "" : "s"} to review`, href: "/app/approvals?tab=swaps" });
   if (n.privacy) notifications.push({ id: "privacy", title: `${n.privacy} privacy request${n.privacy === 1 ? "" : "s"}`, detail: "Respond within 30 days", href: "/app/approvals?tab=privacy" });
   if (n.devices) notifications.push({ id: "devices", title: `${n.devices} device${n.devices === 1 ? "" : "s"} waiting for approval`, href: "/app/devices" });
-  if (n.policy?.status === "rejected") notifications.push({ id: "policy", title: `Policy v${n.policy.version} was not approved`, detail: "See the reviewer’s note", href: "/app/policies" });
 
   const features = await companyFeatures(company.company_id);
   const groups: NavGroup[] = withFeatures<NavGroup>([
@@ -47,6 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Work",
       items: [
         { href: "/app/projects", label: "Projects", icon: "projects" },
+        { href: "/app/payroll", label: "Payroll", icon: "payroll" },
         { href: "/app/activity", label: "Activity", icon: "activity" },
         { href: "/app/captures", label: "Captures", icon: "captures" },
       ],
@@ -54,7 +54,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     {
       label: "Admin",
       items: [
-        { href: "/app/policies", label: "Policies", icon: "policies", count: n.policy?.status === "pending_approval" ? 1 : undefined, countTone: "primary" },
+        { href: "/app/policies", label: "Tracking", icon: "policies" },
         { href: "/app/devices", label: "Devices", icon: "devices", count: n.devices || undefined, countTone: "primary" },
         { href: "/app/reports", label: "Reports", icon: "reports" },
         { href: "/app/download", label: "Desktop app", icon: "download" },

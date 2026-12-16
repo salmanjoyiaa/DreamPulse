@@ -12,7 +12,7 @@ export type PlanId = (typeof PLAN_IDS)[number];
 export const PLANS: Record<PlanId, { name: string; pricePerSeat: number; summary: string }> = {
   basic: { name: "Basic", pricePerSeat: 4, summary: "Attendance, breaks, leave" },
   pro: { name: "Pro", pricePerSeat: 9, summary: "+ shifts, projects, screenshots" },
-  enterprise: { name: "Enterprise", pricePerSeat: 15, summary: "+ SSO, audit export, API" },
+  enterprise: { name: "Enterprise", pricePerSeat: 15, summary: "+ payroll, audit export, SSO" },
 };
 
 /** Plan feature ids (dreampulse.plans.features) to labels. `roadmap` features are sold as coming, not available. */
@@ -23,10 +23,11 @@ export const PLAN_FEATURES: Record<string, { label: string; roadmap?: boolean }>
   basic_reports: { label: "Timesheet and attendance exports" },
   shifts: { label: "Shifts, lateness and shift swaps" },
   projects: { label: "Projects, budgets and project time" },
-  screenshots: { label: "Policy-controlled screen captures" },
+  screenshots: { label: "Screenshots while clocked in" },
   activity: { label: "App and website activity" },
   approvals: { label: "Time corrections and approvals" },
   advanced_reports: { label: "Project and payroll reports" },
+  payroll: { label: "Payroll: pay rates, overtime, pay runs and payslips" },
   audit_export: { label: "Audit log export" },
   sso: { label: "Single sign-on (SAML)", roadmap: true },
   api: { label: "REST API and webhooks", roadmap: true },

@@ -21,7 +21,6 @@ export type TodayData = {
   /** Keyboard and mouse activity per half hour, from the start of the shift until now. */
   activity: { label: string; end: string; active: number; seconds: number }[];
   policy: Row<"capture_policies"> | null;
-  acknowledged: boolean;
   week: { date: string; label: string; seconds: number }[];
   captures: { id: string; at: string; url: string | null; skipped: string | null; app: string | null }[];
 };
@@ -123,11 +122,6 @@ export async function loadToday(sb: DreamPulseClient, company: MembershipContext
   }
 
   const policy = policyRes.data ?? null;
-  let acknowledged = true;
-  if (policy?.require_acknowledgement) {
-    const { data } = await sb.from("policy_acknowledgements").select("policy_id").eq("policy_id", policy.id).eq("user_id", userId).maybeSingle();
-    acknowledged = !!data;
-  }
 
   const weekMap = new Map((weekRes.data ?? []).map((d) => [d.work_date, d.work_seconds]));
   const week = Array.from({ length: 7 }, (_, i) => {
@@ -181,7 +175,6 @@ export async function loadToday(sb: DreamPulseClient, company: MembershipContext
     coverage,
     activity,
     policy,
-    acknowledged,
     week,
     captures,
   };

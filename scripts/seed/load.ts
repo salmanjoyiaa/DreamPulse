@@ -159,6 +159,7 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
         timezone: tz,
         region: "eu-central",
         plan_id: "pro",
+        feature_overrides: { payroll: true },
         seat_limit: 60,
         status: "active",
         require_mfa: false,
@@ -187,6 +188,7 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
     department_id: deptId(p.dept),
     status: "active",
     joined_at: new Date(now.getTime() - (360 - i * 6) * 86_400_000).toISOString(),
+    monitoring_consent_at: p.role === "employee" ? new Date(now.getTime() - (360 - i * 6) * 86_400_000 + 3_600_000).toISOString() : null,
     seed_batch_id: B,
   }));
   must(await db.from("memberships").insert(memberships, { defaultToNull: false }), "memberships");
@@ -317,7 +319,7 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
   });
   must(await db.from("leave_balances").insert(balances, { defaultToNull: false }), "leave balances");
 
-  // Policies v1..v3 (v3 active), acknowledgements 96%.
+  // Policies v1..v3 (v3 active).
   const policies = must(
     await db
       .from("capture_policies")
@@ -330,14 +332,15 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
     "policies",
   );
   const v3 = policies.find((p) => p.version === 3)!;
-  const acks: Insert<"policy_acknowledgements">[] = [];
-  for (const pol of policies) {
-    dsUsers.forEach((u, i) => {
-      if (pol.version === 3 && (i === 7 || i === 30)) return; // 45 of 47 ≈ 96%
-      acks.push({ company_id: C, policy_id: pol.id, user_id: u.id, acknowledged_at: new Date(new Date(pol.activated_at!).getTime() + rng.int(1, 72) * 3_600_000).toISOString(), seed_batch_id: B });
-    });
-  }
-  must(await db.from("policy_acknowledgements").insert(acks, { defaultToNull: false }), "acknowledgements");
+
+  // Pay: settings and a rate for every employee (a few on monthly salaries).
+  must(await db.from("payroll_settings").upsert({ company_id: C, currency: "USD", pay_frequency: "monthly", overtime_weekly_hours: 40, overtime_multiplier: 1.5, leave_hours_per_day: 8 }), "payroll settings");
+  must(
+    await db.from("pay_rates").insert(
+      people.flatMap((p, i) => (p.role === "admin" ? [] : [{ company_id: C, user_id: dsUsers[i]!.id, pay_type: i % 7 === 3 ? "monthly" : "hourly", amount: i % 7 === 3 ? 3200 + (i % 5) * 150 : 14 + (i % 9) * 1.5, effective_from: new Date(now.getTime() - 200 * 86_400_000).toISOString().slice(0, 10), created_by: reza.id }])),
+    ),
+    "pay rates",
+  );
 
   // Devices
   const deviceRows = must(
@@ -695,7 +698,7 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
     must(
       await db.from("memberships").insert(
         users.map((u, i) => ({
-          company_id: co.id, user_id: u.id, role: i < 2 ? "admin" : "employee", is_owner: i === 0, username: u.username, status: "active",
+          company_id: co.id, user_id: u.id, role: i < 2 ? "admin" : "employee", is_owner: i === 0, username: u.username, status: "active", monitoring_consent_at: i < 2 ? null : created.toISOString(),
           title: i === 0 ? "Owner" : null, joined_at: new Date(created.getTime() + (i === 0 ? 0 : (span * Math.pow(rng.next(), 0.7)))).toISOString(), seed_batch_id: B,
         }))
       , { defaultToNull: false }),
@@ -739,7 +742,7 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
       t.policy === "active"
         ? [{ ...base, version: 1, status: "retired", screenshots_enabled: false, approved_at: created.toISOString(), activated_at: created.toISOString() }, { ...base, version: 2, status: "active", screenshots_enabled: true, approved_at: new Date(now.getTime() - 40 * 86_400_000).toISOString(), activated_at: new Date(now.getTime() - 40 * 86_400_000).toISOString() }]
         : t.policy === "pending"
-          ? [{ ...base, version: 1, status: "active", screenshots_enabled: false, approved_at: created.toISOString(), activated_at: created.toISOString() }, { company_id: co.id, version: 2, status: "pending_approval", screenshots_enabled: true, capture_interval_minutes: 10, submitted_at: new Date(now.getTime() - 5 * 3_600_000).toISOString(), created_by: users[0]!.id, seed_batch_id: B }]
+          ? [{ ...base, version: 1, status: "active", screenshots_enabled: false, approved_at: created.toISOString(), activated_at: created.toISOString() }, { ...base, version: 2, status: "retired", screenshots_enabled: true, capture_interval_minutes: 10, approved_at: new Date(now.getTime() - 5 * 3_600_000).toISOString(), activated_at: new Date(now.getTime() - 5 * 3_600_000).toISOString() }]
           : [{ ...base, version: 1, status: "active", screenshots_enabled: false, approved_at: created.toISOString(), activated_at: created.toISOString() }];
     must(await db.from("capture_policies").insert(pols, { defaultToNull: false }), `policies ${t.slug}`);
     must(await db.from("departments").insert([{ company_id: co.id, name: "Operations", seed_batch_id: B }, { company_id: co.id, name: "Guest services", seed_batch_id: B }], { defaultToNull: false }), `departments ${t.slug}`);

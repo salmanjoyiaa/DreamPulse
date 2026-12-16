@@ -719,14 +719,14 @@ isOneToOne: false
                   ]
                 },"memberships": {
                   Row: {
-                    "company_id": string,"deactivated_at": string | null,"department_id": string | null,"id": string,"is_owner": boolean,"joined_at": string,"role": string,"seed_batch_id": string | null,"status": string,"title": string | null,"track_apps": boolean,"user_id": string,"username": string
+                    "company_id": string,"deactivated_at": string | null,"department_id": string | null,"id": string,"is_owner": boolean,"joined_at": string,"monitoring_consent_at": string | null,"role": string,"seed_batch_id": string | null,"status": string,"title": string | null,"track_apps": boolean,"user_id": string,"username": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"deactivated_at"?: string | null,"department_id"?: string | null,"id"?: string,"is_owner"?: boolean,"joined_at"?: string,"role"?: string,"seed_batch_id"?: string | null,"status"?: string,"title"?: string | null,"track_apps"?: boolean,"user_id": string,"username": string
+                    "company_id": string,"deactivated_at"?: string | null,"department_id"?: string | null,"id"?: string,"is_owner"?: boolean,"joined_at"?: string,"monitoring_consent_at"?: string | null,"role"?: string,"seed_batch_id"?: string | null,"status"?: string,"title"?: string | null,"track_apps"?: boolean,"user_id": string,"username": string
                   }
                   Update: {
-                    "company_id"?: string,"deactivated_at"?: string | null,"department_id"?: string | null,"id"?: string,"is_owner"?: boolean,"joined_at"?: string,"role"?: string,"seed_batch_id"?: string | null,"status"?: string,"title"?: string | null,"track_apps"?: boolean,"user_id"?: string,"username"?: string
+                    "company_id"?: string,"deactivated_at"?: string | null,"department_id"?: string | null,"id"?: string,"is_owner"?: boolean,"joined_at"?: string,"monitoring_consent_at"?: string | null,"role"?: string,"seed_batch_id"?: string | null,"status"?: string,"title"?: string | null,"track_apps"?: boolean,"user_id"?: string,"username"?: string
                   }
                   Relationships: [
                     {
@@ -752,6 +752,104 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pay_rates": {
+                  Row: {
+                    "amount": number,"company_id": string,"created_at": string,"created_by": string | null,"effective_from": string,"id": string,"pay_type": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"company_id": string,"created_at"?: string,"created_by"?: string | null,"effective_from": string,"id"?: string,"pay_type": string,"user_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"effective_from"?: string,"id"?: string,"pay_type"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pay_rates_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pay_rates_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payroll_lines": {
+                  Row: {
+                    "base_pay": number,"bonus": number,"company_id": string,"deductions": number,"gross": number,"id": string,"leave_deduction": number,"leave_pay": number,"net": number,"note": string | null,"overtime_minutes": number,"overtime_pay": number,"paid_leave_days": number,"pay_type": string,"rate": number,"regular_minutes": number,"run_id": string,"unpaid_leave_days": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_pay"?: number,"bonus"?: number,"company_id": string,"deductions"?: number,"gross"?: number,"id"?: string,"leave_deduction"?: number,"leave_pay"?: number,"net"?: number,"note"?: string | null,"overtime_minutes"?: number,"overtime_pay"?: number,"paid_leave_days"?: number,"pay_type": string,"rate": number,"regular_minutes"?: number,"run_id": string,"unpaid_leave_days"?: number,"user_id": string
+                  }
+                  Update: {
+                    "base_pay"?: number,"bonus"?: number,"company_id"?: string,"deductions"?: number,"gross"?: number,"id"?: string,"leave_deduction"?: number,"leave_pay"?: number,"net"?: number,"note"?: string | null,"overtime_minutes"?: number,"overtime_pay"?: number,"paid_leave_days"?: number,"pay_type"?: string,"rate"?: number,"regular_minutes"?: number,"run_id"?: string,"unpaid_leave_days"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payroll_lines_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payroll_lines_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: false
+      referencedRelation: "payroll_runs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payroll_lines_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payroll_runs": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"company_id": string,"created_at": string,"created_by": string | null,"currency": string,"employees": number,"id": string,"note": string | null,"paid_at": string | null,"paid_by": string | null,"period_end": string,"period_start": string,"status": string,"total_gross": number,"total_hours": number,"total_net": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"company_id": string,"created_at"?: string,"created_by"?: string | null,"currency": string,"employees"?: number,"id"?: string,"note"?: string | null,"paid_at"?: string | null,"paid_by"?: string | null,"period_end": string,"period_start": string,"status"?: string,"total_gross"?: number,"total_hours"?: number,"total_net"?: number
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"employees"?: number,"id"?: string,"note"?: string | null,"paid_at"?: string | null,"paid_by"?: string | null,"period_end"?: string,"period_start"?: string,"status"?: string,"total_gross"?: number,"total_hours"?: number,"total_net"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payroll_runs_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payroll_settings": {
+                  Row: {
+                    "company_id": string,"currency": string,"leave_hours_per_day": number,"overtime_multiplier": number,"overtime_weekly_hours": number,"pay_frequency": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"currency"?: string,"leave_hours_per_day"?: number,"overtime_multiplier"?: number,"overtime_weekly_hours"?: number,"pay_frequency"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"currency"?: string,"leave_hours_per_day"?: number,"overtime_multiplier"?: number,"overtime_weekly_hours"?: number,"pay_frequency"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payroll_settings_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
       referencedColumns: ["id"]
     }
                   ]
@@ -1412,6 +1510,42 @@ isOneToOne: false
 "adopt_demo_activity":
 { Args: { "p_batch": string }; Returns: number
                            },
+"apply_policy":
+{ Args: { "p_company": string,"p_settings": Json }; Returns: {
+              "activated_at": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"auto_break_seconds": number,
+"auto_resume": boolean,
+"backdate_idle": boolean,
+"blur_by_default": boolean,
+"capture_interval_minutes": number,
+"company_id": string,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"idle_warning_seconds": number,
+"notify_on_admin_view": boolean,
+"pause_on_lock": boolean,
+"require_acknowledgement": boolean,
+"retention_days": number,
+"review_note": string | null,
+"screenshots_enabled": boolean,
+"seed_batch_id": string | null,
+"skip_private_windows": boolean,
+"status": string,
+"submitted_at": string | null,
+"track_apps": boolean,
+"track_websites": boolean,
+"version": number,
+"work_window_only": boolean
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "capture_policies"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "attendance_daily":
 { Args: { "p_company": string,"p_from": string,"p_to": string }; Returns: {
               "goal_seconds": number,"late": number,"on_leave": number,"people": number,"work_date": string,"work_seconds": number
@@ -1506,11 +1640,40 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"create_payroll_run":
+{ Args: { "p_company": string,"p_end": string,"p_note"?: string,"p_start": string }; Returns: {
+              "approved_at": string | null,
+"approved_by": string | null,
+"company_id": string,
+"created_at": string,
+"created_by": string | null,
+"currency": string,
+"employees": number,
+"id": string,
+"note": string | null,
+"paid_at": string | null,
+"paid_by": string | null,
+"period_end": string,
+"period_start": string,
+"status": string,
+"total_gross": number,
+"total_hours": number,
+"total_net": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payroll_runs"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "delete_capture":
 { Args: { "p_capture": string,"p_reason": string }; Returns: string
                            },
 "delete_member":
 { Args: { "p_company": string,"p_reason": string,"p_user": string }; Returns: Json
+                           },
+"delete_payroll_run":
+{ Args: { "p_run": string }; Returns: undefined
                            },
 "delete_project":
 { Args: { "p_project": string }; Returns: undefined
@@ -1582,6 +1745,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"give_monitoring_consent":
+{ Args: { "p_company": string }; Returns: string
+                           },
 "heartbeat":
 { Args: { "p_app_version"?: string,"p_company": string,"p_device": string,"p_queue_depth"?: number }; Returns: Json
                            },
@@ -1665,6 +1831,32 @@ isOneToOne: false
 "rate_limit_hit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: Json
                            },
+"recalculate_payroll_run":
+{ Args: { "p_run": string }; Returns: {
+              "approved_at": string | null,
+"approved_by": string | null,
+"company_id": string,
+"created_at": string,
+"created_by": string | null,
+"currency": string,
+"employees": number,
+"id": string,
+"note": string | null,
+"paid_at": string | null,
+"paid_by": string | null,
+"period_end": string,
+"period_start": string,
+"status": string,
+"total_gross": number,
+"total_hours": number,
+"total_net": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payroll_runs"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "recompute_company_range":
 { Args: { "p_company": string,"p_from": string,"p_to": string }; Returns: number
                            },
@@ -1834,7 +2026,7 @@ isOneToOne: false
 { Args: { "p_bytes": number,"p_error"?: string,"p_ids": (string)[],"p_objects": number,"p_run": string }; Returns: undefined
                            },
 "reveal_capture":
-{ Args: { "p_capture": string,"p_reason": string }; Returns: Json
+{ Args: { "p_capture": string,"p_reason"?: string }; Returns: Json
                            },
 "review_correction":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: {
@@ -2070,6 +2262,66 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_pay_rate":
+{ Args: { "p_amount": number,"p_company": string,"p_effective_from"?: string,"p_pay_type": string,"p_user": string }; Returns: {
+              "amount": number,
+"company_id": string,
+"created_at": string,
+"created_by": string | null,
+"effective_from": string,
+"id": string,
+"pay_type": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "pay_rates"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_payroll_settings":
+{ Args: { "p_company": string,"p_settings": Json }; Returns: {
+              "company_id": string,
+"currency": string,
+"leave_hours_per_day": number,
+"overtime_multiplier": number,
+"overtime_weekly_hours": number,
+"pay_frequency": string,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payroll_settings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_payroll_status":
+{ Args: { "p_run": string,"p_status": string }; Returns: {
+              "approved_at": string | null,
+"approved_by": string | null,
+"company_id": string,
+"created_at": string,
+"created_by": string | null,
+"currency": string,
+"employees": number,
+"id": string,
+"note": string | null,
+"paid_at": string | null,
+"paid_by": string | null,
+"period_end": string,
+"period_start": string,
+"status": string,
+"total_gross": number,
+"total_hours": number,
+"total_net": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payroll_runs"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "set_platform_admin":
 { Args: { "p_grant": boolean,"p_user": string }; Returns: undefined
                            },
@@ -2130,6 +2382,34 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "capture_policies"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"update_payroll_line":
+{ Args: { "p_bonus": number,"p_deductions": number,"p_line": string,"p_note"?: string }; Returns: {
+              "base_pay": number,
+"bonus": number,
+"company_id": string,
+"deductions": number,
+"gross": number,
+"id": string,
+"leave_deduction": number,
+"leave_pay": number,
+"net": number,
+"note": string | null,
+"overtime_minutes": number,
+"overtime_pay": number,
+"paid_leave_days": number,
+"pay_type": string,
+"rate": number,
+"regular_minutes": number,
+"run_id": string,
+"unpaid_leave_days": number,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payroll_lines"
         isOneToOne: true
         isSetofReturn: false
       } },

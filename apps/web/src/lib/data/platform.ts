@@ -6,14 +6,13 @@ import { adminClient } from "../supabase/admin";
 export const platformCounts = cache(async () => {
   const db = adminClient();
   const head = { count: "exact" as const, head: true };
-  const [prov, privacy, policies, failing, quotes] = await Promise.all([
+  const [prov, privacy, failing, quotes] = await Promise.all([
     db.from("provisioning_requests").select("id", head).eq("status", "pending"),
     db.from("privacy_requests").select("id", head).eq("status", "pending"),
-    db.from("capture_policies").select("id", head).eq("status", "pending_approval"),
     db.from("jobs").select("id", head).eq("last_status", "failed"),
     db.from("quote_requests").select("id", head).eq("status", "new"),
   ]);
-  return { quotes: quotes.count ?? 0, provisioning: prov.count ?? 0, privacy: privacy.count ?? 0, policies: policies.count ?? 0, failingJobs: failing.count ?? 0 };
+  return { quotes: quotes.count ?? 0, provisioning: prov.count ?? 0, privacy: privacy.count ?? 0, failingJobs: failing.count ?? 0 };
 });
 
 /** Latest check per component, plus the series for its sparkline. */

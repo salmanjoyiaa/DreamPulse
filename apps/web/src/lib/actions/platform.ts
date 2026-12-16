@@ -73,7 +73,7 @@ export async function createCompany(input: z.input<typeof createSchema>) {
       unwrap(
         await admin.from("capture_policies").insert({
           company_id: company.id, version: 1, status: "active", activated_at: new Date().toISOString(), approved_at: new Date().toISOString(), approved_by: s.user_id,
-          screenshots_enabled: false, track_apps: true, track_websites: false, require_acknowledgement: true,
+          screenshots_enabled: false, track_apps: true, track_websites: false, require_acknowledgement: false, blur_by_default: false, notify_on_admin_view: false,
         }),
       );
       unwrap(
@@ -164,22 +164,6 @@ export async function setCompanyPlan(input: { company: string; plan: "basic" | "
 }
 
 // ------------------------------------------------------------------ reviews and requests
-export async function reviewPolicy(input: { id: string; approve: boolean; note?: string }) {
-  return act(
-    z.object({ id: z.string().uuid(), approve: z.boolean(), note: z.string().trim().max(500).optional() }).refine((v) => v.approve || (v.note?.length ?? 0) >= 8, { message: "Tell the company why (at least 8 characters).", path: ["note"] }),
-    input,
-    async (v) => {
-      await assertSuper();
-      const sb = await getSupabase();
-      unwrap(await sb.rpc("review_policy", { p_policy: v.id, p_approve: v.approve, p_note: v.note || undefined }));
-      done();
-      revalidatePath("/app", "layout");
-      return null;
-    },
-    input.approve ? "Policy approved and active" : "Sent back with your note",
-  );
-}
-
 export async function declineProvisioning(input: { id: string }) {
   return act(z.object({ id: z.string().uuid() }), input, async (v) => {
     const s = await assertSuper();
@@ -295,7 +279,7 @@ export async function addCompanyAdmin(input: z.input<typeof addAdminSchema>) {
   }, "Admin added");
 }
 
-const FEATURE_KEYS = ["leave", "basic_reports", "shifts", "projects", "screenshots", "activity", "approvals", "advanced_reports", "sso", "audit_export", "api"] as const;
+const FEATURE_KEYS = ["leave", "basic_reports", "shifts", "projects", "screenshots", "activity", "approvals", "advanced_reports", "payroll", "sso", "audit_export", "api"] as const;
 const featuresSchema = z.object({
   company: z.string().uuid(),
   overrides: z.partialRecord(z.enum(FEATURE_KEYS), z.boolean()),

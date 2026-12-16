@@ -22,7 +22,7 @@ export default async function MyCapturesPage({ searchParams }: { searchParams: P
   const C = company.company_id;
 
   const [policy, caps, pending] = await Promise.all([
-    supabase.from("capture_policies").select("screenshots_enabled, capture_interval_minutes, retention_days, blur_by_default").eq("company_id", C).eq("status", "active").maybeSingle(),
+    supabase.from("capture_policies").select("screenshots_enabled, capture_interval_minutes, retention_days").eq("company_id", C).eq("status", "active").maybeSingle(),
     supabase
       .from("captures")
       .select("id, captured_at, storage_path, skipped_reason, app_name, domain, flagged, project:projects(name)")
@@ -48,7 +48,7 @@ export default async function MyCapturesPage({ searchParams }: { searchParams: P
         title="My captures"
         description={
           policy.data?.screenshots_enabled
-            ? `Every ${policy.data.capture_interval_minutes} min while you work · deleted after ${policy.data.retention_days} days · only you and your company’s admins can see them`
+            ? `At clock-in, clock-out and every ${policy.data.capture_interval_minutes} min while you work · deleted after ${policy.data.retention_days} days · only you and your company’s admins can see them`
             : "Screen captures are off for your company"
         }
       />

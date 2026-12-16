@@ -8,6 +8,7 @@ test("every employee page renders", async ({ page }) => {
   await visitAll(page, [
     "/me",
     "/me/timesheet",
+    "/me/payslips",
     "/me/projects",
     "/me/leave",
     "/me/requests",

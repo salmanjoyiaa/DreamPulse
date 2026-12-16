@@ -17,7 +17,7 @@ export function AuthFrame({ title, description, children, footer }: { title: str
           <p className="display max-w-md text-[40px] leading-[1.05] text-fg">Time you can trust, tracking people can see.</p>
           <ul className="mt-6 space-y-2 text-sm text-muted">
             <li>Employees see every capture taken of their screen.</li>
-            <li>Captures stay inside the work window and expire after 7 days.</li>
+            <li>Nothing is recorded while you are clocked out.</li>
             <li>Breaks and private windows are never captured.</li>
           </ul>
         </div>

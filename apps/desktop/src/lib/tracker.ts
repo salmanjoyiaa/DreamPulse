@@ -22,7 +22,7 @@ import { store } from "./store";
 import { errorCode, supabase } from "./supabase";
 
 export type Status = "clocked_out" | "working" | "on_break" | "auto_break" | "paused";
-export type Membership = { company_id: string; company_name: string; company_slug: string; timezone: string; role: string; username: string | null };
+export type Membership = { company_id: string; company_name: string; company_slug: string; timezone: string; role: string; username: string | null; monitoring_consent_at?: string | null };
 export type Project = { id: string; code: string; name: string; color: string | null };
 export type LocalEntry = { kind: "work" | "break" | "auto_break" | "idle"; project_id: string | null; start: number; end: number | null };
 export type Policy = Row<"capture_policies">;
@@ -219,7 +219,8 @@ export async function chooseCompany(companyId: string) {
   set({ company, busy: true });
   await ensureDevice();
   await refresh();
-  await checkAcknowledgement();
+  // null: not accepted yet. undefined: an older server without consent; it does not ask.
+  set({ phase: company.monitoring_consent_at === null ? "acknowledge" : "ready" });
   set({ busy: false });
   startLoops();
   if (!(await store.get("autostart_set"))) {
@@ -249,17 +250,13 @@ async function ensureDevice() {
   }
 }
 
-async function checkAcknowledgement() {
-  const p = state.policy;
-  if (!p?.require_acknowledgement) return set({ phase: "ready" });
-  const { data } = await supabase.from("policy_acknowledgements").select("policy_id").eq("policy_id", p.id).eq("user_id", state.user!.id).maybeSingle();
-  set({ phase: data ? "ready" : "acknowledge" });
-}
-
+/** The one-time agreement to share work activity with the company (also offered on the web). */
 export async function acknowledge(): Promise<string | null> {
-  const { error } = await supabase.rpc("acknowledge_policy", { p_policy: state.policy!.id });
-  if (error) return error.message;
-  set({ phase: "ready" });
+  const c = state.company!;
+  const { data, error } = await supabase.rpc("give_monitoring_consent", { p_company: c.company_id });
+  if (error) return errorCode(error) === null ? "DreamPulse is not reachable. Check your connection." : error.message;
+  const company = { ...c, monitoring_consent_at: (data as unknown as string) ?? new Date().toISOString() };
+  set({ company, memberships: state.memberships.map((m) => (m.company_id === c.company_id ? company : m)), phase: "ready" });
   return null;
 }
 
@@ -326,10 +323,14 @@ async function act(fn: string, args: Record<string, unknown>, apply: () => Local
 
 const open = (kind: LocalEntry["kind"], project: string | null, at: number): LocalEntry[] => [...closeOpen(at), { kind, project_id: kind === "work" ? project : null, start: at, end: null }];
 
-export function clockIn(project: string | null) {
+export async function clockIn(project: string | null) {
   const at = Date.now();
   resetIdle();
-  return act("clock_in", { p_project: project }, () => open("work", project, at), at);
+  await act("clock_in", { p_project: project }, () => open("work", project, at), at);
+  // One screenshot at clock-in, once the server has the clock-in.
+  void (async () => {
+    if (await queueDrained(20_000)) await captureNow();
+  })();
 }
 export function switchProject(project: string | null) {
   if (statusOf(state.entries) === "clocked_out") return clockIn(project);
@@ -349,9 +350,23 @@ export function pause() {
   const at = Date.now();
   return act("pause_tracking", {}, () => open("idle", null, at), at);
 }
-export function clockOut() {
+export async function clockOut() {
+  // One screenshot at clock-out, taken while the work entry is still open. Never blocks for long.
+  if (statusOf(state.entries) === "working") await Promise.race([captureNow(), sleep(8_000)]);
   const at = Date.now();
   return act("clock_out", {}, () => closeOpen(at), at);
+}
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+async function queueDrained(timeoutMs: number) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (!flushing && (await store.depth()) === 0) return true;
+    await sleep(500);
+    void flush();
+  }
+  return false;
 }
 
 // --------------------------------------------------------------------------------------------
@@ -486,7 +501,20 @@ async function maybeCapture() {
   }
   if (now < state.capture.nextAt) return;
   set((s) => ({ capture: { ...s.capture, nextAt: now + interval } }));
+  await shoot(now);
+}
 
+/** A screenshot right now (clock-in and clock-out), then the regular interval restarts. */
+async function captureNow() {
+  const p = state.policy;
+  if (!p?.screenshots_enabled || state.device?.status !== "active" || !state.company || !state.user) return;
+  const now = Date.now();
+  set((s) => ({ capture: { ...s.capture, nextAt: now + (p.capture_interval_minutes ?? POLICY_DEFAULTS.captureIntervalMinutes) * 60_000 } }));
+  await shoot(now);
+}
+
+async function shoot(now: number) {
+  const p = state.policy!;
   const status = statusOf(state.entries);
   const w = await activeWindow();
   const decision = decideCapture({

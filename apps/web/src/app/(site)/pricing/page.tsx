@@ -14,14 +14,14 @@ export const revalidate = 300;
 const FEATURES: Record<keyof typeof PLANS, string[]> = {
   basic: ["attendance", "breaks", "leave", "basic_reports"],
   pro: ["shifts", "projects", "screenshots", "activity", "approvals", "advanced_reports"],
-  enterprise: ["audit_export", "sso", "api"],
+  enterprise: ["payroll", "audit_export", "sso", "api"],
 };
 const FAQ = [
   { q: "What counts as a seat?", a: "One seat per active person in your company, admins included. Deactivating someone frees their seat right away." },
   { q: "How much does it cost?", a: "Each plan is priced per employee per month, with discounts for annual billing and larger teams. Request a quotation above with your expected team size and we reply within one working day." },
   { q: "Is there a contract?", a: "Monthly or annual, invoiced. Change seats or plan at any time by contacting us; changes apply from the next invoice." },
-  { q: "Can we turn screenshots off?", a: "Yes. Screenshots are off by default on every plan. Turning them on needs a new policy version that DreamPulse reviews, and every employee sees the change." },
-  { q: "Where is our data stored?", a: "In the region you choose when we set up your company: EU (Frankfurt), US East or Asia Pacific (Singapore). Screen captures are kept for seven days at most." },
+  { q: "Can we turn screenshots off?", a: "Yes. Screenshots are off by default. Your admin switches them on or off in one place, and employees see every screenshot of their own screen in their dashboard." },
+  { q: "Where is our data stored?", a: "In the region you choose when we set up your company: EU (Frankfurt), US East or Asia Pacific (Singapore). Screen captures are kept for 30 days at most, or less if your company chooses." },
 ];
 
 export default async function PricingPage() {

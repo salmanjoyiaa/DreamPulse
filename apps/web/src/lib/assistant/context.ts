@@ -47,15 +47,14 @@ export async function assistantContext(sb: DreamPulseClient, company: Membership
       ? {
           version: policy.version,
           screen_captures: policy.screenshots_enabled,
+          captures_taken_at: policy.screenshots_enabled ? "clock-in, clock-out and every interval while working" : null,
           capture_every_minutes: policy.screenshots_enabled ? policy.capture_interval_minutes : null,
-          captures_blurred_for_admins: policy.blur_by_default,
           private_windows_skipped: policy.skip_private_windows,
           apps_tracked: policy.track_apps,
           website_domains_tracked: policy.track_websites,
           idle_warning_after_minutes: Math.round(policy.idle_warning_seconds / 60),
           automatic_break_after_minutes: Math.round(policy.auto_break_seconds / 60),
           capture_retention_days: policy.retention_days,
-          acknowledged_by_me: d.acknowledged,
         }
       : null,
   };

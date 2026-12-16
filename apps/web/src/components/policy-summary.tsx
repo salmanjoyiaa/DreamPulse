@@ -4,15 +4,15 @@ import { minSec } from "@dreampulse/core";
 import type { Row } from "@dreampulse/db";
 
 /** Plain-language description of a capture policy. Used on /me/collected and the public page. */
-export function PolicyFacts({ policy }: { policy: Pick<Row<"capture_policies">, "screenshots_enabled" | "capture_interval_minutes" | "retention_days" | "blur_by_default" | "skip_private_windows" | "track_apps" | "track_websites" | "work_window_only" | "idle_warning_seconds" | "auto_break_seconds"> }) {
+export function PolicyFacts({ policy }: { policy: Pick<Row<"capture_policies">, "screenshots_enabled" | "capture_interval_minutes" | "retention_days" | "skip_private_windows" | "track_apps" | "track_websites" | "work_window_only" | "idle_warning_seconds" | "auto_break_seconds"> }) {
   const collected = [
     "When you clock in and out, take breaks and pause",
     "Which project your time goes to",
     `Whether you are active: no input for ${minSec(policy.idle_warning_seconds)} shows a warning, ${minSec(policy.auto_break_seconds)} starts an automatic break`,
     ...(policy.screenshots_enabled
       ? [
-          `A screen capture every ${policy.capture_interval_minutes} minutes while you are working, kept for ${policy.retention_days} days, then deleted`,
-          ...(policy.blur_by_default ? ["Captures are stored privately and blurred by default"] : []),
+          `Screenshots at clock-in, at clock-out and every ${policy.capture_interval_minutes} minutes while you are working, kept for ${policy.retention_days} days, then deleted`,
+          "You can see every screenshot of your screen in your own dashboard",
         ]
       : []),
     ...(policy.track_apps ? ["Names of the applications you use and for how long"] : []),

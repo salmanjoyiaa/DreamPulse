@@ -23,7 +23,7 @@ export default async function CompanyDetail({ params }: { params: Promise<{ id: 
   const [{ data: all }, admins, policy, audit, extra] = await Promise.all([
     supabase.rpc("platform_companies"),
     supabase.rpc("platform_admins_list"),
-    db.from("capture_policies").select("*").eq("company_id", id).in("status", ["active", "pending_approval"]).order("version", { ascending: false }),
+    db.from("capture_policies").select("*").eq("company_id", id).eq("status", "active").order("version", { ascending: false }),
     db.from("audit_log").select("id, action, actor_label, reason, created_at").eq("company_id", id).order("created_at", { ascending: false }).limit(12),
     db.from("companies").select("feature_overrides, plans(features)").eq("id", id).maybeSingle(),
   ]);
@@ -32,7 +32,6 @@ export default async function CompanyDetail({ params }: { params: Promise<{ id: 
   const c = (all ?? []).find((x) => x.id === id);
   if (!c) notFound();
   const active = (policy.data ?? []).find((p) => p.status === "active");
-  const pending = (policy.data ?? []).find((p) => p.status === "pending_approval");
   const people = (admins.data ?? []).filter((a) => a.company_id === id);
 
   return (
@@ -64,7 +63,7 @@ export default async function CompanyDetail({ params }: { params: Promise<{ id: 
         <StatCard label="Capture storage" value={bytes(Number(c.storage_bytes))} note={c.last_active_at ? `Last activity ${fmtDateTime(c.last_active_at, "UTC")}` : "No activity yet"} />
       </div>
       <div className="mt-5 grid gap-5 xl:grid-cols-[1fr_1fr]">
-        <Panel title={active ? `Capture policy v${active.version}` : "No active policy"} subtitle={pending ? `Version ${pending.version} is waiting for your review` : undefined} action={pending ? <Button asChild size="sm"><Link href="/platform/policies">Review</Link></Button> : null}>
+        <Panel title={active ? `Capture policy v${active.version}` : "No active policy"} subtitle="Set by the company admin. Screenshots and payroll are switched per company under Features.">
           {active ? <PolicyFacts policy={active} /> : <p className="text-sm text-muted">Tracking stays off until a policy is approved.</p>}
         </Panel>
         <div className="space-y-5">

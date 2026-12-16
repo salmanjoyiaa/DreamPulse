@@ -10,7 +10,6 @@ const PAGES = [
   "/platform/revenue",
   "/platform/quotes",
   "/platform/provisioning",
-  "/platform/policies",
   "/platform/health",
   "/platform/storage",
   "/platform/jobs",

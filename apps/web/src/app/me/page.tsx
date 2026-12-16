@@ -71,14 +71,6 @@ export default async function MeDashboard({ searchParams }: { searchParams: Prom
         }
       />
 
-      {!d.acknowledged ? (
-        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary/[.08] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-fg">{(d.policy?.version ?? 1) > 1 ? `Your company updated its capture policy to version ${d.policy?.version}.` : `See what DreamPulse records for ${company.company_name} before you start.`} Read it and accept it to continue.</p>
-          <Button asChild size="sm">
-            <Link href="/me/collected">Review policy</Link>
-          </Button>
-        </div>
-      ) : null}
 
       <MonitorHero
         tz={d.tz}

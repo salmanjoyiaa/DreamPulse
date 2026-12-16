@@ -12,7 +12,7 @@ export default function Terms() {
         <p>These terms apply to companies that subscribe to DreamPulse and to the people they invite. The order form or agreement you sign with us takes precedence where it differs.</p>
         <h2>Using DreamPulse fairly</h2>
         <ul>
-          <li>Tell employees that DreamPulse is used, and what it collects, before tracking starts. DreamPulse asks each employee to acknowledge the active policy.</li>
+          <li>Tell employees that DreamPulse is used, and what it collects, before tracking starts. DreamPulse asks each employee to accept a tracking notice once, before anything is recorded.</li>
           <li>Use it only for working time. Do not use it to monitor people outside their work window, or to collect anything the product is designed not to collect.</li>
           <li>Do not make automatic disciplinary decisions from activity data. DreamPulse shows interaction as a signal for a human to review, not a score.</li>
           <li>Follow the employment, privacy and works council rules that apply to you. Where consultation is required, complete it first.</li>

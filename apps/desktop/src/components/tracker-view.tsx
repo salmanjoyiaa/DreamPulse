@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Camera, CircleStop, Coffee, Eye, Lock, LogOut, Pause, Play, RefreshCw, Search, WifiOff } from "lucide-react";
-import { NEVER_COLLECTED, SKIP_REASON_LABEL } from "@dreampulse/config";
+import { CircleStop, Coffee, Eye, Lock, LogOut, Pause, Play, RefreshCw, Search, WifiOff } from "lucide-react";
+import { NEVER_COLLECTED } from "@dreampulse/config";
 import { buildSegments, clock, hm, idleProgress, minSec, percent } from "@dreampulse/core";
 import { Button, Chip, Dialog, DialogContent, Kbd, Logo, Pulse, Ring, cn, type ChipTone } from "@dreampulse/ui";
 import { useTracker } from "../app";
@@ -268,7 +268,6 @@ export function TrackerView() {
               </div>
             ))}
           </dl>
-          <CaptureCard now={now} />
           <Button variant="ghost" size="sm" className="mt-4 self-start" onClick={() => setCollectedOpen(true)}>
             <Eye /> What is collected
           </Button>
@@ -283,12 +282,12 @@ export function TrackerView() {
       <StatusBar now={now} />
 
       <Dialog open={collectedOpen} onOpenChange={setCollectedOpen}>
-        <DialogContent title="What DreamPulse collects" description={policy ? `${s.company?.company_name} · policy version ${policy.version}` : undefined}>
+        <DialogContent title="What DreamPulse collects" description={s.company?.company_name}>
           <ul className="list-disc space-y-2 pl-5 text-sm text-fg">
             <li>Clock-in, breaks and project time, only while you are clocked in.</li>
             <li>Keyboard or mouse activity per minute: yes or no, never what you typed.</li>
             {policy?.track_apps ? <li>Names of the apps you use. Window titles stay on this computer.</li> : null}
-            {policy?.screenshots_enabled ? <li>A screen capture every {policy.capture_interval_minutes} minutes while you work. You can see each one, and ask for any to be deleted.</li> : <li>No screen captures.</li>}
+            {policy?.screenshots_enabled ? <li>Screenshots at clock-in, at clock-out and every {policy.capture_interval_minutes} minutes while you work. You can see each one in your dashboard.</li> : <li>No screenshots.</li>}
           </ul>
           <p className="mt-5 text-sm font-medium text-fg">Never collected</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
@@ -298,38 +297,6 @@ export function TrackerView() {
           </ul>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function CaptureCard({ now }: { now: number }) {
-  const s = useTracker();
-  const p = s.policy;
-  if (!p?.screenshots_enabled) {
-    return (
-      <div className="card mt-6 p-4">
-        <p className="flex items-center gap-2 text-[15px] font-medium text-fg">
-          <Camera className="size-4 text-muted" aria-hidden="true" /> Capture off
-        </p>
-        <p className="mt-2 text-sm text-muted">Your company does not take screen captures.</p>
-      </div>
-    );
-  }
-  const pending = s.device?.status !== "active";
-  const status = statusOf(s.entries);
-  const next = s.capture.nextAt && status === "working" ? Math.max(0, Math.round((s.capture.nextAt - now) / 1000)) : null;
-  return (
-    <div className="card mt-6 p-4">
-      <p className="flex items-center gap-2 text-[15px] font-medium text-fg">
-        <span className={cn("size-2.5 rounded-full", pending || status !== "working" ? "bg-faint" : "bg-warning")} aria-hidden="true" />
-        {pending ? "Capture waiting" : status === "working" ? "Capture on" : "Capture paused"}
-      </p>
-      <p className="mt-2 text-sm text-muted">
-        {pending
-          ? "Your admin has not approved this computer yet. Nothing is captured until they do."
-          : `${p.work_window_only ? "Inside your shift only" : "While you work"}${next !== null ? ` · next in ${minSec(next)}` : ""}. Deleted after ${p.retention_days} days.`}
-      </p>
-      {s.capture.lastSkip ? <p className="mt-2 text-xs text-faint">{SKIP_REASON_LABEL[s.capture.lastSkip]}</p> : null}
     </div>
   );
 }

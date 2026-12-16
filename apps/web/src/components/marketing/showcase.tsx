@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, Check, Coffee, Download, LogOut, MousePointer2, Play, Siren } from "lucide-react";
 import Link from "next/link";
 import { Avatar, cn } from "@dreampulse/ui";
@@ -474,7 +474,17 @@ function GuideCursor({ stage, active, paused }: { stage: React.RefObject<HTMLDiv
 
 // ---------------------------------------------------------------- showcase
 
+const WIDE = "(min-width: 1024px)";
+const subscribeWide = (cb: () => void) => {
+  const m = window.matchMedia(WIDE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+/** null on the server and during hydration: neither layout mounts its screens until the width is known. */
+const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => null);
+
 export function Showcase() {
+  const wide = useWide();
   const [active, setActive] = useState(0);
   const [hovering, setHovering] = useState(false);
   const refs = useRef<(HTMLElement | null)[]>([]);
@@ -533,7 +543,7 @@ export function Showcase() {
                 </div>
                 {/* Small screens: the screen sits under its chapter. */}
                 <div className="mt-10 h-[460px] lg:hidden">
-                  <Screen />
+                  {wide === false && Math.abs(active - i) <= 1 ? <Screen /> : null}
                 </div>
               </li>
             );
@@ -549,7 +559,7 @@ export function Showcase() {
               onPointerEnter={() => setHovering(true)}
               onPointerLeave={() => setHovering(false)}
             >
-              <div className="pointer-events-none absolute -inset-10 rounded-[40px] bg-[radial-gradient(closest-side,rgba(250,100,54,.18),transparent)] blur-2xl" aria-hidden="true" />
+              <div className="pointer-events-none absolute -inset-16 bg-[radial-gradient(closest-side,rgba(250,100,54,.16),transparent)]" aria-hidden="true" />
               {SCREENS.map((Screen, i) => (
                 <div
                   key={i}
@@ -557,11 +567,12 @@ export function Showcase() {
                   aria-hidden={active !== i}
                   inert={active !== i}
                   className={cn(
-                    "absolute inset-0 transition-[opacity,transform,filter] duration-700 ease-[cubic-bezier(.2,.8,.2,1)]",
-                    active === i ? "translate-y-0 scale-100 opacity-100 blur-0" : i < active ? "-translate-y-8 scale-[.97] opacity-0 blur-sm" : "translate-y-8 scale-[.97] opacity-0 blur-sm",
+                    "absolute inset-0 transition-[opacity,transform] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] will-change-[opacity,transform]",
+                    active === i ? "translate-y-0 scale-100 opacity-100" : i < active ? "-translate-y-8 scale-[.97] opacity-0" : "translate-y-8 scale-[.97] opacity-0",
                   )}
                 >
-                  <Screen />
+                  {/* Only the current screen and its neighbours are mounted, so off-screen clocks and charts do no work. */}
+                  {wide && Math.abs(active - i) <= 1 ? <Screen /> : null}
                 </div>
               ))}
               <GuideCursor stage={stage} active={active} paused={hovering} />

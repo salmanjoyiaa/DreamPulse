@@ -38,6 +38,8 @@ export type MembershipContext = {
   title: string | null;
   username: string;
   department: string | null;
+  /** Absent on databases older than the consent step. */
+  monitoring_consent_at?: string | null;
 };
 
 export type SessionContext = {

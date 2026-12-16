@@ -52,6 +52,9 @@ insert into dreampulse.memberships (company_id, user_id, role, is_owner, usernam
   ('a0000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000003', 'employee', false, 'emp2'),
   ('b0000000-0000-0000-0000-000000000000', 'bbbbbbbb-0000-0000-0000-000000000001', 'admin', true, 'admin.b');
 
+-- Fixture employees have finished onboarding and accepted the tracking notice.
+update dreampulse.memberships set monitoring_consent_at = now() where role = 'employee';
+
 insert into dreampulse.projects (id, company_id, code, name) values
   ('a1000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'GM', 'Guest messaging'),
   ('a2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'OR', 'Owner reporting'),

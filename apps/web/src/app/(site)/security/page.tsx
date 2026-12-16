@@ -8,12 +8,12 @@ export const metadata: Metadata = { title: "Security", description: "How DreamPu
 
 const ITEMS = [
   { icon: Database, title: "Isolation in the database", body: "Every table has row-level security. A person can only read their own rows; admins read their company; nothing crosses between companies. Automated tests try to break this on every change." },
-  { icon: FileLock2, title: "Private capture storage", body: "Screen captures sit in a private bucket. Viewing one creates a link that expires after 60 seconds, and only after the viewer records a reason." },
-  { icon: Eye, title: "Opening a capture needs a reason", body: "Captures stay blurred. An admin who opens one gives a reason, and the reason is written to the company’s audit log." },
-  { icon: ScrollText, title: "Append-only audit log", body: "Sensitive actions are recorded: policy changes, approvals, exports, capture views, account changes. Database triggers reject any edit or delete." },
+  { icon: FileLock2, title: "Private capture storage", body: "Screen captures sit in a private bucket. They are shown only through short-lived signed links, to the employee and to their own company’s admins." },
+  { icon: Eye, title: "Employees see their own data", body: "Every employee sees everything recorded about them, screenshots included, in their own dashboard. Deletions and flags are written to the company’s audit log." },
+  { icon: ScrollText, title: "Append-only audit log", body: "Sensitive actions are recorded: policy changes, approvals, exports, payroll, capture deletions, account changes. Database triggers reject any edit or delete." },
   { icon: KeyRound, title: "Strong sign-in", body: "Two-step verification for admins (required per company), rate-limited sign-in with generic errors, and forced password change for temporary passwords." },
-  { icon: Timer, title: "Short retention", body: "Captures are deleted after the company’s retention period, seven days at most. An hourly job removes the files and records what it deleted." },
-  { icon: ShieldCheck, title: "Policies need approval", body: "Companies cannot switch on screenshots alone. Each policy version is reviewed by DreamPulse and acknowledged by employees." },
+  { icon: Timer, title: "Short retention", body: "Captures are deleted after the company’s retention period, 30 days at most. An hourly job removes the files and records what it deleted." },
+  { icon: ShieldCheck, title: "Consent before tracking", body: "Screenshots are available only on plans that include them. Each employee accepts the tracking notice once, and nothing is recorded before that." },
   { icon: Server, title: "Hardened web app", body: "Strict content security policy, HSTS, no framing, secure cookies and server-only secrets. Desktop devices must be approved by an admin before they send data." },
 ];
 

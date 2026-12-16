@@ -22,9 +22,9 @@ export function SplitHeading({ as: Tag = "h2", lead, rest, className }: { as?: "
 /** A real product screenshot in a glowing frame. */
 export function Shot({ src, alt, priority, className }: { src: string; alt: string; priority?: boolean; className?: string }) {
   return (
-    <div className={cn("relative", className)}>
-      <div className="pointer-events-none absolute -inset-x-10 -bottom-16 top-1/3 rounded-full bg-primary/25 blur-[90px]" aria-hidden="true" />
-      <div className="relative overflow-hidden rounded-[18px] border border-white/10 bg-surface shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)]">
+    <div className={cn("group relative", className)}>
+      <div className="pointer-events-none absolute -inset-x-24 -bottom-32 top-1/4 bg-[radial-gradient(50%_50%_at_50%_60%,rgba(250,100,54,.28),transparent_70%)] transition-opacity duration-700 group-hover:opacity-100 sm:opacity-80" aria-hidden="true" />
+      <div className="relative overflow-hidden rounded-[18px] border border-white/10 bg-surface shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] transition-[transform,border-color] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:-translate-y-1.5 group-hover:border-white/20">
         <Image src={src} alt={alt} width={2400} height={1500} priority={priority} sizes="(min-width: 1200px) 1100px, 100vw" className="h-auto w-full" />
       </div>
     </div>

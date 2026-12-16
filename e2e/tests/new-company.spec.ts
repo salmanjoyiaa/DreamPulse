@@ -41,6 +41,16 @@ async function firstSignIn(browser: Browser, who: typeof admin, home: RegExp, la
   await page.locator("#welcome-phone").fill("4155550123");
   await snap(page, `${label}-2-welcome`);
   await page.getByRole("button", { name: /Continue/ }).click();
+  if (home.source.includes("me")) {
+    // Employees accept the tracking notice once. Until then the desktop app cannot clock in.
+    await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible({ timeout: 30_000 });
+    if (label === "employee") expect((await (await desktopApp(who))("clock_in")).error?.message).toContain("accept the tracking notice");
+    await snap(page, `${label}-2b-consent`);
+    const agree = page.getByRole("button", { name: "Agree and continue" });
+    await expect(agree).toBeDisabled();
+    await page.getByLabel(/I understand and agree/).check();
+    await agree.click();
+  }
   await expect(page).toHaveURL(home, { timeout: 30_000 });
   await expect(page.locator("h1").first()).toBeVisible();
   await snap(page, `${label}-3-home`);
@@ -123,13 +133,12 @@ test("the admin creates a project and an employee", async () => {
   await expect(sheet.getByText("Employee created")).toBeVisible({ timeout: 30_000 });
 });
 
-test("the new employee signs in, accepts the policy, clocks in and asks for leave", async ({ browser }) => {
+test("the new employee signs in, accepts the tracking notice, clocks in and asks for leave", async ({ browser }) => {
   test.setTimeout(240_000);
   employeePage = await firstSignIn(browser, employee, /\/me/, "employee");
   const errors = watchErrors(employeePage);
   await employeePage.goto("/me/collected");
-  await employeePage.getByRole("button", { name: /read|accept|acknowledge/i }).first().click();
-  await expect(employeePage.getByText(/^Acknowledged/).first()).toBeVisible();
+  await expect(employeePage.getByText(/^Accepted/).first()).toBeVisible();
   await employeePage.goto("/me");
   // The dashboard only shows time; the clock itself is in the desktop app.
   const state = (text: string) => expect(employeePage.locator("#main").getByText(text, { exact: true }).first()).toBeVisible();
@@ -184,6 +193,60 @@ test("the admin sees the employee live and approves the leave", async () => {
   await expect(row).toContainText(admin.name);
   await adminPage.locator("#decided").getByRole("link", { name: "Declined" }).click();
   await expect(adminPage.getByText("Nothing declined yet.")).toBeVisible();
+});
+
+test("payroll: the super admin switches it on, the admin pays the employee, the employee sees the payslip", async ({ browser }) => {
+  test.setTimeout(180_000);
+  // Off for this plan until a super admin turns it on.
+  await adminPage.goto("/app/payroll");
+  await expect(adminPage).toHaveURL(/\/app\/locked/);
+  const ctx = await browser.newContext({ storageState: stateFile("super"), viewport: { width: 1440, height: 900 } });
+  const sup = await ctx.newPage();
+  await sup.goto("/platform/companies");
+  await sup.getByRole("link", { name: company.name }).first().click();
+  await sup.getByRole("switch", { name: /Payroll/ }).click();
+  await sup.getByRole("button", { name: "Save features" }).click();
+  await expect(sup.getByText("Features saved")).toBeVisible();
+  await ctx.close();
+
+  await adminPage.goto("/app/payroll?tab=rates");
+  await adminPage.getByRole("row", { name: new RegExp(employee.name) }).getByRole("button", { name: "Set rate" }).click();
+  const rate = adminPage.getByRole("dialog");
+  await rate.getByLabel(/Per hour/).fill("25");
+  await rate.getByLabel("Applies from").fill(new Date(Date.now() - 86_400_000).toISOString().slice(0, 10));
+  await rate.getByRole("button", { name: "Save rate" }).click();
+  await expect(adminPage.getByRole("row", { name: new RegExp(employee.name) })).toContainText("$25.00");
+
+  const today = new Date().toISOString().slice(0, 10);
+  await adminPage.getByRole("button", { name: "New pay run" }).click();
+  const run = adminPage.getByRole("dialog");
+  await run.getByLabel("From").fill(today);
+  await run.getByLabel("To").fill(today);
+  await run.getByRole("button", { name: "Calculate pay" }).click();
+  await expect(adminPage).toHaveURL(/\/app\/payroll\/[0-9a-f-]{36}/);
+  const line = adminPage.getByRole("row", { name: new RegExp(employee.name) });
+  await expect(line).toBeVisible();
+  await line.getByRole("button", { name: /Adjust pay/ }).click();
+  await adminPage.getByRole("dialog").getByLabel(/Bonus/).fill("50");
+  await adminPage.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(line).toContainText("+$50.00");
+  await snap(adminPage, "admin-8-payroll");
+  const csv = await adminPage.request.get(`${adminPage.url()}/export`);
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+  expect(await csv.text()).toContain(employee.name);
+
+  // Drafts are private to admins.
+  await employeePage.goto("/me/payslips");
+  await expect(employeePage.locator("#main").getByText("No payslips yet")).toBeVisible();
+  await adminPage.getByRole("button", { name: "Approve" }).click();
+  await adminPage.getByRole("alertdialog").getByRole("button", { name: "Approve" }).click();
+  await expect(adminPage.getByText("Approved", { exact: true }).first()).toBeVisible();
+  await adminPage.getByRole("button", { name: "Mark as paid" }).click();
+  await adminPage.getByRole("alertdialog").getByRole("button", { name: "Mark as paid" }).click();
+  await expect(adminPage.getByText(/^Paid /).first()).toBeVisible();
+  await employeePage.goto("/me/payslips");
+  await expect(employeePage.getByRole("article", { name: "Payslip" })).toContainText("Bonus");
+  await snap(employeePage, "employee-6-payslip");
 });
 
 test("an admin has no clock and no time of their own", async () => {

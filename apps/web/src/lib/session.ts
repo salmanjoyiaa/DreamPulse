@@ -87,6 +87,9 @@ export async function requireArea(area: "me" | "app", path = `/${area}`): Promis
     redirect(home === `/${area}` ? "/no-access" : home);
   }
   if (needsMfa(session, area, company)) redirect(`/account/mfa?next=${encodeURIComponent(path)}`);
+  // Employees accept the tracking notice once before using their workspace. (undefined: the
+  // database predates consent, so there is nothing to record it in yet.)
+  if (area === "me" && company.monitoring_consent_at === null) redirect(`/welcome/consent?next=${encodeURIComponent(path)}`);
   const feature = featureFor(path.split("?")[0]!);
   if (feature && !(await companyFeatures(company.company_id)).has(feature)) redirect(`/${area}/locked?feature=${feature}`);
   return { session, supabase: await getSupabase(), company, companies };
@@ -108,6 +111,8 @@ export const FEATURE_ROUTES: [string, string][] = [
   ["/app/activity", "activity"],
   ["/app/captures", "screenshots"],
   ["/app/reports", "basic_reports"],
+  ["/app/payroll", "payroll"],
+  ["/me/payslips", "payroll"],
   ["/me/leave", "leave"],
   ["/me/projects", "projects"],
   ["/me/captures", "screenshots"],

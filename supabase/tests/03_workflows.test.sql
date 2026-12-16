@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir _fixtures.psql
-select plan(30);
+select plan(29);
 
 -- ---------------------------------------------------------------- time tracking
 select tests.login('aaaaaaaa-0000-0000-0000-000000000002');
@@ -53,22 +53,19 @@ select throws_ok($$select dreampulse.review_leave((select id from dreampulse.lea
 select lives_ok($$select dreampulse.review_leave((select id from dreampulse.leave_requests limit 1), true)$$, 'admin approves leave');
 select is((select used_days from dreampulse.leave_balances limit 1), 5.0, 'approved leave updates the balance');
 
--- ---------------------------------------------------------------- capture reveal is audited and visible to the employee
-select throws_ok($$select dreampulse.reveal_capture('a5000000-0000-0000-0000-000000000001', 'short')$$,
-  'P0001', 'Give a reason of at least 8 characters. It is shown to the employee.', 'reveal requires a reason');
-select lives_ok($$select dreampulse.reveal_capture('a5000000-0000-0000-0000-000000000001', 'Checking flagged window')$$,
-  'admin reveals with a reason');
+-- ---------------------------------------------------------------- captures open without a reason
+select lives_ok($$select dreampulse.reveal_capture('a5000000-0000-0000-0000-000000000001')$$,
+  'admin opens a capture without giving a reason');
 select tests.login('aaaaaaaa-0000-0000-0000-000000000002');
-select is((select reason from dreampulse.audit_log where action = 'capture.view'), 'Checking flagged window',
-  'employee sees who viewed their capture and why');
+select is((select count(*)::int from dreampulse.audit_log where action = 'capture.view'), 0,
+  'opening a capture does not notify the employee');
 
--- ---------------------------------------------------------------- policy approval
+-- ---------------------------------------------------------------- policy applies at once
 select tests.login('aaaaaaaa-0000-0000-0000-000000000001');
-select lives_ok($$select dreampulse.submit_policy((dreampulse.save_policy_draft('a0000000-0000-0000-0000-000000000000',
-  '{"capture_interval_minutes": 10, "retention_days": 5}')).id)$$, 'admin drafts and publishes v2');
-select tests.login('99999999-0000-0000-0000-000000000001');
-select lives_ok($$select dreampulse.review_policy((select policy_id from dreampulse.pending_policy_reviews() limit 1), true, 'Approved')$$,
-  'super admin approves v2');
+select lives_ok($$select dreampulse.apply_policy('a0000000-0000-0000-0000-000000000000',
+  '{"capture_interval_minutes": 10, "retention_days": 5}')$$, 'admin applies v2');
+select is((select capture_interval_minutes from dreampulse.capture_policies where company_id = 'a0000000-0000-0000-0000-000000000000' and status = 'active'),
+  10, 'v2 is active straight away');
 
 select * from finish();
 rollback;

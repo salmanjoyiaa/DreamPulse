@@ -109,12 +109,3 @@ export async function cancelRequest(input: { table: "time_corrections" | "leave_
     return null;
   }, "Request cancelled");
 }
-
-export async function acknowledgePolicy(input: { policy: string }) {
-  return act(z.object({ policy: uuid }), input, async (v) => {
-    const sb = await getSupabase();
-    unwrap(await sb.rpc("acknowledge_policy", { p_policy: v.policy }));
-    revalidatePath("/me", "layout");
-    return null;
-  }, "Thanks. Your acknowledgement is recorded.");
-}

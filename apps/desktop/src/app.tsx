@@ -134,21 +134,25 @@ function ChooseCompany() {
 
 function Acknowledge() {
   const s = useTracker();
-  const p = s.policy!;
+  const p = s.policy;
+  const [agree, setAgree] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const facts = [
-    `Clock-in, breaks and project time while you are clocked in.`,
-    `A break starts after ${Math.round(p.auto_break_seconds / 60)} minutes without keyboard or mouse input, with a warning at ${Math.round(p.idle_warning_seconds / 60)} minutes.`,
-    p.track_apps ? "Names of the applications you use, with time spent." : null,
-    p.screenshots_enabled ? `A screen capture every ${p.capture_interval_minutes} minutes while you work${p.work_window_only ? ", only inside your shift" : ""}. Blurred for admins and deleted after ${p.retention_days} days.` : "No screen captures.",
+    "When you clock in and out, take breaks, and which project you work on.",
+    "Whether you are active or idle while clocked in (yes or no per minute, never what you type).",
+    p?.track_apps !== false ? "The apps you use and for how long." : null,
+    p?.track_websites ? "The website domains you visit, never full addresses." : null,
+    p?.screenshots_enabled
+      ? `Screenshots of your screen at clock-in, at clock-out and every ${p.capture_interval_minutes} minutes while you work, kept for ${p.retention_days} days.`
+      : "Screenshots of your screen while you work, if your company turns them on.",
   ].filter(Boolean) as string[];
   return (
     <Frame>
       <ShieldCheck className="size-9 text-primary" aria-hidden="true" />
       <h1 className="mt-6 text-2xl font-semibold tracking-tight text-fg">Before you start</h1>
       <p className="mt-2 text-sm text-muted">
-        {s.company?.company_name} uses DreamPulse policy version {p.version}. This is what it records:
+        {s.company?.company_name} uses DreamPulse to track work time. While you are clocked in, this is shared with them:
       </p>
       <ul className="mt-5 list-disc space-y-2 pl-5 text-sm text-fg">
         {facts.map((f) => (
@@ -161,10 +165,16 @@ function Acknowledge() {
           <li key={n}>{n}</li>
         ))}
       </ul>
+      <p className="mt-5 text-sm text-muted">Nothing is recorded while you are clocked out. You can see everything recorded about you, screenshots included, in your DreamPulse dashboard.</p>
+      <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 text-sm text-fg">
+        <input type="checkbox" className="mt-0.5 size-4 accent-[#FA6436]" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+        <span>I understand and agree that this information is shared with {s.company?.company_name} while I am clocked in.</span>
+      </label>
       {error ? <p role="alert" className="mt-4 text-sm text-danger">{error}</p> : null}
       <Button
         size="lg"
-        className="mt-7 w-full"
+        className="mt-6 w-full"
+        disabled={!agree}
         loading={pending}
         onClick={async () => {
           setPending(true);
@@ -172,7 +182,7 @@ function Acknowledge() {
           setPending(false);
         }}
       >
-        I have read this
+        Agree and start
       </Button>
     </Frame>
   );

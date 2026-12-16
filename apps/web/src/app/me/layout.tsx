@@ -11,8 +11,7 @@ export default async function MeLayout({ children }: { children: React.ReactNode
   const C = company.company_id;
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
 
-  const [policy, leave, corrections, meetings] = await Promise.all([
-    supabase.from("capture_policies").select("id, version, require_acknowledgement").eq("company_id", C).eq("status", "active").maybeSingle(),
+  const [leave, corrections, meetings] = await Promise.all([
     supabase.from("leave_requests").select("id, status, starts_on, reviewed_at").eq("company_id", C).eq("user_id", session.user_id).in("status", ["approved", "declined"]).gte("reviewed_at", since),
     supabase.from("time_corrections").select("id, status, work_date, reviewed_at").eq("company_id", C).eq("user_id", session.user_id).in("status", ["approved", "declined"]).gte("reviewed_at", since),
     loadMyMeetings(supabase, C),
@@ -20,10 +19,6 @@ export default async function MeLayout({ children }: { children: React.ReactNode
   const now = Date.now();
 
   const notifications: ShellNotification[] = meetingNotifications(meetings, company.timezone, "/me/meetings");
-  if (policy.data?.require_acknowledgement) {
-    const { data: ack } = await supabase.from("policy_acknowledgements").select("policy_id").eq("policy_id", policy.data.id).eq("user_id", session.user_id).maybeSingle();
-    if (!ack) notifications.push({ id: "ack", title: `Review capture policy v${policy.data.version}`, detail: "Your company updated what is collected.", href: "/me/collected" });
-  }
   for (const l of leave.data ?? []) notifications.push({ id: l.id, title: `Leave ${l.status}`, detail: `Starting ${l.starts_on}`, href: "/me/leave" });
   for (const c of corrections.data ?? []) notifications.push({ id: c.id, title: `Time correction ${c.status}`, detail: `For ${c.work_date}`, href: "/me/requests" });
 
@@ -38,6 +33,7 @@ export default async function MeLayout({ children }: { children: React.ReactNode
         { href: "/me/meetings", label: "Meetings", icon: "meetings", count: meetings.filter((m) => !m.cancelled && m.endsAt > now).length || undefined, countTone: "primary" },
         { href: "/me/captures", label: "My captures", icon: "captures" },
         { href: "/me/leave", label: "Leave", icon: "leave" },
+        { href: "/me/payslips", label: "Payslips", icon: "payroll" },
         { href: "/me/requests", label: "Requests", icon: "approvals" },
         { href: "/me/assistant", label: "Assistant", icon: "assistant" },
       ],
@@ -45,7 +41,7 @@ export default async function MeLayout({ children }: { children: React.ReactNode
     {
       label: "Privacy",
       items: [
-        { href: "/me/collected", label: "What is collected", icon: "collected", count: notifications.some((n) => n.id === "ack") ? 1 : undefined, countTone: "primary" },
+        { href: "/me/collected", label: "What is collected", icon: "collected" },
         { href: "/me/devices", label: "Policy & devices", icon: "devices" },
         { href: "/me/download", label: "Desktop app", icon: "download" },
         { href: "/me/privacy", label: "Privacy requests", icon: "privacy" },

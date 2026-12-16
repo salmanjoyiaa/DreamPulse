@@ -22,17 +22,13 @@ export function HeroPulse({ className }: { className?: string }) {
           <stop offset=".88" stopColor="#FAAC36" stopOpacity="1" />
           <stop offset="1" stopColor="#FAAC36" stopOpacity="0" />
         </linearGradient>
-        <filter id="hp-glow" x="-10%" y="-50%" width="120%" height="200%">
-          <feGaussianBlur stdDeviation="3" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
       </defs>
       {segments.map((s, i) =>
         s.kind === "beat" ? (
-          <path key={i} d={beatPath(s.from, s.to, y, 44, 64, i + 3)} fill="none" stroke="url(#hp-fade)" strokeWidth="2" filter="url(#hp-glow)" className="dp-pulse-beat" />
+          <g key={i}>
+            <path d={beatPath(s.from, s.to, y, 44, 64, i + 3)} fill="none" stroke="url(#hp-fade)" strokeWidth="7" strokeOpacity=".18" strokeLinejoin="round" />
+            <path d={beatPath(s.from, s.to, y, 44, 64, i + 3)} fill="none" stroke="url(#hp-fade)" strokeWidth="2" className="dp-pulse-beat" />
+          </g>
         ) : s.kind === "flat" ? (
           <line key={i} x1={s.from} x2={s.to} y1={y} y2={y} stroke="#FAAC36" strokeWidth="2" />
         ) : (

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Camera, EyeOff, ShieldCheck } from "lucide-react";
+import { Camera, EyeOff } from "lucide-react";
 import { SKIP_REASON_LABEL } from "@dreampulse/config";
 import { addDays, dayBounds, hhmm, localDate } from "@dreampulse/core";
+import { CAPTURES_BUCKET } from "@dreampulse/db";
 import { Avatar, Button, EmptyState, Panel, cn } from "@dreampulse/ui";
 import { PageHeader } from "@/components/page-header";
 import { loadMembers } from "@/lib/data/admin";
 import { fmtDate } from "@/lib/labels";
 import { requireArea } from "@/lib/session";
+import { adminClient } from "@/lib/supabase/admin";
 import { CaptureCard, PersonFilter } from "./captures-client";
 
 export const metadata: Metadata = { title: "Captures" };
@@ -26,7 +28,7 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
 
   let q = supabase
     .from("captures")
-    .select("id, user_id, captured_at, app_name, domain, flagged, flag_reason, skipped_reason, storage_path, expires_at, policy:capture_policies(version, blur_by_default)")
+    .select("id, user_id, captured_at, app_name, domain, flagged, flag_reason, skipped_reason, storage_path, expires_at, policy:capture_policies(version)")
     .eq("company_id", C)
     .is("deleted_at", null)
     .gt("expires_at", new Date().toISOString())
@@ -41,11 +43,16 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
   const [members, caps, policy] = await Promise.all([
     loadMembers(supabase, C, { tracked: true }),
     q,
-    supabase.from("capture_policies").select("version, screenshots_enabled, capture_interval_minutes, retention_days, blur_by_default").eq("company_id", C).eq("status", "active").maybeSingle(),
+    supabase.from("capture_policies").select("version, screenshots_enabled, capture_interval_minutes, retention_days").eq("company_id", C).eq("status", "active").maybeSingle(),
   ]);
   const nameOf = new Map(members.map((m) => [m.user_id, m.name]));
+  const avatarOf = new Map(members.map((m) => [m.user_id, m.avatar ?? null]));
   const more = (caps.data ?? []).length > PAGE;
   const list = (caps.data ?? []).slice(0, PAGE);
+  // The list above is already limited to this company by row security; sign just those images.
+  const paths = list.map((c) => c.storage_path).filter((p): p is string => !!p);
+  const signed = paths.length ? ((await adminClient().storage.from(CAPTURES_BUCKET).createSignedUrls(paths, 900)).data ?? []) : [];
+  const urlOf = new Map(signed.filter((x) => x.path && x.signedUrl).map((x) => [x.path!, x.signedUrl]));
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, -i));
   const link = (o: Record<string, string>) => {
     const p = new URLSearchParams({ ...(user ? { user } : {}), ...(date !== today ? { date } : {}), ...o });
@@ -59,17 +66,11 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
         title="Captures"
         description={
           policy.data?.screenshots_enabled
-            ? `Every ${policy.data.capture_interval_minutes} min inside the work window · kept ${policy.data.retention_days} days · policy v${policy.data.version}`
-            : "Screenshots are off in the active policy"
+            ? `At clock-in, clock-out and every ${policy.data.capture_interval_minutes} min while working · kept ${policy.data.retention_days} days`
+            : "Screenshots are off. Turn them on in Tracking settings."
         }
         actions={<PersonFilter value={user} options={members.map((m) => ({ value: m.user_id, label: m.name }))} />}
       />
-      <div className="mb-5 flex items-start gap-3 rounded-[14px] border border-border bg-surface-2/70 px-5 py-4 text-sm">
-        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
-        <p className="text-muted">
-          Captures stay blurred. Opening one asks for a reason and records it in your company’s audit log. Private and incognito windows are never captured.
-        </p>
-      </div>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {days.map((d) => (
           <Link key={d} href={link({ date: d === today ? "" : d, flagged: "" })} className={cn("rounded-full border px-3 py-1.5 text-xs", !flagged && d === date ? "border-primary/40 bg-copper text-fg" : "border-border text-muted hover:text-fg")}>
@@ -87,7 +88,7 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
       </div>
       {list.length === 0 ? (
         <Panel>
-          <EmptyState icon={<Camera />} title={flagged ? "No flagged captures" : "No captures for this day"} description={policy.data?.screenshots_enabled ? "Captures appear while people are clocked in on the desktop app." : "Turn on screenshots in Policies. DreamPulse reviews the change before it applies."} />
+          <EmptyState icon={<Camera />} title={flagged ? "No flagged captures" : "No captures for this day"} description={policy.data?.screenshots_enabled ? "Captures appear while people are clocked in on the desktop app." : "Turn on screenshots in Tracking settings."} />
         </Panel>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -95,7 +96,7 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
             <li key={c.id}>
               {c.storage_path ? (
                 <CaptureCard
-                  capture={{ id: c.id, person: nameOf.get(c.user_id) ?? "Former member", time: hhmm(c.captured_at, tz), date: fmtDate(localDate(Date.parse(c.captured_at), tz), { day: "numeric", month: "short" }), app: c.app_name, domain: c.domain, flagged: c.flagged, flagReason: c.flag_reason, version: c.policy?.version ?? null }}
+                  capture={{ id: c.id, person: nameOf.get(c.user_id) ?? "Former member", avatar: avatarOf.get(c.user_id) ?? null, url: urlOf.get(c.storage_path) ?? null, time: hhmm(c.captured_at, tz), date: fmtDate(localDate(Date.parse(c.captured_at), tz), { day: "numeric", month: "short" }), app: c.app_name, domain: c.domain, flagged: c.flagged, flagReason: c.flag_reason }}
                 />
               ) : (
                 <div className="card flex h-full flex-col overflow-hidden">

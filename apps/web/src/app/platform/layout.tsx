@@ -11,7 +11,6 @@ export default async function PlatformLayout({ children }: { children: React.Rea
   const e = env();
 
   const notifications: ShellNotification[] = [];
-  if (n.policies) notifications.push({ id: "pol", title: `${n.policies} capture polic${n.policies === 1 ? "y" : "ies"} to review`, href: "/platform/policies" });
   if (n.quotes) notifications.push({ id: "quotes", title: `${n.quotes} new quotation request${n.quotes === 1 ? "" : "s"}`, href: "/platform/quotes" });
   if (n.provisioning) notifications.push({ id: "prov", title: `${n.provisioning} provisioning request${n.provisioning === 1 ? "" : "s"}`, href: "/platform/provisioning" });
   if (n.privacy) notifications.push({ id: "priv", title: `${n.privacy} open privacy request${n.privacy === 1 ? "" : "s"}`, detail: "Handled by each company", href: "/platform/privacy" });
@@ -26,7 +25,6 @@ export default async function PlatformLayout({ children }: { children: React.Rea
         { href: "/platform/revenue", label: "Revenue", icon: "revenue" },
         { href: "/platform/quotes", label: "Quotations", icon: "quotes", count: n.quotes || undefined, countTone: "primary" },
         { href: "/platform/provisioning", label: "Provisioning", icon: "provisioning", count: n.provisioning || undefined },
-        { href: "/platform/policies", label: "Policy reviews", icon: "policies", count: n.policies || undefined, countTone: "primary" },
       ],
     },
     {

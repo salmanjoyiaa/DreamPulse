@@ -4,19 +4,18 @@ create extension if not exists pgtap with schema extensions;
 select plan(9);
 
 -- Policy versioning: one active version, previous retired.
+select tests.login('aaaaaaaa-0000-0000-0000-000000000002');
+select throws_ok($$select dreampulse.apply_policy('a0000000-0000-0000-0000-000000000000', '{"retention_days": 3}')$$,
+  'P0001', null, 'employees cannot change the policy');
 select tests.login('aaaaaaaa-0000-0000-0000-000000000001');
-select dreampulse.submit_policy((dreampulse.save_policy_draft('a0000000-0000-0000-0000-000000000000', '{"retention_days": 3}')).id);
-select throws_ok($$select dreampulse.review_policy((select id from dreampulse.capture_policies where status = 'pending_approval'), true)$$,
-  'P0001', 'Only platform super admins can do this.', 'company admins cannot approve their own policy');
-select tests.login('99999999-0000-0000-0000-000000000001');
-select dreampulse.review_policy((select policy_id from dreampulse.pending_policy_reviews() where company_id = 'a0000000-0000-0000-0000-000000000000'), true, 'ok');
+select dreampulse.apply_policy('a0000000-0000-0000-0000-000000000000', '{"retention_days": 3}');
 select tests.logout();
 select is((select version from dreampulse.capture_policies where company_id = 'a0000000-0000-0000-0000-000000000000' and status = 'active'),
   2, 'v2 is active');
 select is((select status from dreampulse.capture_policies where company_id = 'a0000000-0000-0000-0000-000000000000' and version = 1),
   'retired', 'v1 is retired');
 select is((select retention_days from dreampulse.capture_policies where company_id = 'a0000000-0000-0000-0000-000000000000' and status = 'active'),
-  3, 'draft settings carried into the approved version');
+  3, 'saved settings are the active version');
 
 -- Seed purge removes only its batch.
 insert into dreampulse.seed_batches (id, label, status) values ('5eed0000-0000-0000-0000-000000000000', 'test', 'loaded');
