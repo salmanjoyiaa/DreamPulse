@@ -1,42 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, FileSpreadsheet } from "lucide-react";
-import { addDays, hm, localDate, startOfWeek } from "@dreampulse/core";
+import { hm, localDate } from "@dreampulse/core";
 import { Avatar, Button, Panel, StatCard, cn } from "@dreampulse/ui";
 import { DayBars } from "@dreampulse/ui/charts";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedLinks } from "@/components/segmented-links";
 import { loadMembers } from "@/lib/data/admin";
 import { fmtDate } from "@/lib/labels";
+import { reportRange } from "@/lib/report-range";
 import { requireArea } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Reports" };
-
-function rangeFor(key: string, today: string): { from: string; to: string; label: string } {
-  const week = startOfWeek(today);
-  const month = `${today.slice(0, 7)}-01`;
-  const [y, m] = today.split("-").map(Number) as [number, number];
-  const prevMonth = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10);
-  switch (key) {
-    case "last-week":
-      return { from: addDays(week, -7), to: addDays(week, -1), label: "Last week" };
-    case "month":
-      return { from: month, to: today, label: "This month" };
-    case "last-month":
-      return { from: prevMonth, to: addDays(month, -1), label: "Last month" };
-    default:
-      return { from: week, to: today, label: "This week" };
-  }
-}
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const { supabase, company } = await requireArea("app", "/app/reports");
   const key = (await searchParams).range ?? "week";
   const C = company.company_id;
   const today = localDate(Date.now(), company.timezone);
-  const { from, to, label } = rangeFor(key, today);
+  const { from, to, label } = reportRange(key, today);
   const [members, summary, daily] = await Promise.all([
-    loadMembers(supabase, C),
+    loadMembers(supabase, C, { tracked: true }),
     supabase.rpc("attendance_summary", { p_company: C, p_from: from, p_to: to }),
     supabase.rpc("attendance_daily", { p_company: C, p_from: from, p_to: to }),
   ]);

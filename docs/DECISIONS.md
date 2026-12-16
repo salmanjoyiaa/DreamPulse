@@ -96,7 +96,7 @@ PostgREST caps responses at 1,000 rows. Reports, activity, attendance and platfo
 `require_member()` refuses tracking writes for companies that are not active or onboarding, and `requireArea()` sends their members to `/no-access?reason=suspended`. Data stays for export.
 
 ## D-026 · Captures are revealed through a 60-second signed URL after a logged reason
-Admins see frosted tiles; no image bytes reach the browser until `reveal_capture` has written the audit row (reason of at least 8 characters, shown to the employee). The signed URL expires after 60 seconds.
+Admins see frosted tiles; no image bytes reach the browser until `reveal_capture` has written the audit row (reason of at least 8 characters, kept in the company’s audit log). The signed URL expires after 60 seconds.
 
 ## D-027 · Desktop: thin Rust layer, product logic in TypeScript
 Idle time, the focused window, screen capture and the tray are native; everything else (state machine, queue, policy decisions) is TypeScript shared with the web through `packages/core`, so the rules are tested once. Sign-in goes through `/api/desktop/session` so usernames and rate limits match the web login. The offline queue is SQLite (`tauri-plugin-sql`); events keep their real timestamps and replay in order. Website domains are not collected by the desktop app: getting them reliably needs a browser extension, which is out of scope, so `site_usage` is fed only by imports and demo data.
@@ -146,3 +146,12 @@ Rows created by demo users inside demo companies (a sales rep clocking in during
 
 ## D-042 · Repository layout
 Specs live in `docs/specs/`, design references in `docs/design/`. The retired Electron app was removed from the tree (it stays in git history before `release/v1`).
+
+## D-043 · Time is tracked from the desktop app only, and only for employees
+The web dashboard shows an employee their day but has no clock. A trigger on `time_entries` refuses `source = 'web'`, and refuses tracking for admins, who manage the company. Promoting someone to admin stops a running clock. Attendance, live board, coverage and reports count employees only; each role has one area per company (`/app` or `/me`).
+
+## D-044 · Employees are not told when an admin opens a capture
+Employees still see the policy, every capture and the fact that admins can see them. Individual views are kept in the company’s audit log with a reason, for the company to review. `notify_on_admin_view` stays in the table for old policy versions and is no longer offered.
+
+## D-045 · Meetings carry a link, they do not host the call
+A meeting has a time, people and an https link (Google Meet by default). Writes go through `save_meeting` / `cancel_meeting`; attendees read theirs through `my_meetings`. Moving or cancelling a meeting marks it as new again for everyone, and the web app listens on `meeting_attendees` to tell people at once, five minutes before, and at the start.

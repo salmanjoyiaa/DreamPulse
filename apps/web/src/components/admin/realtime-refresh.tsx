@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Chip } from "@dreampulse/ui";
 import { useNow } from "@/lib/use-now";
-import { browserClient } from "@/lib/supabase/browser";
+import { openLive } from "@/lib/supabase/live";
 
 /**
  * Subscribes to live_status changes for the company (RLS limits rows to what the admin may see)
@@ -28,16 +28,19 @@ export function RealtimeRefresh({ companyId, minIntervalMs = 4000, pollMs = 60_0
         router.refresh();
       }, wait);
     };
-    const sb = browserClient();
-    const channel = sb
-      .channel(`live:${companyId}`)
-      .on("postgres_changes", { event: "*", schema: "dreampulse", table: "live_status", filter: `company_id=eq.${companyId}` }, refresh)
-      .subscribe((status) => setState(status === "SUBSCRIBED" ? "live" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "offline" : "connecting"));
+    const close = openLive(
+      (sb) =>
+        sb
+          .channel(`live:${companyId}`)
+          .on("postgres_changes", { event: "*", schema: "dreampulse", table: "live_status", filter: `company_id=eq.${companyId}` }, refresh)
+          .subscribe((status) => setState(status === "SUBSCRIBED" ? "live" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "offline" : "connecting")),
+      () => setState("offline"),
+    );
     const poll = setInterval(refresh, pollMs);
     return () => {
       clearInterval(poll);
       if (timer.current) clearTimeout(timer.current);
-      void sb.removeChannel(channel);
+      close();
     };
   }, [companyId, minIntervalMs, pollMs, router]);
 

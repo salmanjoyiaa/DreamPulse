@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Camera, Eye } from "lucide-react";
+import { Camera } from "lucide-react";
 import { addDays, dayBounds, hhmm, localDate } from "@dreampulse/core";
 import { CAPTURES_BUCKET } from "@dreampulse/db";
 import { Button, Chip, EmptyState, Panel } from "@dreampulse/ui";
 import { PageHeader } from "@/components/page-header";
 import { CaptureThumb } from "@/components/capture-thumb";
-import { fmtDate, fmtDateTime } from "@/lib/labels";
+import { fmtDate } from "@/lib/labels";
 import { requireArea } from "@/lib/session";
 import { DeleteCaptureRequest } from "./delete-request";
 
@@ -21,7 +21,7 @@ export default async function MyCapturesPage({ searchParams }: { searchParams: P
   const { start, end } = dayBounds(date, tz);
   const C = company.company_id;
 
-  const [policy, caps, views, pending] = await Promise.all([
+  const [policy, caps, pending] = await Promise.all([
     supabase.from("capture_policies").select("screenshots_enabled, capture_interval_minutes, retention_days, blur_by_default").eq("company_id", C).eq("status", "active").maybeSingle(),
     supabase
       .from("captures")
@@ -32,7 +32,6 @@ export default async function MyCapturesPage({ searchParams }: { searchParams: P
       .gte("captured_at", start.toISOString())
       .lt("captured_at", end.toISOString())
       .order("captured_at", { ascending: false }),
-    supabase.from("audit_log").select("id, actor_label, action, reason, created_at").eq("subject_user_id", session.user_id).in("action", ["capture.view", "capture.flag", "capture.delete"]).order("created_at", { ascending: false }).limit(20),
     supabase.from("privacy_requests").select("capture_id").eq("user_id", session.user_id).eq("kind", "capture_delete").eq("status", "pending"),
   ]);
 
@@ -49,10 +48,9 @@ export default async function MyCapturesPage({ searchParams }: { searchParams: P
         title="My captures"
         description={
           policy.data?.screenshots_enabled
-            ? `Every ${policy.data.capture_interval_minutes} min while you work · deleted after ${policy.data.retention_days} days · only you and your admins can see them`
+            ? `Every ${policy.data.capture_interval_minutes} min while you work · deleted after ${policy.data.retention_days} days · only you and your company’s admins can see them`
             : "Screen captures are off for your company"
         }
-        actions={<Chip tone="primary">Visible to you</Chip>}
       />
       <nav aria-label="Pick a day" className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {days.map((d) => (
@@ -64,7 +62,6 @@ export default async function MyCapturesPage({ searchParams }: { searchParams: P
         ))}
       </nav>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
         <Panel title={`${rows.length} capture${rows.length === 1 ? "" : "s"}`} subtitle={fmtDate(date, { weekday: "long", day: "numeric", month: "long" })}>
           {rows.length === 0 ? (
             <EmptyState
@@ -90,26 +87,6 @@ export default async function MyCapturesPage({ searchParams }: { searchParams: P
             </ul>
           )}
         </Panel>
-
-        <Panel title="Who viewed my captures" subtitle="Every admin view is logged with a reason" action={<Eye className="size-4 text-muted" />}>
-          {(views.data ?? []).length === 0 ? (
-            <p className="text-sm text-muted">No admin has opened your captures.</p>
-          ) : (
-            <ul className="space-y-4">
-              {(views.data ?? []).map((v) => (
-                <li key={v.id} className="text-sm">
-                  <p className="text-fg">
-                    {v.actor_label}{" "}
-                    <span className="text-muted">{v.action === "capture.view" ? "viewed a capture" : v.action === "capture.flag" ? "flagged a capture" : "deleted a capture"}</span>
-                  </p>
-                  {v.reason ? <p className="mt-0.5 text-xs text-muted">“{v.reason}”</p> : null}
-                  <p className="mt-0.5 text-xs text-faint">{fmtDateTime(v.created_at, tz)}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
     </>
   );
 }

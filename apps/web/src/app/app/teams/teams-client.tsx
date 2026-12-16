@@ -2,9 +2,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, ConfirmDialog, Dialog, DialogContent, Field, Input, Select, Textarea, toast, type SelectOption } from "@dreampulse/ui";
+import { Button, ConfirmDialog, Dialog, DialogContent, Field, Input, Textarea, toast, type SelectOption } from "@dreampulse/ui";
 import { deleteDepartment, deleteTeam, saveDepartment, saveTeam } from "@/lib/actions/people";
-import { TagPicker } from "@/components/tag-picker";
+import { QuickPerson } from "@/components/admin/employee-dialog";
+import { CreatablePicker, CreatableSelect } from "@/components/admin/quick-create";
 import type { ActionResult } from "@/lib/actions";
 
 function useRun() {
@@ -66,9 +67,9 @@ export function TeamEditor({ companyId, members, team }: { companyId: string; me
               <Textarea id="team-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={200} />
             </Field>
             <Field label="Lead" htmlFor="team-lead">
-              <Select id="team-lead" value={lead || "none"} onValueChange={(x) => setLead(x === "none" ? "" : x)} options={[{ value: "none", label: "No lead" }, ...members]} />
+              <CreatableSelect id="team-lead" companyId={companyId} options={members} value={lead} onChange={setLead} none="No lead" create={QuickPerson} createLabel="New person" />
             </Field>
-            <TagPicker label="Members" options={members} value={picked} onChange={setPicked} />
+            <CreatablePicker label="Members" companyId={companyId} options={members} value={picked} onChange={setPicked} create={QuickPerson} createLabel="New person" />
             <div className="flex items-center justify-between gap-2 pt-2">
               {team ? (
                 <Button type="button" variant="danger" onClick={() => setConfirmDelete(true)}>

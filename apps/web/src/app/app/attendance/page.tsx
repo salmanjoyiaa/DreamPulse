@@ -24,7 +24,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   const [members, att, todayData] = await Promise.all([
-    loadMembers(supabase, C),
+    loadMembers(supabase, C, { tracked: true }),
     supabase.from("attendance_days").select("user_id, work_date, work_seconds, goal_seconds, late_minutes, status, first_in").eq("company_id", C).gte("work_date", weekStart).lte("work_date", weekEnd),
     weekStart === currentWeek ? loadCompanyToday(supabase, company) : Promise.resolve(null),
   ]);

@@ -24,7 +24,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   const today = localDate(Date.now(), company.timezone);
   const from = addDays(today, -(range - 1));
   const [members, summary, policy] = await Promise.all([
-    loadMembers(supabase, C),
+    loadMembers(supabase, C, { tracked: true }),
     supabase.rpc("activity_summary", { p_company: C, p_from: from, p_to: today, p_user: user || undefined }),
     supabase.from("capture_policies").select("track_apps, track_websites").eq("company_id", C).eq("status", "active").maybeSingle(),
   ]);

@@ -37,7 +37,7 @@ export default async function AdminDashboard() {
   const late = d.totals.arrived - d.totals.onTime;
   const loggedPct = percent(d.totals.logged, d.totals.work);
   const pendingTotal = (await adminCounts(supabase, C)).approvals;
-  const total = d.members.length;
+  const total = d.roster.length;
   const hour = localParts(d.now, d.tz).hour;
   const first = session.full_name.split(" ")[0];
   const nowLabel = hhmm(d.now, d.tz);
@@ -53,7 +53,7 @@ export default async function AdminDashboard() {
         title={`${greeting(hour)}, ${first}`}
         description={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {company.company_name} · {total} {total === 1 ? "person" : "people"} · {nowLabel} local time <RealtimeRefresh companyId={C} />
+            {company.company_name} · {total} {total === 1 ? "employee" : "employees"} · {nowLabel} local time <RealtimeRefresh companyId={C} />
           </span>
         }
         actions={

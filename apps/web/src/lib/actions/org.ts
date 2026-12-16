@@ -79,10 +79,11 @@ export async function saveShift(input: z.input<typeof shiftSchema>) {
     await assertAdmin(v.company);
     const sb = await getSupabase();
     const row = { company_id: v.company, name: v.name, starts_at: v.starts_at, ends_at: v.ends_at, break_minutes: v.break_minutes, weekdays: [...new Set(v.weekdays)].sort() };
-    if (v.id) unwrap(await sb.from("shifts").update(row).eq("id", v.id).eq("company_id", v.company));
-    else unwrap(await sb.from("shifts").insert(row));
+    const saved = (v.id
+      ? unwrap(await sb.from("shifts").update(row).eq("id", v.id).eq("company_id", v.company).select("id").single())
+      : unwrap(await sb.from("shifts").insert(row).select("id").single()))!;
     done();
-    return null;
+    return { id: saved.id };
   }, "Shift saved");
 }
 

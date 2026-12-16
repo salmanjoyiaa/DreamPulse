@@ -25,7 +25,7 @@ export const POSTS: Post[] = [
       { p: "Workforce tools earn trust when the person being measured can see exactly what is measured. So we publish the list, and every employee sees the same list inside the product, tied to the policy version their company runs." },
       { h: "Collected", list: ["When you clock in and out, take breaks and pause.", "Which project your time goes to.", "Whether you are active: no input for a few minutes shows a warning, then starts a break.", "If your company turns them on and DreamPulse approves it: screen captures at a fixed interval, only while you are clocked in, blurred for admins and deleted after at most seven days.", "Names of the applications you use and website domains (example.com), with time spent."] },
       { h: "Never collected", list: ["Keystrokes or anything you type.", "Clipboard contents.", "Microphone or camera.", "Full web addresses, page titles or browsing history.", "Anything outside your work window, or while you are on a break.", "Private and incognito windows, password managers and banking apps."] },
-      { h: "You can always see it", p: "You can see your own timeline and captures, request deletion of any capture, and see every time an admin opened one of yours, with the reason they gave." },
+      { h: "You can always see it", p: "You can see your own timeline and captures, and request deletion of any capture." },
     ],
   },
   {

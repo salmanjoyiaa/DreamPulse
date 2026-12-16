@@ -40,14 +40,13 @@ export default async function PolicyReviews() {
               diff("Capture interval", a ? `${a.capture_interval_minutes} min` : undefined, `${n.capture_interval_minutes} min`),
               diff("Retention", a ? `${a.retention_days} days` : undefined, `${n.retention_days} days`),
               diff("Blur for admins", a ? yes(a.blur_by_default) : undefined, yes(n.blur_by_default)),
-              diff("Notify on admin view", a ? yes(a.notify_on_admin_view) : undefined, yes(n.notify_on_admin_view)),
               diff("App names", a ? yes(a.track_apps) : undefined, yes(n.track_apps)),
               diff("Website domains", a ? yes(a.track_websites) : undefined, yes(n.track_websites)),
               diff("Only while clocked in", a ? yes(a.work_window_only) : undefined, yes(n.work_window_only)),
               diff("Idle warning", a ? `${a.idle_warning_seconds / 60} min` : undefined, `${n.idle_warning_seconds / 60} min`),
               diff("Auto-break", a ? `${a.auto_break_seconds / 60} min` : undefined, `${n.auto_break_seconds / 60} min`),
             ].filter(Boolean) as { label: string; before: string; after: string }[];
-            const sensitive = n.screenshots_enabled && (!a?.screenshots_enabled || n.capture_interval_minutes < (a?.capture_interval_minutes ?? 99) || !n.blur_by_default || !n.notify_on_admin_view);
+            const sensitive = n.screenshots_enabled && (!a?.screenshots_enabled || n.capture_interval_minutes < (a?.capture_interval_minutes ?? 99) || !n.blur_by_default);
             return (
               <li key={p.policy_id} className="card p-6">
                 <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">

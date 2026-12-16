@@ -78,7 +78,7 @@ Private helpers (`is_member`, `is_admin`, `require_member`, `transition`, `recom
 
 ### Captures
 
-The bucket is private. An admin sees a frosted tile; viewing needs a reason (at least 8 characters). `reveal_capture` writes the audit row and returns the path; the server then signs a 60-second URL. The employee sees each view and its reason. Retention deletes files first, then rows, in batches of 500; a storage failure leaves rows for the next run.
+The bucket is private. An admin sees a frosted tile; viewing needs a reason (at least 8 characters). `reveal_capture` writes the audit row and returns the path; the server then signs a 60-second URL. Retention deletes files first, then rows, in batches of 500; a storage failure leaves rows for the next run.
 
 ## Jobs (Vercel Cron → `/api/cron/[job]`)
 

@@ -90,7 +90,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   <tr key={m.user_id} className="border-b border-border/70 last:border-0 hover:bg-white/[.015]">
                     <td className="px-5 py-3.5">
                       <Link href={`/app/people/${m.user_id}`} className="group flex items-center gap-3">
-                        <Avatar name={m.name} src={m.avatar} size={36} presence={m.status === "active" ? LIVE_TONE[s] : null} />
+                        <Avatar name={m.name} src={m.avatar} size={36} presence={m.status === "active" && m.role !== "admin" ? LIVE_TONE[s] : null} />
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-fg group-hover:text-primary">{m.name}</span>
                           <span className="block truncate text-xs text-muted">@{m.username}</span>
@@ -101,8 +101,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                     <td className="px-3 py-3.5">
                       {m.is_owner ? <Chip tone="primary">Owner</Chip> : m.role === "admin" ? <Chip tone="primary" dot={false}>Admin</Chip> : <span className="text-muted">{m.title ?? "Employee"}</span>}
                     </td>
-                    <td className="px-3 py-3.5 text-muted">{shiftOf.get(m.user_id) ?? "—"}</td>
-                    <td className="px-3 py-3.5">{m.status === "active" ? <Chip tone={STATUS_TONE[s] ?? "neutral"}>{LIVE_LABEL[s] ?? s}</Chip> : <span className="text-muted">{fmtDate(m.joined_at.slice(0, 10))}</span>}</td>
+                    <td className="px-3 py-3.5 text-muted">{m.role === "admin" ? "—" : (shiftOf.get(m.user_id) ?? "—")}</td>
+                    <td className="px-3 py-3.5">{m.role === "admin" && m.status === "active" ? <span className="text-muted">Not tracked</span> : m.status === "active" ? <Chip tone={STATUS_TONE[s] ?? "neutral"}>{LIVE_LABEL[s] ?? s}</Chip> : <span className="text-muted">{fmtDate(m.joined_at.slice(0, 10))}</span>}</td>
                     <td className="px-5 py-3.5 text-right">
                       <MemberMenu companyId={C} member={{ user_id: m.user_id, name: m.name, role: m.role, title: m.title, department_id: m.department_id, status: m.status, is_owner: m.is_owner }} isSelf={m.user_id === session.user_id} departments={opts.departments} />
                     </td>

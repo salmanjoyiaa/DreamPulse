@@ -1,10 +1,14 @@
 "use client";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import { Select as S } from "radix-ui";
 import * as React from "react";
 import { cn } from "./cn";
 
 export type SelectOption = { value: string; label: React.ReactNode; disabled?: boolean };
+
+/** Adds a "+ …" entry at the end of the list, for creating an item without leaving the form. */
+export type SelectCreate = { label: string; onSelect: () => void };
+const CREATE = "__create__";
 
 export function Select({
   value,
@@ -18,6 +22,7 @@ export function Select({
   "aria-label": ariaLabel,
   "aria-invalid": ariaInvalid,
   size = "md",
+  create,
 }: {
   value?: string;
   onValueChange?: (value: string) => void;
@@ -30,9 +35,15 @@ export function Select({
   "aria-label"?: string;
   "aria-invalid"?: boolean;
   size?: "sm" | "md";
+  create?: SelectCreate;
 }) {
+  const change = (next: string) => {
+    if (next !== CREATE) return onValueChange?.(next);
+    // Let the list close and hand focus back before a dialog opens.
+    if (create) setTimeout(create.onSelect, 0);
+  };
   return (
-    <S.Root value={value} onValueChange={onValueChange} name={name} disabled={disabled}>
+    <S.Root value={value} onValueChange={change} name={name} disabled={disabled}>
       <S.Trigger
         id={id}
         aria-label={ariaLabel}
@@ -68,6 +79,17 @@ export function Select({
                 </S.ItemIndicator>
               </S.Item>
             ))}
+            {create ? (
+              <div className="sticky bottom-0 -mx-1 -mb-1 mt-1 border-t border-border bg-[#1a1a1e] p-1">
+                <S.Item
+                  value={CREATE}
+                  className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-primary outline-none select-none data-[highlighted]:bg-primary/12"
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                  <S.ItemText>{create.label}</S.ItemText>
+                </S.Item>
+              </div>
+            ) : null}
           </S.Viewport>
         </S.Content>
       </S.Portal>

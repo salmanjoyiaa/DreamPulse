@@ -23,7 +23,7 @@ export default async function ShiftsPage() {
   const { supabase, company } = await requireArea("app", "/app/shifts");
   const C = company.company_id;
   const [members, shifts, assignments] = await Promise.all([
-    loadMembers(supabase, C),
+    loadMembers(supabase, C, { tracked: true }),
     supabase.from("shifts").select("*").eq("company_id", C).order("starts_at"),
     supabase.from("shift_assignments").select("user_id, shift_id").eq("company_id", C).is("effective_to", null),
   ]);

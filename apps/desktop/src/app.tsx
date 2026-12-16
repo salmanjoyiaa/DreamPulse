@@ -3,7 +3,7 @@ import { Building2, ShieldCheck } from "lucide-react";
 import { NEVER_COLLECTED } from "@dreampulse/config";
 import { Button, Field, Input, Logo } from "@dreampulse/ui";
 import { configured, WEB_URL } from "./lib/config";
-import { acknowledge, boot, chooseCompany, signIn, tracker } from "./lib/tracker";
+import { acknowledge, boot, chooseCompany, signIn, signOut, tracker } from "./lib/tracker";
 import { TrackerView } from "./components/tracker-view";
 import { useUpdater } from "./lib/updater";
 
@@ -21,6 +21,7 @@ export function App() {
   if (!configured) return <Centered title="DreamPulse is not configured" body="This build is missing its server settings. Install the official release from your company." />;
   if (s.phase === "boot") return <Centered title="Starting DreamPulse" body={s.notice ?? "Loading your day…"} />;
   if (s.phase === "signed_out") return <SignIn notice={s.notice} />;
+  if (s.phase === "admin") return <AdminNotice />;
   if (s.phase === "choose_company") return <ChooseCompany />;
   if (s.phase === "acknowledge") return <Acknowledge />;
   return <TrackerView />;
@@ -32,6 +33,25 @@ function Frame({ children }: { children: React.ReactNode }) {
       <div className="pointer-events-none absolute inset-x-0 -top-40 h-[420px] bg-[radial-gradient(60%_60%_at_50%_0%,rgba(250,100,54,.22),transparent_70%)]" aria-hidden="true" />
       <div className="relative w-full max-w-[400px]">{children}</div>
     </main>
+  );
+}
+
+function AdminNotice() {
+  const s = useTracker();
+  return (
+    <Frame>
+      <div className="text-center">
+        <Logo size={40} className="justify-center" />
+        <h1 className="mt-8 text-xl font-semibold text-fg">You are an admin</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          {s.user ? `${s.user.name.split(" ")[0]}, admins` : "Admins"} manage the company and do not clock in. Open your dashboard in a browser:
+        </p>
+        <p className="mt-4 rounded-[10px] border border-border bg-surface-2 px-3.5 py-2.5 font-mono text-sm break-all text-fg select-all">{WEB_URL}</p>
+        <Button variant="secondary" className="mt-6" onClick={() => void signOut()}>
+          Use another account
+        </Button>
+      </div>
+    </Frame>
   );
 }
 

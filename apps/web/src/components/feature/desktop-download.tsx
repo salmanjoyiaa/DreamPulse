@@ -85,7 +85,7 @@ export async function DesktopDownload({ supabase, companySlug, role }: { supabas
                     .
                   </>
                 ) : (
-                  "They will appear here as soon as they are ready. You can clock in from the web until then."
+                  "They will appear here as soon as they are ready."
                 )}
               </p>
             </div>

@@ -48,7 +48,6 @@ export default function WhatWeCollect() {
           <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
             <li>See your own timeline, activity and every capture of you.</li>
             <li>Ask for any capture to be deleted, or for an export or deletion of your data.</li>
-            <li>See each time an admin viewed one of your captures, and the reason they gave.</li>
             <li>Request a correction when your time is wrong. Nobody edits your time silently.</li>
           </ul>
         </div>

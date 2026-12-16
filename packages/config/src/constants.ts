@@ -17,7 +17,7 @@ export const PLANS: Record<PlanId, { name: string; pricePerSeat: number; summary
 
 /** Plan feature ids (dreampulse.plans.features) to labels. `roadmap` features are sold as coming, not available. */
 export const PLAN_FEATURES: Record<string, { label: string; roadmap?: boolean }> = {
-  attendance: { label: "Clock in and out, web and desktop" },
+  attendance: { label: "Clock in and out from the desktop app" },
   breaks: { label: "Breaks and automatic idle breaks" },
   leave: { label: "Leave requests, balances and holidays" },
   basic_reports: { label: "Timesheet and attendance exports" },

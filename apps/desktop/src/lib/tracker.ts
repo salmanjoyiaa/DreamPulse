@@ -29,7 +29,7 @@ export type Policy = Row<"capture_policies">;
 export type Shift = { name: string; start: string; end: string; startAt: number; endAt: number; goalSeconds: number } | null;
 
 export type TrackerState = {
-  phase: "boot" | "signed_out" | "choose_company" | "acknowledge" | "ready";
+  phase: "boot" | "signed_out" | "admin" | "choose_company" | "acknowledge" | "ready";
   user: { id: string; name: string } | null;
   memberships: Membership[];
   company: Membership | null;
@@ -126,7 +126,7 @@ export const tracker = {
 let activeSecondsThisMinute = 0;
 let minuteStart = Date.now();
 const samples: { started_at: string; seconds: number; active_seconds: number }[] = [];
-const appSeconds = new Map<string, { at: string; app_name: string; project_id: string; seconds: number }>();
+const appSeconds = new Map<string, { at: string; app_name: string; project_id: string | null; seconds: number }>();
 let timers: ReturnType<typeof setInterval>[] = [];
 let flushing = false;
 
@@ -185,10 +185,13 @@ async function loadContext() {
   if (error || !data) return set({ phase: "signed_out", notice: "Your session ended. Sign in again." });
   const ctx = data as unknown as { user_id: string; profile: { full_name: string } | null; memberships: Membership[] };
   const memberships = ctx.memberships ?? [];
-  set({ user: { id: ctx.user_id, name: ctx.profile?.full_name ?? "You" }, memberships });
+  // Admins manage the company on the web and do not clock in.
+  const tracked = memberships.filter((m) => m.role !== "admin");
+  set({ user: { id: ctx.user_id, name: ctx.profile?.full_name ?? "You" }, memberships: tracked });
+  if (memberships.length && !tracked.length) return set({ phase: "admin", notice: null });
   if (!memberships.length) return set({ phase: "choose_company", notice: "Your account is not part of an active company. Ask your admin." });
   const saved = await store.get("company");
-  const pick = memberships.find((m) => m.company_id === saved) ?? (memberships.length === 1 ? memberships[0] : null);
+  const pick = tracked.find((m) => m.company_id === saved) ?? (tracked.length === 1 ? tracked[0] : null);
   if (!pick) return set({ phase: "choose_company" });
   await chooseCompany(pick.company_id);
 }
@@ -422,7 +425,7 @@ async function poll() {
     if (idle < POLL_MS / 1000) activeSecondsThisMinute += POLL_MS / 1000;
     const w = await activeWindow();
     const project = currentProject(state.entries);
-    if (w && p?.track_apps && project && !isPrivateWindow(w.app_name, w.title)) {
+    if (w && p?.track_apps && !isPrivateWindow(w.app_name, w.title)) {
       const hour = new Date();
       hour.setMinutes(0, 0, 0);
       const key = `${hour.getTime()}|${w.app_name}|${project}`;

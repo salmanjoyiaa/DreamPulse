@@ -2,7 +2,7 @@
 
 Transparent workforce time tracking for teams that run on trust. Attendance, project time, leave and approvals in one system, with a desktop tracker that employees can see and understand.
 
-- **Visible by design.** Employees see their own timeline, captures and every admin view of them. A "What is collected" page shows the active policy.
+- **Visible by design.** Employees see their own timeline, activity and captures. A "What is collected" page shows the active policy.
 - **Humans in the loop.** Activity is a signal, not a score. No rankings, no automatic discipline. Corrections need approval, and the audit log cannot be edited.
 - **Bounded collection.** Captures happen only inside the work window, skip private windows, and are deleted after at most 7 days.
 
@@ -25,8 +25,8 @@ Transparent workforce time tracking for teams that run on trust. Attendance, pro
 
 | Role | Highlights |
 |---|---|
-| Employee (`/me`) | Clock in and out on the web or desktop, breaks, projects, timesheet, leave and correction requests, own captures and who viewed them, the AI assistant (own data only), desktop download |
-| Company admin (`/app`) | Live board, people (create with a temporary password, a chosen password or an email invite; edit, deactivate, delete), teams, shifts, projects (create, edit, archive, delete), attendance, approvals, apps and websites, captures with logged reasons, policies, devices, reports and CSV exports, audit log |
+| Employee (`/me`) | Clock in, breaks and projects in the desktop app. On the web: live activity monitor, own captures, most used apps and sites, personal report, meetings, timesheet, leave and correction requests, the AI assistant (own data only) |
+| Company admin (`/app`) | Live board, people (create with a temporary password, a chosen password or an email invite; edit, deactivate, delete), teams, shifts, projects (create, edit, archive, delete), meetings with a Google Meet link, attendance, approvals with a history of decisions, apps and websites, captures with logged reasons, policies, devices, reports and CSV exports, audit log |
 | Super admin (`/platform`) | Companies (create, suspend, plan and seats), per-company feature switches, company admins, super admins, policy approvals, platform settings (sales email, installer links), health, jobs, storage, audit, demo data |
 
 ## Quick start (local)

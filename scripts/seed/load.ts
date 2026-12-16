@@ -352,7 +352,7 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
           return {
             company_id: C, user_id: dsUsers[i]!.id, name: p.device, os: p.os,
             os_version: { macos: "15.2", windows: "11", linux: "Ubuntu 24.04" }[p.os],
-            app_version: stale ? "1.0.3" : "1.0.4", ownership: pending ? "personal" : "company",
+            app_version: stale ? "1.0.4" : "1.0.5", ownership: pending ? "personal" : "company",
             status: pending ? "pending" : "active", fingerprint: `seed-${dsUsers[i]!.id}`,
             enrolled_at: new Date(now.getTime() - (300 - i * 5) * 86_400_000).toISOString(),
             approved_at: pending ? null : new Date(now.getTime() - (299 - i * 5) * 86_400_000).toISOString(),
@@ -443,6 +443,7 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
   };
 
   people.forEach((p, i) => {
+    if (p.role === "admin") return; // admins are not tracked
     const uid = dsUsers[i]!.id;
     for (let day = firstDay; day <= today; day = addDays(day, 1)) {
       if (leaveDays.get(uid)?.has(day)) continue;
@@ -487,7 +488,8 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
   log.ok(`${entries.length} time entries, ${breaks.length} breaks`);
 
   // Live status
-  const live: Insert<"live_status">[] = people.map((p, i) => {
+  const live: Insert<"live_status">[] = people.flatMap((p, i) => {
+    if (p.role === "admin") return [];
     const uid = dsUsers[i]!.id;
     const segs = todaySegs.get(uid) ?? [];
     const last = segs[segs.length - 1];
@@ -500,6 +502,34 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
     };
   });
   must(await db.from("live_status").insert(live, { defaultToNull: false }), "live status");
+
+  // Meetings: one soon, two later, one over, one cancelled
+  const guests = (...names: string[]) => names.map((n) => userOf(n).id);
+  const halfHour = (ms: number) => Math.ceil(ms / 1_800_000) * 1_800_000;
+  const soon = halfHour(now.getTime() + 20 * 60_000);
+  const everyone = dsUsers.filter((_, i) => people[i]!.role !== "admin").map((u) => u.id);
+  const meetings: { title: string; agenda: string; at: number; minutes: number; cancelled?: boolean; people: string[]; done?: boolean }[] = [
+    { title: "Shift handover", agenda: "Open guest cases and late check-ins.", at: soon, minutes: 30, people: guests("daniel.reyes", "sofia.marin", "meilin.chen") },
+    { title: "Weekly team sync", agenda: "Numbers from last week, plans for this one, questions.", at: soon + 24 * 3_600_000, minutes: 45, people: everyone },
+    { title: "Owner report review", agenda: "", at: soon + 3 * 24 * 3_600_000, minutes: 60, people: guests("daniel.reyes", "idris.bello") },
+    { title: "Booking channel training", agenda: "", at: soon - 2 * 24 * 3_600_000, minutes: 60, people: guests("daniel.reyes", "meilin.chen", "carlos.vega"), done: true },
+    { title: "Supplier call", agenda: "", at: soon + 2 * 24 * 3_600_000, minutes: 30, cancelled: true, people: guests("idris.bello") },
+  ];
+  const savedMeetings = must(
+    await db.from("meetings").insert(meetings.map((m) => ({
+      company_id: C, title: m.title, agenda: m.agenda, starts_at: new Date(m.at).toISOString(), ends_at: new Date(m.at + m.minutes * 60_000).toISOString(),
+      join_url: "https://meet.google.com/abc-defg-hij", status: m.cancelled ? "cancelled" : "scheduled", created_by: userOf("aisha.khan").id,
+    }))).select("id, title"),
+    "meetings",
+  );
+  must(
+    await db.from("meeting_attendees").insert(meetings.flatMap((m) => m.people.map((u, i) => ({
+      meeting_id: savedMeetings.find((x) => x.title === m.title)!.id, company_id: C, user_id: u,
+      seen_at: m.done || i % 3 === 1 ? now.toISOString() : null, joined_at: m.done && i < 2 ? new Date(m.at).toISOString() : null,
+    })))),
+    "meeting attendees",
+  );
+  count("meetings", meetings.length);
 
   // Corrections, swaps
   const carlosOpen = entries.find((e) => e.user_id === userOf("carlos.vega").id && e.ended_at === null);
@@ -643,7 +673,7 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
   const hbs: Insert<"device_heartbeats">[] = [];
   for (const l of live) {
     if (l.status !== "working" && l.status !== "on_break" && l.status !== "auto_break") continue;
-    for (let m = 60; m >= 1; m -= 5) hbs.push({ company_id: C, device_id: l.device_id!, user_id: l.user_id, at: new Date(now.getTime() - m * 60_000).toISOString(), status: l.status, app_version: "1.0.4", queue_depth: 0, seed_batch_id: B });
+    for (let m = 60; m >= 1; m -= 5) hbs.push({ company_id: C, device_id: l.device_id!, user_id: l.user_id, at: new Date(now.getTime() - m * 60_000).toISOString(), status: l.status, app_version: "1.0.5", queue_depth: 0, seed_batch_id: B });
   }
   await inChunks(hbs, 1000, async (c) => {
     must(await db.from("device_heartbeats").insert(c, { defaultToNull: false }), "heartbeats");
@@ -687,7 +717,7 @@ export async function loadSeed(db: DreamPulseClient, opts: LoadOptions): Promise
             const online = rng.chance(0.86);
             return {
               company_id: co.id, user_id: u.id, name: rng.pick(["MacBook Air", "ThinkPad T14", "Dell Latitude", "Surface Laptop", "XPS 13"]),
-              os: rng.pick(["macos", "windows", "windows", "linux"]), app_version: "1.0.4", status: "active", fingerprint: `seed-${u.id}`,
+              os: rng.pick(["macos", "windows", "windows", "linux"]), app_version: "1.0.5", status: "active", fingerprint: `seed-${u.id}`,
               enrolled_at: new Date(created.getTime() + span * rng.next()).toISOString(), approved_at: created.toISOString(),
               last_heartbeat_at: new Date(now.getTime() - (online ? rng.int(5, 90) * 1000 : rng.int(1, 48) * 3_600_000)).toISOString(), seed_batch_id: B,
             };

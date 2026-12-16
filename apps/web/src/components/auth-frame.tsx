@@ -18,7 +18,7 @@ export function AuthFrame({ title, description, children, footer }: { title: str
           <ul className="mt-6 space-y-2 text-sm text-muted">
             <li>Employees see every capture taken of their screen.</li>
             <li>Captures stay inside the work window and expire after 7 days.</li>
-            <li>Every admin view is logged with a reason.</li>
+            <li>Breaks and private windows are never captured.</li>
           </ul>
         </div>
         <HeroPulse className="relative mb-10 h-28 w-full opacity-90" />

@@ -4,7 +4,7 @@ import { minSec } from "@dreampulse/core";
 import type { Row } from "@dreampulse/db";
 
 /** Plain-language description of a capture policy. Used on /me/collected and the public page. */
-export function PolicyFacts({ policy }: { policy: Pick<Row<"capture_policies">, "screenshots_enabled" | "capture_interval_minutes" | "retention_days" | "blur_by_default" | "skip_private_windows" | "track_apps" | "track_websites" | "work_window_only" | "idle_warning_seconds" | "auto_break_seconds" | "notify_on_admin_view"> }) {
+export function PolicyFacts({ policy }: { policy: Pick<Row<"capture_policies">, "screenshots_enabled" | "capture_interval_minutes" | "retention_days" | "blur_by_default" | "skip_private_windows" | "track_apps" | "track_websites" | "work_window_only" | "idle_warning_seconds" | "auto_break_seconds"> }) {
   const collected = [
     "When you clock in and out, take breaks and pause",
     "Which project your time goes to",
@@ -12,7 +12,7 @@ export function PolicyFacts({ policy }: { policy: Pick<Row<"capture_policies">, 
     ...(policy.screenshots_enabled
       ? [
           `A screen capture every ${policy.capture_interval_minutes} minutes while you are working, kept for ${policy.retention_days} days, then deleted`,
-          ...(policy.blur_by_default ? ["Captures are blurred for admins until they reveal one with a reason, which is logged"] : []),
+          ...(policy.blur_by_default ? ["Captures are stored privately and blurred by default"] : []),
         ]
       : []),
     ...(policy.track_apps ? ["Names of the applications you use and for how long"] : []),
@@ -49,7 +49,6 @@ export function PolicyFacts({ policy }: { policy: Pick<Row<"capture_policies">, 
         <p className="mt-4 text-xs leading-relaxed text-faint">
           {policy.work_window_only ? "Tracking runs only between clock-in and clock-out. " : ""}
           {policy.skip_private_windows ? "Private and incognito windows are skipped. " : ""}
-          {policy.notify_on_admin_view ? "You see every time an admin opens one of your captures." : ""}
         </p>
       </div>
     </div>

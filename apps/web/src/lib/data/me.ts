@@ -1,5 +1,5 @@
 import "server-only";
-import { addDays, dayBounds, dailyGoalSeconds, localDate, parseHHMM, startOfWeek, weekdayOf, zonedTime, type Entry } from "@dreampulse/core";
+import { addDays, dayBounds, dailyGoalSeconds, hhmm, localDate, parseHHMM, startOfWeek, weekdayOf, zonedTime, type Entry } from "@dreampulse/core";
 import { CAPTURES_BUCKET, type DreamPulseClient, type MembershipContext, type Row } from "@dreampulse/db";
 
 export type ShiftToday = { name: string; start: string; end: string; breakMinutes: number; startAt: number; endAt: number; goalSeconds: number } | null;
@@ -18,6 +18,8 @@ export type TodayData = {
   firstIn: number | null;
   breaks: { kind: string; start: number; end: number | null }[];
   coverage: number | null;
+  /** Keyboard and mouse activity per half hour, from the start of the shift until now. */
+  activity: { label: string; end: string; active: number; seconds: number }[];
   policy: Row<"capture_policies"> | null;
   acknowledged: boolean;
   week: { date: string; label: string; seconds: number }[];
@@ -96,7 +98,7 @@ export async function loadToday(sb: DreamPulseClient, company: MembershipContext
     assignedProjects(sb, company, userId),
     sb.from("capture_policies").select("*").eq("company_id", C).eq("status", "active").maybeSingle(),
     sb.from("attendance_days").select("work_date, work_seconds").eq("company_id", C).eq("user_id", userId).gte("work_date", weekStart).lte("work_date", addDays(weekStart, 6)),
-    sb.from("activity_samples").select("seconds, active_seconds").eq("company_id", C).eq("user_id", userId).gte("started_at", start.toISOString()),
+    sb.from("activity_samples").select("started_at, seconds, active_seconds").eq("company_id", C).eq("user_id", userId).gte("started_at", start.toISOString()),
     sb.from("time_entries").select("project_id, started_at, ended_at").eq("company_id", C).eq("user_id", userId).eq("kind", "work").not("project_id", "is", null),
   ]);
 
@@ -138,6 +140,15 @@ export async function loadToday(sb: DreamPulseClient, company: MembershipContext
   const sampleTotal = samples.reduce((s, r) => s + r.seconds, 0);
   const coverage = sampleTotal > 0 ? Math.round((samples.reduce((s, r) => s + r.active_seconds, 0) / sampleTotal) * 100) : null;
 
+  const SLOT = 1_800_000;
+  const first = Math.min(shift?.startAt ?? Infinity, rawEntries.length ? Math.max(start.getTime(), Date.parse(rawEntries[0]!.started_at)) : Infinity, now - 4 * 3600_000);
+  const last = Math.max(shift?.endAt ?? 0, now);
+  const activity: TodayData["activity"] = [];
+  for (let at = Math.max(start.getTime(), Math.floor(first / SLOT) * SLOT); at < Math.min(last, end.getTime()); at += SLOT) {
+    const inSlot = samples.filter((x) => Date.parse(x.started_at) >= at && Date.parse(x.started_at) < at + SLOT);
+    activity.push({ label: hhmm(at, tz), end: hhmm(at + SLOT, tz), active: inSlot.reduce((n, x) => n + x.active_seconds, 0), seconds: inSlot.reduce((n, x) => n + x.seconds, 0) });
+  }
+
   let captures: TodayData["captures"] = [];
   if (opts.captures !== false) {
     const { data } = await sb
@@ -168,9 +179,45 @@ export async function loadToday(sb: DreamPulseClient, company: MembershipContext
     firstIn: rawEntries.length ? Date.parse(rawEntries[0]!.started_at) : null,
     breaks: rawEntries.filter((e) => e.kind === "break" || e.kind === "auto_break").map((e) => ({ kind: e.kind, start: Date.parse(e.started_at), end: e.ended_at ? Date.parse(e.ended_at) : null })),
     coverage,
+    activity,
     policy,
     acknowledged,
     week,
     captures,
+  };
+}
+
+export type MyReport = {
+  worked: number;
+  workedToday: number;
+  goal: number;
+  breaks: number;
+  daysWorked: number;
+  lateDays: number;
+  leaveDays: number;
+  apps: { name: string; seconds: number }[];
+  sites: { name: string; seconds: number }[];
+};
+
+/** One person's own totals between two local dates (inclusive), from the daily roll-up. */
+export async function loadMyReport(sb: DreamPulseClient, companyId: string, userId: string, from: string, to: string): Promise<MyReport> {
+  const [days, usage] = await Promise.all([
+    sb.from("attendance_days").select("work_date, first_in, work_seconds, break_seconds, goal_seconds, late_minutes, status").eq("company_id", companyId).eq("user_id", userId).gte("work_date", from).lte("work_date", to),
+    sb.rpc("activity_summary", { p_company: companyId, p_from: from, p_to: to, p_user: userId }),
+  ]);
+  const rows = days.data ?? [];
+  const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((n, r) => n + pick(r), 0);
+  const used = (usage.data ?? { apps: [], sites: [] }) as unknown as Pick<MyReport, "apps" | "sites">;
+  const clean = (list: MyReport["apps"]) => list.map((x) => ({ name: x.name, seconds: Number(x.seconds) }));
+  return {
+    worked: sum((r) => r.work_seconds),
+    workedToday: rows.find((r) => r.work_date === to)?.work_seconds ?? 0,
+    goal: sum((r) => (r.status === "leave" ? 0 : r.goal_seconds)),
+    breaks: sum((r) => r.break_seconds),
+    daysWorked: rows.filter((r) => r.first_in).length,
+    lateDays: rows.filter((r) => r.late_minutes > 0).length,
+    leaveDays: rows.filter((r) => r.status === "leave").length,
+    apps: clean(used.apps),
+    sites: clean(used.sites),
   };
 }

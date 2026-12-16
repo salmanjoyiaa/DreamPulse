@@ -49,6 +49,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   const s = live.data?.status ?? "not_started";
   const days = new Map((week.data ?? []).map((d) => [d.work_date, d]));
   const todayRow = days.get(today);
+  const tracked = m.role !== "admin";
 
   return (
     <>
@@ -60,7 +61,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
       <PageHeader
         title={
           <span className="flex items-center gap-4">
-            <Avatar name={name} src={photo} size={56} presence={m.status === "active" ? LIVE_TONE[live.data?.status ?? "not_started"] : null} />
+            <Avatar name={name} src={photo} size={56} presence={m.status === "active" && tracked ? LIVE_TONE[live.data?.status ?? "not_started"] : null} />
             {name}
           </span>
         }
@@ -68,18 +69,28 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
         actions={
           <>
             {m.is_owner ? <Chip tone="primary">Owner</Chip> : m.role === "admin" ? <Chip tone="primary">Admin</Chip> : null}
-            {m.status !== "active" ? <Chip tone="neutral">Deactivated</Chip> : <Chip tone={STATUS_TONE[s] ?? "neutral"}>{LIVE_LABEL[s] ?? s}</Chip>}
-            <Button asChild variant="secondary">
-              <Link href={`/app/captures?user=${id}`}>Captures</Link>
-            </Button>
-            <Button asChild variant="secondary">
-              <a href={`/api/export/leave?user=${id}&from=${addDays(today, -365)}`} download>
-                <Download /> Leave record
-              </a>
-            </Button>
+            {m.status !== "active" ? <Chip tone="neutral">Deactivated</Chip> : !tracked ? null : <Chip tone={STATUS_TONE[s] ?? "neutral"}>{LIVE_LABEL[s] ?? s}</Chip>}
+            {tracked ? (
+              <>
+                <Button asChild variant="secondary">
+                  <Link href={`/app/captures?user=${id}`}>Captures</Link>
+                </Button>
+                <Button asChild variant="secondary">
+                  <a href={`/api/export/leave?user=${id}&from=${addDays(today, -365)}`} download>
+                    <Download /> Leave record
+                  </a>
+                </Button>
+              </>
+            ) : null}
           </>
         }
       />
+      {!tracked ? (
+        <Panel title="Admin account">
+          <p className="max-w-[65ch] text-sm text-muted">Admins manage the company and do not clock in, so there is no attendance, activity or screenshot data for {name}. Change their role to Employee under People to track their time.</p>
+        </Panel>
+      ) : (
+        <>
       <Panel title="Today" subtitle={todayRow ? `${hm(todayRow.work_seconds)} worked · ${ATTENDANCE_LABEL[todayRow.status] ?? todayRow.status}${todayRow.late_minutes ? ` · ${todayRow.late_minutes} min late` : ""}` : "No time tracked today"}>
         <Pulse segments={buildSegments(es, ws, we, now)} windowStart={ws} windowEnd={we} now={now} height={84} showAxis axisLabels={Array.from({ length: 6 }, (_, i) => { const at = ws + ((we - ws) / 5) * i; return { at, label: hhmm(at, tz) }; })} label={`${name}’s activity today`} />
       </Panel>
@@ -119,6 +130,8 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           </Panel>
         </div>
       </div>
+        </>
+      )}
       <Panel title="Recent activity on this person" subtitle="From the audit log" className="mt-5">
         {(audit.data ?? []).length === 0 ? (
           <p className="text-sm text-muted">Nothing recorded yet.</p>

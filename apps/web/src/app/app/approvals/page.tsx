@@ -4,6 +4,7 @@ import { addDays, hhmm, localDate } from "@dreampulse/core";
 import { Avatar, Chip, EmptyState, Panel } from "@dreampulse/ui";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedLinks } from "@/components/segmented-links";
+import { DecidedRequests } from "@/components/admin/decided-requests";
 import { ReviewButtons } from "@/components/admin/review-buttons";
 import { LeaveDecision } from "@/components/admin/leave-decision";
 import { adminCounts } from "@/lib/data/admin-counts";
@@ -37,9 +38,12 @@ function Card({ who, photo, sub, children, actions, badge, urgent }: { who: stri
   );
 }
 
-export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<{ tab?: string; decision?: string; page?: string }> }) {
   const { session, supabase, company } = await requireArea("app", "/app/approvals");
-  const tab = (TABS as readonly string[]).includes((await searchParams).tab ?? "") ? ((await searchParams).tab as (typeof TABS)[number]) : "leave";
+  const sp = await searchParams;
+  const tab = TABS.find((t) => t === sp.tab) ?? "leave";
+  const decision = sp.decision === "approved" || sp.decision === "declined" ? sp.decision : "all";
+  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const C = company.company_id;
   const tz = company.timezone;
   const year = Number(localDate(Date.now(), tz).slice(0, 4));
@@ -173,9 +177,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       />
       {body ?? (
         <Panel>
-          <EmptyState icon={<Inbox />} title="Nothing waiting" description="New requests appear here, and in your notifications." />
+          <EmptyState icon={<Inbox />} title="Nothing waiting" description="New requests appear here, and in your notifications." className="py-8" />
         </Panel>
       )}
+      <DecidedRequests supabase={supabase} companyId={C} tz={tz} tab={tab} decision={decision} page={page} members={members} />
     </>
   );
 }

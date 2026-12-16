@@ -79,7 +79,8 @@ export async function requireArea(area: "me" | "app", path = `/${area}`): Promis
   if (!session) redirect(`/login?next=${encodeURIComponent(path)}`);
   if (session.profile?.must_change_password) redirect(`/account/password?next=${encodeURIComponent(path)}`);
   if (session.profile && !session.profile.onboarded_at) redirect(`/welcome?next=${encodeURIComponent(path)}`);
-  const companies = (area === "app" ? session.memberships.filter((m) => m.role === "admin") : session.memberships).filter(isOpen);
+  // Each person has one place per company: admins manage it under /app, employees work under /me.
+  const companies = session.memberships.filter((m) => (m.role === "admin") === (area === "app")).filter(isOpen);
   const company = await pickCompany(companies);
   if (!company) {
     const home = homeFor(session);

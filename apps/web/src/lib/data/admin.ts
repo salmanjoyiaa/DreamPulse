@@ -20,12 +20,14 @@ export type Member = {
   joined_at: string;
 };
 
-export async function loadMembers(sb: DreamPulseClient, companyId: string, opts: { includeInactive?: boolean } = {}): Promise<Member[]> {
+/** `tracked` leaves admins out: they manage the company and do not clock in. */
+export async function loadMembers(sb: DreamPulseClient, companyId: string, opts: { includeInactive?: boolean; tracked?: boolean } = {}): Promise<Member[]> {
   let q = sb
     .from("memberships")
     .select("user_id, username, role, is_owner, title, status, joined_at, department_id, department:departments(name), profile:profiles(full_name, email, avatar_path)")
     .eq("company_id", companyId);
   if (!opts.includeInactive) q = q.eq("status", "active");
+  if (opts.tracked) q = q.eq("role", "employee");
   const { data } = await q;
   const photos = await signAvatars(sb, (data ?? []).map((m) => m.profile?.avatar_path));
   return (data ?? [])
@@ -95,6 +97,7 @@ export type CompanyToday = {
   now: number;
   windowStart: number;
   windowEnd: number;
+  /** Everyone active, admins included (for names). The roster has only the people who clock in. */
   members: Member[];
   roster: RosterRow[];
   counts: Record<string, number>;
@@ -112,7 +115,7 @@ export async function loadCompanyToday(sb: DreamPulseClient, company: Membership
   const today = localDate(now, tz);
   const { start, end } = dayBounds(today, tz);
 
-  const [members, liveRes, entriesRes, schedules, projectsRes, devicesRes, appsRes] = await Promise.all([
+  const [members, liveRes, entriesRes, allSchedules, projectsRes, devicesRes, appsRes] = await Promise.all([
     loadMembers(sb, C),
     sb.from("live_status").select("*").eq("company_id", C),
     sb
@@ -125,14 +128,18 @@ export async function loadCompanyToday(sb: DreamPulseClient, company: Membership
     loadSchedules(sb, company, today),
     sb.from("projects").select("id, name, color").eq("company_id", C),
     sb.from("devices").select("user_id, name, last_heartbeat_at, status").eq("company_id", C).neq("status", "revoked"),
-    sb.from("app_usage").select("app_name, seconds").eq("company_id", C).eq("day", today),
+    sb.from("app_usage").select("user_id, app_name, seconds").eq("company_id", C).eq("day", today),
   ]);
 
+  const tracked = members.filter((m) => m.role !== "admin");
+  const isTracked = new Set(tracked.map((m) => m.user_id));
+  const schedules = new Map([...allSchedules].filter(([id]) => isTracked.has(id)));
   const live = new Map((liveRes.data ?? []).map((l) => [l.user_id, l]));
   const projects = new Map((projectsRes.data ?? []).map((p) => [p.id, p]));
   const devices = new Map((devicesRes.data ?? []).map((d) => [d.user_id, d]));
   const entriesByUser = new Map<string, NonNullable<typeof entriesRes.data>>();
-  for (const e of entriesRes.data ?? []) {
+  const entries = (entriesRes.data ?? []).filter((e) => isTracked.has(e.user_id));
+  for (const e of entries) {
     const list = entriesByUser.get(e.user_id) ?? [];
     list.push(e);
     entriesByUser.set(e.user_id, list);
@@ -141,13 +148,13 @@ export async function loadCompanyToday(sb: DreamPulseClient, company: Membership
   // Window: earliest shift start (or first entry) to latest shift end, padded.
   const starts = [...schedules.values()].map((s) => s.startAt);
   const ends = [...schedules.values()].map((s) => s.endAt);
-  const firstEntry = (entriesRes.data ?? [])[0];
+  const firstEntry = entries[0];
   const windowStart = Math.min(starts.length ? Math.min(...starts) : start.getTime() + 8 * 3600_000, firstEntry ? Math.max(start.getTime(), Date.parse(firstEntry.started_at)) : Infinity) - 30 * 60_000;
   const windowEnd = Math.max(ends.length ? Math.max(...ends) : start.getTime() + 18 * 3600_000, now + 30 * 60_000);
 
   const projectSeconds = new Map<string | null, number>();
   const totals = { work: 0, logged: 0, onShift: 0, arrived: 0, onTime: 0, scheduled: schedules.size };
-  const roster: RosterRow[] = members.map((m) => {
+  const roster: RosterRow[] = tracked.map((m) => {
     const es = entriesByUser.get(m.user_id) ?? [];
     let work = 0;
     let logged = 0;
@@ -214,7 +221,7 @@ export async function loadCompanyToday(sb: DreamPulseClient, company: Membership
   }
 
   const appTotals = new Map<string, number>();
-  for (const a of appsRes.data ?? []) appTotals.set(a.app_name, (appTotals.get(a.app_name) ?? 0) + a.seconds);
+  for (const a of (appsRes.data ?? []).filter((x) => isTracked.has(x.user_id))) appTotals.set(a.app_name, (appTotals.get(a.app_name) ?? 0) + a.seconds);
 
   return {
     tz,

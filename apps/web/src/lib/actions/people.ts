@@ -64,7 +64,7 @@ export async function createEmployee(input: z.input<typeof createSchema>) {
           company_id: v.company, user_id: userId, role: v.role, title: v.title || null, username: v.username, department_id: v.department ?? null, status: "active",
         }),
       );
-      if (v.shift) unwrap(await admin.from("shift_assignments").insert({ company_id: v.company, user_id: userId, shift_id: v.shift, effective_from: new Date().toISOString().slice(0, 10) }));
+      if (v.shift && v.role === "employee") unwrap(await admin.from("shift_assignments").insert({ company_id: v.company, user_id: userId, shift_id: v.shift, effective_from: new Date().toISOString().slice(0, 10) }));
       if (v.teams.length) unwrap(await admin.from("team_members").insert(v.teams.map((t) => ({ company_id: v.company, team_id: t, user_id: userId }))));
       if (v.projects.length) unwrap(await admin.from("project_assignments").insert(v.projects.map((p) => ({ company_id: v.company, project_id: p, user_id: userId }))));
       unwrap(
@@ -204,10 +204,11 @@ export async function saveDepartment(input: { company: string; id?: string; name
   return act(z.object({ company: uuid, id: uuid.optional(), name: z.string().trim().min(2, "Name the department").max(80) }), input, async (v) => {
     await assertAdmin(v.company);
     const sb = await getSupabase();
-    if (v.id) unwrap(await sb.from("departments").update({ name: v.name }).eq("id", v.id).eq("company_id", v.company));
-    else unwrap(await sb.from("departments").insert({ company_id: v.company, name: v.name }));
+    const row = (v.id
+      ? unwrap(await sb.from("departments").update({ name: v.name }).eq("id", v.id).eq("company_id", v.company).select("id").single())
+      : unwrap(await sb.from("departments").insert({ company_id: v.company, name: v.name }).select("id").single()))!;
     revalidatePath("/app", "layout");
-    return null;
+    return { id: row.id };
   }, "Department saved");
 }
 

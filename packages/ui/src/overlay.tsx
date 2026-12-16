@@ -54,17 +54,24 @@ export function DialogContent({
   );
 }
 
-/** Right-side drawer used for create forms on narrow screens and detail panels. */
-export function SheetContent({
+/**
+ * Centred pop-up for longer forms: the heading and the buttons stay in place while the fields
+ * scroll. Put the submit button in `footer` and link it with the form's id (`form="…"`).
+ */
+export function FormDialogContent({
   title,
   description,
+  icon,
   children,
   className,
+  footer,
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
+  icon?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
+  footer?: React.ReactNode;
 }) {
   return (
     <D.Portal>
@@ -72,14 +79,19 @@ export function SheetContent({
       <D.Content
         className={cn(
           panelCls,
-          "fixed inset-y-0 right-0 flex w-full max-w-xl flex-col overflow-y-auto border-y-0 border-r-0 p-6 data-[state=open]:slide-in-from-right",
+          "fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[20px] data-[state=open]:zoom-in-95",
           className,
         )}
       >
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <D.Title className="text-lg font-semibold tracking-tight">{title}</D.Title>
-            {description ? <D.Description className="mt-1 text-sm text-muted">{description}</D.Description> : null}
+        <div className="flex shrink-0 items-start gap-4 border-b border-border px-5 py-4 sm:px-7 sm:py-5">
+          {icon ? (
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-primary/25 bg-copper text-primary [&_svg]:size-5" aria-hidden="true">
+              {icon}
+            </span>
+          ) : null}
+          <div className="min-w-0 flex-1 self-center">
+            <D.Title className="display text-xl text-fg">{title}</D.Title>
+            {description ? <D.Description className="mt-0.5 text-sm text-muted">{description}</D.Description> : null}
           </div>
           <D.Close asChild>
             <Button variant="ghost" size="icon-sm" aria-label="Close">
@@ -87,7 +99,8 @@ export function SheetContent({
             </Button>
           </D.Close>
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">{children}</div>
+        {footer ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-white/[.02] px-5 py-4 sm:px-7">{footer}</div> : null}
       </D.Content>
     </D.Portal>
   );

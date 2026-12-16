@@ -39,7 +39,7 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
   if (user) q = q.eq("user_id", user);
 
   const [members, caps, policy] = await Promise.all([
-    loadMembers(supabase, C),
+    loadMembers(supabase, C, { tracked: true }),
     q,
     supabase.from("capture_policies").select("version, screenshots_enabled, capture_interval_minutes, retention_days, blur_by_default").eq("company_id", C).eq("status", "active").maybeSingle(),
   ]);
@@ -67,7 +67,7 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
       <div className="mb-5 flex items-start gap-3 rounded-[14px] border border-border bg-surface-2/70 px-5 py-4 text-sm">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
         <p className="text-muted">
-          Captures stay blurred. Opening one asks for a reason, records it in the audit log, and the employee can see who looked and why. Private and incognito windows are never captured.
+          Captures stay blurred. Opening one asks for a reason and records it in your company’s audit log. Private and incognito windows are never captured.
         </p>
       </div>
       <div className="mb-5 flex flex-wrap items-center gap-2">

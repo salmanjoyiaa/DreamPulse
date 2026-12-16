@@ -12,6 +12,7 @@ test("every employee page renders", async ({ page }) => {
     "/me/leave",
     "/me/requests",
     "/me/captures",
+    "/me/meetings",
     "/me/collected",
     "/me/devices",
     "/me/privacy",

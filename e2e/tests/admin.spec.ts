@@ -9,6 +9,7 @@ const PAGES = [
   "/app/live",
   "/app/people",
   "/app/teams",
+  "/app/meetings",
   "/app/attendance",
   "/app/approvals",
   "/app/leave",

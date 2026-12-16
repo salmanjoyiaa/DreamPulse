@@ -5,7 +5,7 @@ select plan(30);
 
 -- ---------------------------------------------------------------- time tracking
 select tests.login('aaaaaaaa-0000-0000-0000-000000000002');
-select lives_ok($$select dreampulse.clock_in('a0000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', null, now() - interval '60 minutes', 'web')$$,
+select lives_ok($$select dreampulse.clock_in('a0000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', null, now() - interval '60 minutes', 'desktop')$$,
   'employee clocks in on an assigned project');
 select throws_ok($$select dreampulse.clock_in('a0000000-0000-0000-0000-000000000000')$$,
   'P0001', 'You are already clocked in.', 'cannot clock in twice');
@@ -13,17 +13,17 @@ select throws_ok($$select dreampulse.resume_work('a0000000-0000-0000-0000-000000
   'P0001', 'That project is not assigned to you.', 'cannot log time to an unassigned project');
 select throws_ok($$select dreampulse.resume_work('a0000000-0000-0000-0000-000000000000', 'b1000000-0000-0000-0000-000000000000')$$,
   'P0001', 'That project is not assigned to you.', 'cannot log time to another tenant''s project');
-select lives_ok($$select dreampulse.start_break('a0000000-0000-0000-0000-000000000000', false, now() - interval '40 minutes', null, 'web')$$,
+select lives_ok($$select dreampulse.start_break('a0000000-0000-0000-0000-000000000000', false, now() - interval '40 minutes', null, 'desktop')$$,
   'employee takes a break');
 select is((select status from dreampulse.live_status where user_id = auth.uid()), 'on_break', 'live status shows on break');
-select lives_ok($$select dreampulse.start_break('a0000000-0000-0000-0000-000000000000', true, now() - interval '30 minutes', null, 'web')$$,
+select lives_ok($$select dreampulse.start_break('a0000000-0000-0000-0000-000000000000', true, now() - interval '30 minutes', null, 'desktop')$$,
   'auto-break replaces the manual break');
 select is((select count(*)::int from dreampulse.breaks where user_id = auth.uid()), 2, 'both breaks are recorded');
-select lives_ok($$select dreampulse.resume_work('a0000000-0000-0000-0000-000000000000', null, now() - interval '20 minutes', null, 'web')$$,
+select lives_ok($$select dreampulse.resume_work('a0000000-0000-0000-0000-000000000000', null, now() - interval '20 minutes', null, 'desktop')$$,
   'employee resumes work');
-select throws_ok($$select dreampulse.start_break('a0000000-0000-0000-0000-000000000000', false, now() - interval '50 minutes', null, 'web')$$,
+select throws_ok($$select dreampulse.start_break('a0000000-0000-0000-0000-000000000000', false, now() - interval '50 minutes', null, 'desktop')$$,
   'P0001', 'This event is older than your current activity.', 'events cannot go back in time');
-select lives_ok($$select dreampulse.clock_out('a0000000-0000-0000-0000-000000000000', null, null, 'web')$$, 'employee clocks out');
+select lives_ok($$select dreampulse.clock_out('a0000000-0000-0000-0000-000000000000', null, null, 'desktop')$$, 'employee clocks out');
 select is((select count(*)::int from dreampulse.time_entries where user_id = auth.uid() and ended_at is null), 0, 'no open entry after clock out');
 select is((select status from dreampulse.live_status where user_id = auth.uid()), 'offline', 'live status shows offline');
 select ok((select work_seconds >= 3600 + 1200 - 5 from dreampulse.attendance_days

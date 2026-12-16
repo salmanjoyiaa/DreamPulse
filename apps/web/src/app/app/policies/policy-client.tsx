@@ -75,7 +75,6 @@ export function PolicyEditor({ companyId, draftId, pending, initial }: { company
             <Num id="pol-int" label="One capture every" value={v.capture_interval_minutes} onChange={(n) => setV((x) => ({ ...x, capture_interval_minutes: n }))} min={5} max={60} unit="min" disabled={off} />
             <Num id="pol-ret" label="Delete captures after" value={v.retention_days} onChange={(n) => setV((x) => ({ ...x, retention_days: n }))} min={1} max={7} unit="days" disabled={off} />
             <Toggle k="blur_by_default" label="Blur captures for admins" hint="Viewing one asks for a reason." v={v} set={set} disabled={off} />
-            <Toggle k="notify_on_admin_view" label="Tell the employee when an admin views a capture" v={v} set={set} disabled={off} />
             <div className="flex items-center justify-between py-3 text-sm">
               <span className="text-fg">Skip private and incognito windows</span>
               <span className="text-xs text-success">Always on</span>

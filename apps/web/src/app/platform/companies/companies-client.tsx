@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, Check, CreditCard, Eye, MoreHorizontal, Pause, Play, Plus } from "lucide-react";
+import { Building2, Archive, Check, CreditCard, Eye, MoreHorizontal, Pause, Play, Plus } from "lucide-react";
 import { PLANS } from "@dreampulse/config";
 import {
   Button,
@@ -14,10 +14,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Field,
+  FormDialogContent,
   Input,
   Segmented,
   Select,
-  SheetContent,
   Switch,
   Textarea,
   cn,
@@ -57,7 +57,7 @@ function PlanCards({ value, onChange }: { value: Plan; onChange: (p: Plan) => vo
 
 type Request = { id: string; company_name: string; contact_name: string; contact_email: string; seats: number; plan: Plan; source: string; billing?: "monthly" | "annual" };
 
-/** "New company" button with the form in a side sheet. Opens by itself when it was reached from a request. */
+/** "New company" button with the form in a pop-up. Opens by itself when it was reached from a request. */
 export function CreateCompanySheet({ startOpen, ...form }: { request: Request | null; zones: string[]; startOpen: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(startOpen);
@@ -74,9 +74,9 @@ export function CreateCompanySheet({ startOpen, ...form }: { request: Request | 
           <Plus /> New company
         </Button>
       </DialogTrigger>
-      <SheetContent title="Create company" description={form.request ? `From a ${form.request.source.replace(/_/g, " ")} request` : "Creates the company, its subscription and its first admin"}>
+      <FormDialogContent icon={<Building2 />} className="max-w-3xl" title="Create company" description={form.request ? `From a ${form.request.source.replace(/_/g, " ")} request` : "Creates the company, its subscription and its first admin"}>
         <CreateCompany {...form} />
-      </SheetContent>
+      </FormDialogContent>
     </Dialog>
   );
 }

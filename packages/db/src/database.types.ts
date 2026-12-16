@@ -659,6 +659,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"meeting_attendees": {
+                  Row: {
+                    "company_id": string,"joined_at": string | null,"meeting_id": string,"notified_at": string,"seen_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"joined_at"?: string | null,"meeting_id": string,"notified_at"?: string,"seen_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"joined_at"?: string | null,"meeting_id"?: string,"notified_at"?: string,"seen_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_attendees_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_attendees_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_attendees_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meetings": {
+                  Row: {
+                    "agenda": string,"company_id": string,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"join_url": string,"starts_at": string,"status": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agenda"?: string,"company_id": string,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"join_url": string,"starts_at": string,"status"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "agenda"?: string,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"join_url"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meetings_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meetings_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"memberships": {
                   Row: {
                     "company_id": string,"deactivated_at": string | null,"department_id": string | null,"id": string,"is_owner": boolean,"joined_at": string,"role": string,"seed_batch_id": string | null,"status": string,"title": string | null,"track_apps": boolean,"user_id": string,"username": string
@@ -1364,6 +1422,9 @@ isOneToOne: false
               "absent_days": number,"break_seconds": number,"days_worked": number,"goal_seconds": number,"idle_seconds": number,"late_days": number,"late_minutes": number,"leave_days": number,"missing_clock_outs": number,"user_id": string,"work_seconds": number
             }[]
                            },
+"cancel_meeting":
+{ Args: { "p_meeting": string }; Returns: undefined
+                           },
 "cancel_request":
 { Args: { "p_id": string,"p_table": string }; Returns: undefined
                            },
@@ -1524,11 +1585,22 @@ isOneToOne: false
 "heartbeat":
 { Args: { "p_app_version"?: string,"p_company": string,"p_device": string,"p_queue_depth"?: number }; Returns: Json
                            },
+"join_meeting":
+{ Args: { "p_meeting": string }; Returns: string
+                           },
 "leave_preview":
 { Args: { "p_company": string,"p_ends_on": string,"p_half_day"?: boolean,"p_leave_type": string,"p_starts_on": string }; Returns: Json
                            },
+"mark_meetings_seen":
+{ Args: { "p_company": string }; Returns: undefined
+                           },
 "my_context":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_meetings":
+{ Args: { "p_company": string,"p_from"?: string,"p_to"?: string }; Returns: {
+              "agenda": string,"ends_at": string,"id": string,"join_url": string,"joined_at": string,"notified_at": string,"organizer": string,"people": (string)[],"seen_at": string,"starts_at": string,"status": string,"title": string
+            }[]
                            },
 "pause_tracking":
 { Args: { "p_at"?: string,"p_company": string,"p_device"?: string,"p_source"?: string }; Returns: {
@@ -1882,6 +1954,9 @@ isOneToOne: false
                            },
 "run_stale_devices":
 { Args: { "p_minutes"?: number }; Returns: number
+                           },
+"save_meeting":
+{ Args: { "p_agenda"?: string,"p_attendees": (string)[],"p_company": string,"p_id"?: string,"p_join_url": string,"p_minutes": number,"p_starts_at": string,"p_title": string }; Returns: string
                            },
 "save_policy_draft":
 { Args: { "p_company": string,"p_settings": Json }; Returns: {

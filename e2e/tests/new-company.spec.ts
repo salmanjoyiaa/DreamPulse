@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { visitAll, watchErrors } from "./helpers";
 import { loadEnv, stateFile } from "./env";
 
@@ -10,8 +10,8 @@ const localDb = /\/\/(127\.0\.0\.1|localhost)/.test(dbUrl) && !!serviceKey;
 
 /**
  * The whole first day, in order: a super admin creates a company with its admin, the admin signs in
- * for the first time and adds an employee, the employee signs in, clocks in and asks for leave, and the
- * admin approves it. Every account is new, so first-run screens and empty pages are covered too.
+ * for the first time and adds an employee, the employee signs in, clocks in from the desktop app and asks
+ * for leave, the admin approves it and invites the employee to a meeting. Every account is new, so first-run screens and empty pages are covered too.
  */
 test.describe.configure({ mode: "serial" });
 
@@ -47,6 +47,16 @@ async function firstSignIn(browser: Browser, who: typeof admin, home: RegExp, la
   return page;
 }
 
+/** The desktop app talks to the same database functions; the dashboard has no clock-in button. */
+async function desktopApp(who: { email: string; password: string }) {
+  const sb = createClient(dbUrl, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "", { auth: { persistSession: false }, db: { schema: "dreampulse" } }) as unknown as SupabaseClient;
+  expect((await sb.auth.signInWithPassword({ email: who.email, password: who.password })).error).toBeNull();
+  const { data } = await sb.auth.getUser();
+  const { data: rows } = await sb.from("memberships").select("company_id").eq("user_id", data.user!.id);
+  const p_company = rows![0]!.company_id as string;
+  return (fn: "clock_in" | "start_break" | "resume_work" | "clock_out", args: Record<string, unknown> = {}) => sb.rpc(fn, { p_company, ...args });
+}
+
 let adminPage: Page;
 let employeePage: Page;
 
@@ -77,7 +87,7 @@ test("the new admin signs in, sets a password and lands on the setup checklist",
   adminPage = await firstSignIn(browser, admin, /\/app/, "admin");
   await expect(adminPage.getByRole("heading", { name: "Set up your workspace" })).toBeVisible();
   // A company with no data yet must not break any page.
-  await visitAll(adminPage, ["/app", "/app/live", "/app/people", "/app/teams", "/app/attendance", "/app/approvals", "/app/leave", "/app/shifts", "/app/projects", "/app/activity", "/app/captures", "/app/policies", "/app/devices", "/app/reports", "/app/download", "/app/audit", "/app/settings", "/account"]);
+  await visitAll(adminPage, ["/app", "/app/live", "/app/people", "/app/teams", "/app/attendance", "/app/approvals", "/app/leave", "/app/shifts", "/app/projects", "/app/activity", "/app/captures", "/app/policies", "/app/devices", "/app/reports", "/app/download", "/app/meetings", "/app/audit", "/app/settings", "/account"]);
 });
 
 test("the admin creates a project and an employee", async () => {
@@ -94,8 +104,20 @@ test("the admin creates a project and an employee", async () => {
   await sheet.getByLabel("Work email").fill(employee.email);
   await sheet.getByText("Set a password", { exact: true }).click();
   await sheet.locator("#ne-password").fill(employee.temp);
-  const launch = sheet.getByRole("button", { name: "Launch" });
-  if (await launch.count()) await launch.click();
+  await sheet.getByRole("button", { name: "Launch" }).click();
+  // Departments and shifts can be added from the end of their own lists, and are selected at once.
+  await sheet.getByLabel("Department").click();
+  await adminPage.getByRole("option", { name: "New department" }).click();
+  await adminPage.locator("#qd-name").fill("Reception");
+  await adminPage.getByRole("button", { name: "Create department" }).click();
+  await expect(sheet.locator("#ne-dept")).toContainText("Reception");
+  await sheet.locator("#ne-shift").click();
+  await adminPage.getByRole("option", { name: "New shift" }).click();
+  await adminPage.locator("#qs-name").fill("Early");
+  await adminPage.locator("#qs-start").fill("07:00");
+  await adminPage.locator("#qs-end").fill("15:30");
+  await adminPage.getByRole("button", { name: "Create shift" }).click();
+  await expect(sheet.locator("#ne-shift")).toContainText("Early · 07:00–15:30");
   await snap(adminPage, "admin-4-employee");
   await sheet.getByRole("button", { name: "Create employee" }).click();
   await expect(sheet.getByText("Employee created")).toBeVisible({ timeout: 30_000 });
@@ -109,13 +131,22 @@ test("the new employee signs in, accepts the policy, clocks in and asks for leav
   await employeePage.getByRole("button", { name: /read|accept|acknowledge/i }).first().click();
   await expect(employeePage.getByText(/^Acknowledged/).first()).toBeVisible();
   await employeePage.goto("/me");
-  await employeePage.getByRole("button", { name: "Clock in" }).click();
-  await expect(employeePage.getByRole("button", { name: "Take a break" })).toBeVisible();
+  // The dashboard only shows time; the clock itself is in the desktop app.
+  const state = (text: string) => expect(employeePage.locator("#main").getByText(text, { exact: true }).first()).toBeVisible();
+  await state("Not clocked in");
+  await expect(employeePage.getByRole("button", { name: /clock (in|out)/i })).toHaveCount(0);
+  await expect(employeePage.locator("#main").getByRole("link", { name: "Get the desktop app" })).toBeVisible();
+  const app = await desktopApp(employee);
+  expect((await app("clock_in", { p_source: "web" })).error?.message).toContain("desktop app");
+  expect((await app("clock_in")).error).toBeNull();
+  await employeePage.reload();
+  await state("Working");
   await snap(employeePage, "employee-4-working");
-  await employeePage.getByRole("button", { name: "Take a break" }).click();
-  await employeePage.getByRole("button", { name: "Resume" }).click();
-  await expect(employeePage.getByRole("button", { name: "Clock out" })).toBeVisible();
-  await visitAll(employeePage, ["/me", "/me/timesheet", "/me/projects", "/me/captures", "/me/leave", "/me/requests", "/me/assistant", "/me/collected", "/me/devices", "/me/download", "/me/privacy", "/account"]);
+  expect((await app("start_break")).error).toBeNull();
+  await employeePage.reload();
+  await state("On break");
+  expect((await app("resume_work")).error).toBeNull();
+  await visitAll(employeePage, ["/me", "/me/timesheet", "/me/projects", "/me/captures", "/me/leave", "/me/requests", "/me/assistant", "/me/collected", "/me/devices", "/me/download", "/me/meetings", "/me/privacy", "/account"]);
 
   // A day well past the notice period.
   await employeePage.goto("/me/leave");
@@ -145,6 +176,62 @@ test("the admin sees the employee live and approves the leave", async () => {
   if (await dialog.isVisible().catch(() => false)) await dialog.getByRole("button", { name: /approve/i }).last().click();
   await employeePage.goto("/me/leave");
   await expect(employeePage.getByText("Approved").first()).toBeVisible();
+
+  // The decision moves to the table under the queue.
+  await adminPage.goto("/app/approvals?tab=leave");
+  const row = adminPage.locator("#decided").getByRole("row", { name: new RegExp(employee.name) });
+  await expect(row).toContainText("Approved");
+  await expect(row).toContainText(admin.name);
+  await adminPage.locator("#decided").getByRole("link", { name: "Declined" }).click();
+  await expect(adminPage.getByText("Nothing declined yet.")).toBeVisible();
+});
+
+test("an admin has no clock and no time of their own", async () => {
+  await adminPage.goto("/me");
+  await expect(adminPage).toHaveURL(/\/app/);
+  expect((await (await desktopApp(admin))("clock_in")).error?.message).toContain("Admins do not clock in");
+  await adminPage.goto("/app/attendance");
+  await expect(adminPage.getByRole("row", { name: new RegExp(employee.name) })).toBeVisible();
+  await expect(adminPage.getByRole("row", { name: new RegExp(admin.name) })).toHaveCount(0);
+});
+
+test("the admin plans a meeting and the employee is told and can join", async () => {
+  const page = adminPage;
+  await page.goto("/app/meetings");
+  await page.getByRole("button", { name: "New meeting" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Title").fill("Kick-off");
+  await dialog.getByLabel("Date").fill(new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10));
+  await dialog.getByLabel("Starts").fill("10:00");
+  await dialog.locator("#mt-link").fill("meet.google.com/abc-defg-hij");
+  await dialog.getByRole("button", { name: employee.name }).click();
+  // The employee is on another page: the message appears without a reload.
+  await employeePage.goto("/me/timesheet");
+  await employeePage.waitForTimeout(2500); // let the live connection open
+  await dialog.getByRole("button", { name: "Create and notify" }).click();
+  await expect(page.locator("#main").getByText("Kick-off", { exact: true })).toBeVisible();
+  await snap(page, "admin-7-meetings");
+  await expect(employeePage.getByText("You have a new meeting")).toBeVisible({ timeout: 15_000 });
+
+  await employeePage.goto("/me");
+  await expect(employeePage.locator("#main").getByText("Kick-off")).toBeVisible();
+  await employeePage.goto("/me/meetings");
+  const join = employeePage.getByRole("link", { name: "Join Kick-off" });
+  await expect(join).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+  await employeePage.context().route("https://meet.google.com/**", (r) => r.fulfill({ body: "meeting" }));
+  const [tab] = await Promise.all([employeePage.waitForEvent("popup"), join.click()]);
+  await tab.close();
+  await expect(async () => {
+    await page.goto("/app/meetings");
+    await expect(page.getByText("1 of 1 joined")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+
+  await page.getByRole("button", { name: "Actions for Kick-off" }).click();
+  await page.getByRole("menuitem", { name: "Cancel meeting" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel meeting" }).click();
+  await expect(page.getByText("No meetings planned")).toBeVisible();
+  await employeePage.goto("/me/meetings");
+  await expect(join).toHaveCount(0);
 });
 
 test("the admin creates, edits and deletes a team and a department", async () => {
@@ -209,9 +296,9 @@ test("the admin edits an employee and adds a shift", async () => {
 test("the employee clocks out, and a correction reaches the admin", async () => {
   const page = employeePage;
   await page.goto("/me");
-  await page.getByRole("button", { name: "Clock out" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Clock out" }).click();
-  await expect(page.getByRole("button", { name: "Clock in" })).toBeVisible();
+  expect((await (await desktopApp(employee))("clock_out")).error).toBeNull();
+  await page.reload();
+  await expect(page.locator("#main").getByText("Not clocked in", { exact: true })).toBeVisible();
 
   await page.goto("/me/timesheet");
   await page.getByRole("button", { name: "Request correction" }).click();
@@ -229,7 +316,8 @@ test("the employee clocks out, and a correction reaches the admin", async () => 
   await adminPage.getByRole("button", { name: /approve/i }).first().click();
   const confirm = adminPage.getByRole("dialog");
   if (await confirm.isVisible().catch(() => false)) await confirm.getByRole("button", { name: /approve/i }).last().click();
-  await expect(adminPage.locator("#main").getByText("Forgot to start the timer")).toHaveCount(0);
+  await expect(adminPage.locator("#main").getByRole("button", { name: /approve/i })).toHaveCount(0);
+  await expect(adminPage.locator("#decided").getByText("Forgot to start the timer")).toBeVisible();
   await adminPage.goto("/app/attendance");
   await expect(adminPage.getByRole("row", { name: new RegExp(employee.name) })).toContainText("1h 30m");
 });
