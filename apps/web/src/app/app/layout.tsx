@@ -5,6 +5,7 @@ import type { NavGroup } from "@/components/shell/nav";
 import { adminCounts } from "@/lib/data/admin-counts";
 import { MeetingAlerts } from "@/components/meetings/meeting-live";
 import { loadMyMeetings, meetingNotifications } from "@/lib/data/meetings";
+import { loadPayrollTasks } from "@/lib/data/payroll";
 import { companyFeatures, featureFor, requireArea } from "@/lib/session";
 import { orgOf, roleLabel, withFeatures } from "@/lib/shell-data";
 
@@ -30,6 +31,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (n.devices) notifications.push({ id: "devices", title: `${n.devices} device${n.devices === 1 ? "" : "s"} waiting for approval`, href: "/app/devices" });
 
   const features = await companyFeatures(company.company_id);
+  const payroll = features.has("payroll") ? await loadPayrollTasks(supabase, company.company_id, company.timezone) : [];
+  for (const t of payroll) notifications.push({ id: t.key, title: t.title, detail: t.detail, href: t.href });
   const groups: NavGroup[] = withFeatures<NavGroup>([
     { label: "Overview", items: [{ href: "/app", label: "Dashboard", icon: "dashboard", exact: true }, { href: "/app/live", label: "Live board", icon: "live" }] },
     { label: "People", items: [{ href: "/app/people", label: "People", icon: "people", count: n.members }, { href: "/app/teams", label: "Teams", icon: "teams" }, { href: "/app/meetings", label: "Meetings", icon: "meetings" }] },
@@ -46,7 +49,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Work",
       items: [
         { href: "/app/projects", label: "Projects", icon: "projects" },
-        { href: "/app/payroll", label: "Payroll", icon: "payroll" },
+        { href: "/app/payroll", label: "Payroll", icon: "payroll", count: payroll.filter((t) => t.state !== "soon").length || undefined, countTone: "primary" },
         { href: "/app/activity", label: "Activity", icon: "activity" },
         { href: "/app/captures", label: "Captures", icon: "captures" },
       ],

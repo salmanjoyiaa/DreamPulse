@@ -15,11 +15,12 @@ import {
   Input,
   Select,
   Segmented,
+  Switch,
   Textarea,
   toast,
 } from "@dreampulse/ui";
 import { createPayRun, deletePayRun, recalculatePayRun, savePayrollSettings, setPayRate, setPayRunStatus, updatePayLine } from "@/lib/actions/payroll";
-import { CURRENCIES, FREQUENCY_LABEL, money, type PayFrequency } from "@/lib/payroll";
+import { FREQUENCY_LABEL, PAY_TYPE, currencyOptions, fineReason, money, type FineDetail, type PayFrequency, type PayType } from "@/lib/payroll";
 
 const errorOf = (r: { error: string; fieldErrors?: Record<string, string> }) => (r.fieldErrors ? Object.values(r.fieldErrors)[0] : r.error) ?? r.error;
 
@@ -90,12 +91,12 @@ export function RateEditor({
   user: string;
   name: string;
   currency: string;
-  current: { pay_type: "hourly" | "monthly"; amount: number } | null;
+  current: { pay_type: PayType; amount: number } | null;
   today: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<"hourly" | "monthly">(current?.pay_type ?? "hourly");
+  const [type, setType] = useState<PayType>(current?.pay_type ?? "hourly");
   const [amount, setAmount] = useState(current ? String(current.amount) : "");
   const [from, setFrom] = useState(today);
   const [busy, go] = useTransition();
@@ -132,15 +133,16 @@ export function RateEditor({
           <Segmented
             aria-label="Pay type"
             value={type}
-            onValueChange={(v) => setType(v as "hourly" | "monthly")}
+            onValueChange={(v) => setType(v as PayType)}
             items={[
               { value: "hourly", label: "Hourly" },
-              { value: "monthly", label: "Monthly salary" },
+              { value: "weekly", label: "Weekly" },
+              { value: "monthly", label: "Monthly" },
             ]}
           />
-          <p className="text-xs text-muted">{type === "hourly" ? "Paid for tracked hours, with overtime and paid leave." : "A fixed monthly amount. Unpaid leave is deducted per working day."}</p>
+          <p className="text-xs text-muted">{PAY_TYPE[type].help}</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={type === "hourly" ? `Per hour (${currency})` : `Per month (${currency})`} htmlFor="rate-amount">
+            <Field label={`Per ${PAY_TYPE[type].per} (${currency})`} htmlFor="rate-amount">
               <Input id="rate-amount" type="number" inputMode="decimal" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
             </Field>
             <Field label="Applies from" htmlFor="rate-from">
@@ -150,6 +152,36 @@ export function RateEditor({
         </div>
       </FormDialogContent>
     </Dialog>
+  );
+}
+
+// ------------------------------------------------------------------ currency
+export function CurrencyPicker({ company, currency }: { company: string; currency: string }) {
+  const router = useRouter();
+  const [busy, go] = useTransition();
+  return (
+    <div className="flex items-center gap-2.5">
+      <label htmlFor="cur-quick" className="text-[13px] whitespace-nowrap text-muted">
+        Paid in
+      </label>
+      <div className="w-[230px]">
+        <Select
+          id="cur-quick"
+          value={currency}
+          disabled={busy}
+          options={currencyOptions(currency)}
+          onValueChange={(c) =>
+            go(async () => {
+              const r = await savePayrollSettings({ company, currency: c });
+              if (r.ok) {
+                toast.success(`Pay is now in ${c}. Amounts are not converted.`);
+                router.refresh();
+              } else toast.error(errorOf(r));
+            })
+          }
+        />
+      </div>
+    </div>
   );
 }
 
@@ -165,12 +197,11 @@ export function PayrollSettingsForm({
   const [v, setV] = useState(initial);
   const [busy, go] = useTransition();
   const dirty = JSON.stringify(v) !== JSON.stringify(initial);
-  const currencies = CURRENCIES.includes(v.currency as (typeof CURRENCIES)[number]) ? CURRENCIES : [v.currency, ...CURRENCIES];
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Currency" htmlFor="pay-cur">
-          <Select id="pay-cur" value={v.currency} onValueChange={(c) => setV((x) => ({ ...x, currency: c }))} options={currencies.map((c) => ({ value: c, label: c }))} />
+        <Field label="Currency" htmlFor="pay-cur" hint="Amounts are not converted">
+          <Select id="pay-cur" value={v.currency} onValueChange={(c) => setV((x) => ({ ...x, currency: c }))} options={currencyOptions(v.currency)} />
         </Field>
         <Field label="Pay period" htmlFor="pay-freq">
           <Select id="pay-freq" value={v.pay_frequency} onValueChange={(f) => setV((x) => ({ ...x, pay_frequency: f as PayFrequency }))} options={Object.entries(FREQUENCY_LABEL).map(([value, label]) => ({ value, label }))} />
@@ -181,7 +212,7 @@ export function PayrollSettingsForm({
         <Field label="Overtime rate" htmlFor="pay-mult" hint={`${v.overtime_multiplier}x the hourly rate`}>
           <Input id="pay-mult" type="number" min={1} max={3} step="0.05" value={v.overtime_multiplier} onChange={(e) => setV((x) => ({ ...x, overtime_multiplier: Number(e.target.value) }))} />
         </Field>
-        <Field label="Paid leave counts as (hours a day)" htmlFor="pay-leave" hint="For hourly employees">
+        <Field label="One working day (hours)" htmlFor="pay-leave" hint="For paid leave and pay policies">
           <Input id="pay-leave" type="number" min={1} max={24} step="0.5" value={v.leave_hours_per_day} onChange={(e) => setV((x) => ({ ...x, leave_hours_per_day: Number(e.target.value) }))} />
         </Field>
       </div>
@@ -289,12 +320,13 @@ export function RunActions({ id, status, employees, total, currency }: { id: str
 }
 
 // ------------------------------------------------------------------ one line
-export function LineEditor({ line, name, currency }: { line: { id: string; bonus: number; deductions: number; note: string | null }; name: string; currency: string }) {
+export function LineEditor({ line, name, currency }: { line: { id: string; bonus: number; deductions: number; note: string | null; fines_waived: boolean; fine_details: FineDetail[] }; name: string; currency: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [bonus, setBonus] = useState(String(line.bonus));
   const [deductions, setDeductions] = useState(String(line.deductions));
   const [note, setNote] = useState(line.note ?? "");
+  const [waive, setWaive] = useState(line.fines_waived);
   const [busy, go] = useTransition();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -314,7 +346,7 @@ export function LineEditor({ line, name, currency }: { line: { id: string; bonus
               loading={busy}
               onClick={() =>
                 go(async () => {
-                  const r = await updatePayLine({ id: line.id, bonus, deductions, note });
+                  const r = await updatePayLine({ id: line.id, bonus, deductions, note, ...(line.fine_details.length ? { waive_fines: waive } : {}) });
                   if (r.ok) {
                     toast.success(r.message ?? "Saved");
                     setOpen(false);
@@ -339,6 +371,24 @@ export function LineEditor({ line, name, currency }: { line: { id: string; bonus
             <Textarea id={`n-${line.id}`} rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Weekend cover bonus" />
           </Field>
         </div>
+        {line.fine_details.length ? (
+          <section className="mt-5 rounded-[14px] border border-border bg-white/[.02] p-4" aria-label="Policy charges">
+            <ul className="space-y-2 text-[13px]">
+              {line.fine_details.map((f) => (
+                <li key={f.policy} className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="text-fg">{f.name}</span> <span className="text-muted">· {fineReason(f)}</span>
+                  </span>
+                  <span className={waive ? "text-muted line-through tabular" : "text-danger tabular"}>−{money(f.amount, currency)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 flex items-center justify-between gap-4 border-t border-border pt-3">
+              <span className="text-[13px] text-fg">Waive these charges</span>
+              <Switch aria-label="Waive these charges" checked={waive} onCheckedChange={setWaive} />
+            </div>
+          </section>
+        ) : null}
       </FormDialogContent>
     </Dialog>
   );

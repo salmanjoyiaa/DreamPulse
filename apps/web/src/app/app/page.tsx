@@ -16,6 +16,8 @@ import { loadSetup } from "@/lib/data/setup";
 import { adminCounts } from "@/lib/data/admin-counts";
 import { CORRECTION_LABEL, LIVE_LABEL, fmtDate } from "@/lib/labels";
 import { companyFeatures, requireArea } from "@/lib/session";
+import { PayrollTasks } from "@/components/admin/payroll-tasks";
+import { loadPayrollTasks } from "@/lib/data/payroll";
 import { BirthdaysPanel } from "@/components/birthdays";
 import { LatestCaptures, type LatestCapture } from "@/components/admin/latest-captures";
 import { loadBirthdays } from "@/lib/data/birthdays";
@@ -55,6 +57,7 @@ export default async function AdminDashboard() {
     ...(corrections.data ?? []).map((r) => ({ id: r.id, uid: r.user_id, kind: "correction" as const, who: nameOf.get(r.user_id) ?? "Someone", what: `${CORRECTION_LABEL[r.kind]} · ${fmtDate(r.work_date)}${r.minutes ? ` · ${r.minutes} min` : ""}`, label: "Correction" })),
   ].slice(0, 5);
   const setup = await loadSetup(supabase, C);
+  const payroll = features.has("payroll") ? await loadPayrollTasks(supabase, C, company.timezone) : [];
   const late = d.totals.arrived - d.totals.onTime;
   const loggedPct = percent(d.totals.logged, d.totals.work);
   const pendingTotal = (await adminCounts(supabase, C)).approvals;
@@ -104,6 +107,7 @@ export default async function AdminDashboard() {
         <StatCard label="Pending approvals" value={pendingTotal} icon={<Inbox />} note={pendingTotal ? "Waiting for you" : "All clear"} tone={pendingTotal ? "warn" : "muted"} className="sm:col-span-2 lg:col-span-1" />
       </div>
 
+      <PayrollTasks className="mt-4" tasks={payroll} />
       <BirthdaysPanel className="mt-4" list={birthdays.list} me={session.user_id} admin />
 
       <div className="mt-4">

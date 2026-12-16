@@ -185,7 +185,7 @@ test("the new employee signs in, accepts the tracking notice, clocks in and asks
 test("the admin sees the employee live and approves the leave", async () => {
   await adminPage.goto("/app");
   await expect(adminPage.getByText(employee.name).first()).toBeVisible();
-  await expect(adminPage.getByText(`Today is ${employee.name.split(" ")[0]}’s birthday`)).toBeVisible();
+  await expect(adminPage.getByRole("heading", { name: `Today is ${employee.name.split(" ")[0]}’s birthday` })).toBeVisible();
   await snap(adminPage, "admin-5-live");
   await adminPage.goto("/app/approvals?tab=leave");
   await snap(adminPage, "admin-6-approvals");
@@ -256,6 +256,65 @@ test("payroll: the super admin switches it on, the admin pays the employee, the 
   await employeePage.goto("/me/payslips");
   await expect(employeePage.getByRole("article", { name: "Payslip" })).toContainText("Bonus");
   await snap(employeePage, "employee-6-payslip");
+});
+
+test("payroll: rupees, weekly pay, policies and reminders", async () => {
+  test.setTimeout(180_000);
+  const dialog = adminPage.getByRole("dialog");
+  // Currency and weekly pay.
+  await adminPage.goto("/app/payroll?tab=rates");
+  await adminPage.getByLabel("Paid in").click();
+  await adminPage.getByRole("option", { name: /PKR/ }).click();
+  await expect(adminPage.getByText(/Pay is now in PKR/)).toBeVisible();
+  const row = adminPage.getByRole("row", { name: new RegExp(employee.name) });
+  await expect(row).toContainText("PKR");
+  await row.getByRole("button", { name: "Change" }).click();
+  await dialog.getByRole("radio", { name: "Weekly" }).click();
+  await dialog.getByLabel("Per week (PKR)").fill("15000");
+  await dialog.getByRole("button", { name: "Save rate" }).click();
+  await expect(row).toContainText("Weekly salary");
+  await expect(row).toContainText("15,000.00");
+
+  // Policies: add from a common rule, add by hand, edit, switch off, delete.
+  await adminPage.goto("/app/payroll?tab=policies");
+  await adminPage.getByRole("button", { name: /Three lates, half a day/ }).click();
+  await expect(dialog.getByText("50% of a day’s pay for every 3 late arrivals, over 15 minutes.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Save policy" }).click();
+  await expect(adminPage.getByText("Policy added").first()).toBeVisible();
+  await adminPage.getByRole("button", { name: "Add policy" }).click();
+  await dialog.getByLabel("Name").fill("Late fine");
+  await dialog.getByLabel("Amount (PKR)").fill("500");
+  await dialog.getByRole("button", { name: "Save policy" }).click();
+  await expect(adminPage.getByRole("switch", { name: "Late fine is on" })).toBeChecked();
+  await adminPage.getByRole("button", { name: "Edit Late fine" }).click();
+  await dialog.getByLabel("Amount (PKR)").fill("750");
+  await dialog.getByRole("button", { name: "Save policy" }).click();
+  await expect(adminPage.locator("#main").getByText(/750\.00 for each late arrival/)).toBeVisible();
+  await snap(adminPage, "admin-9-pay-policies");
+  await employeePage.goto("/me/payslips");
+  await expect(employeePage.locator("#main").getByText("Late fine")).toBeVisible();
+  await adminPage.getByRole("switch", { name: "Late fine is on" }).click();
+  await expect(adminPage.getByRole("switch", { name: "Late fine is on" })).not.toBeChecked();
+  await employeePage.reload();
+  await expect(employeePage.locator("#main").getByText("Three lates, half a day")).toBeVisible();
+  await expect(employeePage.locator("#main").getByText("Late fine")).toHaveCount(0);
+  await adminPage.getByRole("button", { name: "Delete Late fine" }).click();
+  await adminPage.getByRole("alertdialog").getByRole("button", { name: "Delete policy" }).click();
+  await expect(adminPage.getByRole("button", { name: "Edit Late fine" })).toHaveCount(0);
+
+  // A weekly reminder for today shows on the dashboard until it is done.
+  await adminPage.goto("/app/payroll?tab=reminders");
+  await adminPage.getByRole("button", { name: "Add reminder" }).click();
+  await dialog.getByLabel("Remind me to").fill("Check overtime");
+  await dialog.getByRole("radio", { name: "Every week" }).click();
+  await dialog.getByLabel("On").click();
+  await adminPage.getByRole("option", { name: new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "Europe/Berlin" }).format(new Date()) }).click();
+  await dialog.getByRole("button", { name: "Save reminder" }).click();
+  await expect(adminPage.getByText("Reminder added").first()).toBeVisible();
+  await snap(adminPage, "admin-10-pay-reminders");
+  await adminPage.goto("/app");
+  await adminPage.getByRole("button", { name: "Mark done: Check overtime" }).click();
+  await expect(adminPage.getByRole("button", { name: "Mark done: Check overtime" })).toHaveCount(0);
 });
 
 test("an admin has no clock and no time of their own", async () => {

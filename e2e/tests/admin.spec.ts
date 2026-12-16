@@ -20,6 +20,8 @@ const PAGES = [
   "/app/policies",
   "/app/payroll",
   "/app/payroll?tab=rates",
+  "/app/payroll?tab=policies",
+  "/app/payroll?tab=reminders",
   "/app/payroll?tab=settings",
   "/app/devices",
   "/app/reports",
@@ -121,6 +123,8 @@ test("an employee can be created, deactivated and deleted permanently", async ({
   await page.getByRole("button", { name: `Actions for ${name}` }).click();
   await page.getByRole("menuitem", { name: "Deactivate" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Deactivate" }).click();
+  // The open dialog hides the page from role queries, so wait for it to close first.
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   // Wait for the person to leave the Active list. (The word "Deactivated" is always on the page: it is a tab.)
   await expect(page.getByRole("button", { name: `Actions for ${name}` })).toHaveCount(0);
 

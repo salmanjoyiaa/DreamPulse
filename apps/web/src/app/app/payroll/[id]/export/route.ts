@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireArea } from "@/lib/session";
 import { loadMembers } from "@/lib/data/admin";
+import { fineDetails } from "@/lib/payroll";
 
 /** CSV of one pay run, for accounting or a bank's bulk-payment upload. Admins only (requireArea). */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -20,10 +21,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const head = ["Employee", "Email", "Pay type", "Rate", "Regular hours", "Overtime hours", "Paid leave days", "Unpaid leave days", "Base pay", "Overtime pay", "Leave pay", "Unpaid leave deduction", "Bonus", "Deductions", "Gross", "Net", "Currency", "Note"];
+  const head = ["Employee", "Email", "Pay type", "Rate", "Regular hours", "Overtime hours", "Paid leave days", "Unpaid leave days", "Base pay", "Overtime pay", "Leave pay", "Unpaid leave deduction", "Bonus", "Scheduled hours", "Times late", "Minutes late", "Days absent", "Hours short", "Policy charges", "Charges waived", "Charge details", "Deductions", "Gross", "Net", "Currency", "Note"];
   const rows = (lines.data ?? []).map((l) => {
     const m = who.get(l.user_id);
-    return [m?.name ?? "Former employee", m?.email ?? "", l.pay_type, l.rate, (l.regular_minutes / 60).toFixed(2), (l.overtime_minutes / 60).toFixed(2), l.paid_leave_days, l.unpaid_leave_days, l.base_pay, l.overtime_pay, l.leave_pay, l.leave_deduction, l.bonus, l.deductions, l.gross, l.net, run.data!.currency, l.note ?? ""];
+    return [m?.name ?? "Former employee", m?.email ?? "", l.pay_type, l.rate, (l.regular_minutes / 60).toFixed(2), (l.overtime_minutes / 60).toFixed(2), l.paid_leave_days, l.unpaid_leave_days, l.base_pay, l.overtime_pay, l.leave_pay, l.leave_deduction, l.bonus, (l.expected_minutes / 60).toFixed(2), l.late_count, l.late_minutes, l.absent_days, (l.short_minutes / 60).toFixed(2), l.fines, l.fines_waived ? "yes" : "no", fineDetails(l.fine_details).map((f) => `${f.name}: ${f.amount}`).join("; "), l.deductions, l.gross, l.net, run.data!.currency, l.note ?? ""];
   });
   const csv = [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
   return new NextResponse(`﻿${csv}\r\n`, {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, Wallet } from "lucide-react";
 import { Chip, EmptyState, Panel, cn } from "@dreampulse/ui";
 import { PageHeader } from "@/components/page-header";
-import { RUN_STATUS, hm, money, periodLabel } from "@/lib/payroll";
+import { RUN_STATUS, describePolicy, fineDetails, fineReason, hm, money, payType, periodLabel, type PayPolicy } from "@/lib/payroll";
 import { requireArea } from "@/lib/session";
 import { PrintButton } from "./print-button";
 
@@ -18,6 +18,11 @@ export default async function PayslipsPage({ searchParams }: { searchParams: Pro
     .select("*, run:payroll_runs!inner(id, period_start, period_end, status, currency, paid_at, approved_at)")
     .eq("company_id", company.company_id)
     .eq("user_id", session.user_id);
+  const [rules, settings] = await Promise.all([
+    supabase.from("payroll_policies").select("*").eq("company_id", company.company_id).eq("active", true).order("created_at"),
+    supabase.from("payroll_settings").select("currency").eq("company_id", company.company_id).maybeSingle(),
+  ]);
+  const policies = (rules.data ?? []) as PayPolicy[];
   const slips = (data ?? []).sort((a, b) => (a.run.period_start < b.run.period_start ? 1 : -1));
   const open = slips.find((s) => s.run.id === id) ?? slips[0] ?? null;
 
@@ -59,7 +64,7 @@ export default async function PayslipsPage({ searchParams }: { searchParams: Pro
                   <p className="text-xs tracking-wide text-faint uppercase">Payslip · {company.company_name}</p>
                   <h2 className="display mt-1 text-2xl text-fg">{periodLabel(open.run.period_start, open.run.period_end)}</h2>
                   <p className="mt-1 text-sm text-muted">
-                    {session.full_name} · {open.pay_type === "hourly" ? `${money(open.rate, open.run.currency)} per hour` : `${money(open.rate, open.run.currency)} per month`}
+                    {session.full_name} · {`${money(open.rate, open.run.currency)} per ${payType(open.pay_type).per}`}
                   </p>
                 </div>
                 <div className="text-right">
@@ -74,6 +79,10 @@ export default async function PayslipsPage({ searchParams }: { searchParams: Pro
                   <dl className="space-y-2.5 text-sm">
                     <Row k="Regular hours" v={hm(open.regular_minutes)} />
                     <Row k="Overtime" v={open.overtime_minutes ? hm(open.overtime_minutes) : "—"} />
+                    {open.expected_minutes ? <Row k="Scheduled hours" v={hm(open.expected_minutes)} /> : null}
+                    <Row k="Late arrivals" v={open.late_count ? `${open.late_count} · ${hm(open.late_minutes)}` : "—"} />
+                    <Row k="Missed days" v={open.absent_days ? String(open.absent_days) : "—"} />
+                    {open.short_minutes ? <Row k="Short of schedule" v={hm(open.short_minutes)} /> : null}
                     <Row k="Paid leave" v={Number(open.paid_leave_days) ? `${Number(open.paid_leave_days)} days` : "—"} />
                     <Row k="Unpaid leave" v={Number(open.unpaid_leave_days) ? `${Number(open.unpaid_leave_days)} days` : "—"} />
                   </dl>
@@ -89,6 +98,9 @@ export default async function PayslipsPage({ searchParams }: { searchParams: Pro
                     <div className="border-t border-border pt-2.5">
                       <Row k="Gross" v={money(open.gross, open.run.currency)} />
                     </div>
+                    {fineDetails(open.fine_details).map((f) => (
+                      <Row key={f.policy} k={`${f.name} (${fineReason(f)})`} v={open.fines_waived ? "Waived" : `−${money(f.amount, open.run.currency)}`} tone={open.fines_waived ? "text-success" : "text-danger"} />
+                    ))}
                     {Number(open.deductions) ? <Row k="Deductions" v={`−${money(open.deductions, open.run.currency)}`} tone="text-danger" /> : null}
                     <div className="flex items-center justify-between border-t border-border pt-2.5 text-base font-semibold text-fg">
                       <dt>Net pay</dt>
@@ -102,6 +114,18 @@ export default async function PayslipsPage({ searchParams }: { searchParams: Pro
           ) : null}
         </div>
       )}
+      {policies.length ? (
+        <Panel className="mt-5 print:hidden" title="Pay policies" subtitle={`The rules ${company.company_name} applies to pay.`}>
+          <ul className="space-y-3 text-sm">
+            {policies.map((p) => (
+              <li key={p.id}>
+                <span className="font-medium text-fg">{p.name}</span>
+                <span className="mt-0.5 block text-[13px] text-muted">{describePolicy(p, settings.data?.currency ?? "USD")}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
     </>
   );
 }
