@@ -109,8 +109,8 @@ try {
     await expect(page.getByText("Offline queue empty")).toBeVisible({ timeout: 20_000 });
 
     if (!live) {
-      const sent = calls.map((c) => c.fn);
-      for (const fn of ["enroll_device", "acknowledge_policy", "clock_in", "start_break", "clock_out"]) expect(sent, "requests sent").toContain(fn);
+      const needed = ["enroll_device", "acknowledge_policy", "clock_in", "start_break", "clock_out"];
+      await expect.poll(() => needed.filter((fn) => !calls.some((c) => c.fn === fn)), { message: "requests never sent", timeout: 20_000 }).toEqual([]);
       const device = calls.find((c) => c.fn === "enroll_device")!.body;
       expect(device.p_os).toBe("windows");
       expect(device.p_name, "the computer name is readable").not.toBe("Computer");
