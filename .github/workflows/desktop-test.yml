@@ -33,6 +33,9 @@ jobs:
         run: |
           echo '{"identifier":"app.dreampulse.test","productName":"DreamPulse Test"}' > test.conf.json
           pnpm --filter @dreampulse/desktop tauri build --no-bundle --config "$PWD/test.conf.json"
+      # The runner is elevated, and WebView2 then only takes debugging arguments from this policy key.
+      - name: Allow the test to look inside the app
+        run: reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments" /v dreampulse-desktop.exe /t REG_SZ /d "--remote-debugging-port=9333" /f
       - name: Try the built app
         run: pnpm --filter @dreampulse/e2e desktop:smoke ../apps/desktop/src-tauri/target/release/dreampulse-desktop.exe
       - uses: actions/upload-artifact@v4

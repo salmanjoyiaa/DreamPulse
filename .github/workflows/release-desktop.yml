@@ -117,6 +117,10 @@ jobs:
           includeUpdaterJson: ${{ env.UPDATER == 'true' }}
           args: ${{ matrix.args }} --config ${{ env.TAURI_CONFIG_OVERRIDE }}
       # Opens the app that was just built, signs in and clocks in against a stand-in server.
+      # The runner is elevated, and WebView2 then only takes debugging arguments from this policy key.
+      - name: Allow the test to look inside the app
+        if: startsWith(matrix.os, 'windows')
+        run: reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments" /v dreampulse-desktop.exe /t REG_SZ /d "--remote-debugging-port=9333" /f
       - name: Try the built app
         if: startsWith(matrix.os, 'windows')
         run: pnpm --filter @dreampulse/e2e desktop:smoke ../apps/desktop/src-tauri/target/release/dreampulse-desktop.exe
