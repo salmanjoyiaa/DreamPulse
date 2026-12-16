@@ -147,10 +147,12 @@ export async function boot() {
   set({ remembered });
   const { data } = await supabase.auth.getSession();
   if (!data.session) return set({ phase: "signed_out" });
-  // Clocking out locks the app; the saved session is kept so the next day starts with one click.
-  if ((await store.get("locked")) === "1") return set({ phase: "locked" });
+  // The sign-in is kept on this computer: the day starts on the home screen, one click from clock-in.
   await start();
 }
+
+// Set while "Clock in" on the home screen is opening the company, so it clocks in once ready.
+let clockInWhenReady = false;
 
 async function loadRemembered(): Promise<Remembered | null> {
   const raw = await store.get("remembered");
@@ -166,17 +168,27 @@ async function remember(r: Remembered | null) {
   set({ remembered: r && r.identifier ? r : null });
 }
 
-/** Continue as the remembered person after clocking out, without typing the password again. */
-export async function unlock(): Promise<string | null> {
+/** Home screen "Clock in": opens the chosen organization and clocks in, without the password again. */
+export async function clockInTo(companyId: string): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) {
     set({ phase: "signed_out" });
     return "Your session ended. Enter your password to sign in again.";
   }
-  await store.set("locked", "");
-  set({ phase: "boot", notice: null });
-  await start();
+  clockInWhenReady = true;
+  set({ busy: true, notice: null });
+  try {
+    await chooseCompany(companyId);
+  } finally {
+    clockInWhenReady = false;
+    set({ busy: false });
+  }
   return null;
+}
+
+/** Re-reads the person's organizations (the refresh button on the home screen). */
+export async function reloadOrganizations() {
+  await loadContext();
 }
 
 /** Forget the remembered account on this computer (and sign it out). */
@@ -218,7 +230,6 @@ export async function signIn(identifier: string, password: string): Promise<stri
     }
     const { error } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
     if (error) return "Could not start your session.";
-    await store.set("locked", "");
     await remember({ identifier: identifier.trim(), name: null });
     await start();
     return null;
@@ -233,7 +244,6 @@ export async function signOut() {
   stopLoops();
   await supabase.auth.signOut({ scope: "local" });
   await store.set("company", null);
-  await store.set("locked", "");
   state = { ...initial, phase: "signed_out", remembered: state.remembered };
   listeners.forEach((l) => l());
   await setTrayStatus("DreamPulse · signed out");
@@ -271,8 +281,11 @@ export async function chooseCompany(companyId: string) {
   await refresh();
   void checkBirthday();
   // null: not accepted yet. undefined: an older server without consent; it does not ask.
-  set({ phase: company.monitoring_consent_at === null ? "acknowledge" : "ready" });
+  // Clocked out: the home screen. Clocked in (or just asked to clock in): the tracker.
+  const home = statusOf(state.entries) === "clocked_out" && !clockInWhenReady;
+  set({ phase: company.monitoring_consent_at === null ? "acknowledge" : home ? "locked" : "ready" });
   set({ busy: false });
+  if (clockInWhenReady && state.phase === "ready" && statusOf(state.entries) === "clocked_out") await clockIn(state.projects[0]?.id ?? null);
   startLoops();
   if (!(await store.get("autostart_set"))) {
     await ensureAutostart();
@@ -320,7 +333,7 @@ export async function acknowledge(): Promise<string | null> {
   const { data, error } = await supabase.rpc("give_monitoring_consent", { p_company: c.company_id });
   if (error) return errorCode(error) === null ? "DreamPulse is not reachable. Check your connection." : error.message;
   const company = { ...c, monitoring_consent_at: (data as unknown as string) ?? new Date().toISOString() };
-  set({ company, memberships: state.memberships.map((m) => (m.company_id === c.company_id ? company : m)), phase: "ready" });
+  set({ company, memberships: state.memberships.map((m) => (m.company_id === c.company_id ? company : m)), phase: statusOf(state.entries) === "clocked_out" ? "locked" : "ready" });
   return null;
 }
 
@@ -422,12 +435,10 @@ export async function clockOut() {
   await lock();
 }
 
-/** After clock-out the app signs the person out of the tracker screen. Their sign-in is kept on this computer. */
+/** After clock-out the app goes back to the home screen. The sign-in is kept on this computer. */
 async function lock() {
   await flushActivity();
   await queueDrained(10_000);
-  stopLoops();
-  await store.set("locked", "1");
   set({ phase: "locked", busy: false, notice: null, capture: { nextAt: null, lastAt: null, lastSkip: null } });
   await setTrayStatus("DreamPulse · clocked out");
 }

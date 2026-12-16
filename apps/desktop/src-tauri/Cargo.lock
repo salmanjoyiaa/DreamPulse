@@ -1140,7 +1140,7 @@ dependencies = [
 
 [[package]]
 name = "dreampulse-desktop"
-version = "1.0.8"
+version = "1.0.9"
 dependencies = [
  "active-win-pos-rs",
  "base64 0.22.1",

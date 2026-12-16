@@ -110,10 +110,10 @@ try {
     await page.getByRole("button", { name: /^(Take a break|Break)\b/ }).click();
     await expect(page.locator("#main").getByText("On a break", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Clock out" }).click();
-    // Clocking out signs the person out of the tracker; one click brings them back.
-    await expect(page.getByText("You are clocked out. Nothing is recorded now.")).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: /^Continue as/ }).click();
-    await expect(page.getByRole("button", { name: "Clock in" })).toBeVisible({ timeout: 20_000 });
+    // Clocking out goes back to the home screen; the next clock-in needs no password.
+    await expect(page.getByText("Ready to make today productive?")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Clock In" }).click();
+    await expect(page.locator("#main").getByText("Working", { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("Offline queue empty")).toBeAttached({ timeout: 20_000 });
 
     if (!live) {
