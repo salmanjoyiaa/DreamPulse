@@ -30,13 +30,15 @@ jobs:
             ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" -f name="$NAME" \
               -f body="Desktop tracker for Windows, macOS and Linux." -F draft=true --jq .id)
           elif [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq .draft)" != "true" ]; then
-            echo "::error::$NAME is already published. Raise the version in apps/desktop first."
-            exit 1
+            # Publishing a draft creates its tag, which starts this workflow again: nothing left to build.
+            echo "::notice::$NAME is already published. Raise the version in apps/desktop to build a new one."
+            ID=""
           fi
           echo "id=$ID" >> "$GITHUB_OUTPUT"
 
   build:
     needs: [draft]
+    if: needs.draft.outputs.id != ''
     strategy:
       fail-fast: false
       matrix:

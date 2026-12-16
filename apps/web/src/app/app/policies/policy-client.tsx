@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, ConfirmDialog, Input, Switch, toast } from "@dreampulse/ui";
+import { Button, ConfirmDialog, Input, Select, Switch, toast } from "@dreampulse/ui";
 import { savePolicyDraft, submitPolicy, withdrawPolicy, type PolicySettings } from "@/lib/actions/policy";
 
 type BoolKey = { [K in keyof PolicySettings]: PolicySettings[K] extends boolean ? K : never }[keyof PolicySettings];
@@ -62,7 +62,7 @@ export function PolicyEditor({ companyId, draftId, pending, initial }: { company
       <fieldset disabled={off} className="divide-y divide-border">
         <legend className="mb-1 text-xs font-medium tracking-wide text-faint uppercase">Idle and breaks</legend>
         <Num id="pol-idle" label="Warn after no input for" value={Math.round(v.idle_warning_seconds / 60)} onChange={(n) => setV((x) => ({ ...x, idle_warning_seconds: n * 60 }))} min={1} max={60} unit="min" disabled={off} />
-        <Num id="pol-break" label="Start an auto-break after" value={Math.round(v.auto_break_seconds / 60)} onChange={(n) => setV((x) => ({ ...x, auto_break_seconds: n * 60 }))} min={1} max={120} unit="min" disabled={off} />
+        <Num id="pol-break" label="Start an auto-break after" value={Math.round(v.auto_break_seconds / 60)} onChange={(n) => setV((x) => ({ ...x, auto_break_seconds: n * 60 }))} min={2} max={120} unit="min" disabled={off} />
         <Toggle k="auto_resume" label="Resume work automatically on input" v={v} set={set} disabled={off} />
         <Toggle k="backdate_idle" label="Count the idle wait as break time" hint="Off: only time after the warning counts as a break." v={v} set={set} disabled={off} />
         <Toggle k="pause_on_lock" label="Pause when the screen locks" v={v} set={set} disabled={off} />
@@ -72,7 +72,14 @@ export function PolicyEditor({ companyId, draftId, pending, initial }: { company
         <Toggle k="screenshots_enabled" label="Take screenshots" hint="Employees see each capture and can ask for one to be deleted." v={v} set={set} disabled={off} />
         {v.screenshots_enabled ? (
           <>
-            <Num id="pol-int" label="One capture every" value={v.capture_interval_minutes} onChange={(n) => setV((x) => ({ ...x, capture_interval_minutes: n }))} min={5} max={60} unit="min" disabled={off} />
+            <div className="flex items-center justify-between gap-4 py-3">
+              <label htmlFor="pol-int" className="text-sm text-fg">
+                One capture every
+              </label>
+              <div className="w-32">
+                <Select id="pol-int" value={String(v.capture_interval_minutes)} onValueChange={(n) => setV((x) => ({ ...x, capture_interval_minutes: Number(n) }))} options={[5, 10, 15].map((n) => ({ value: String(n), label: `${n} min` }))} disabled={off} />
+              </div>
+            </div>
             <Num id="pol-ret" label="Delete captures after" value={v.retention_days} onChange={(n) => setV((x) => ({ ...x, retention_days: n }))} min={1} max={7} unit="days" disabled={off} />
             <Toggle k="blur_by_default" label="Blur captures for admins" hint="Viewing one asks for a reason." v={v} set={set} disabled={off} />
             <div className="flex items-center justify-between py-3 text-sm">

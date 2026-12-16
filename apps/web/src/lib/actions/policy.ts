@@ -6,12 +6,12 @@ import { getSupabase } from "../session";
 
 const settings = z.object({
   idle_warning_seconds: z.coerce.number().int().min(60).max(3600),
-  auto_break_seconds: z.coerce.number().int().min(60).max(7200),
+  auto_break_seconds: z.coerce.number().int().min(120).max(7200),
   auto_resume: z.boolean(),
   backdate_idle: z.boolean(),
   pause_on_lock: z.boolean(),
   screenshots_enabled: z.boolean(),
-  capture_interval_minutes: z.coerce.number().int().min(5).max(60),
+  capture_interval_minutes: z.coerce.number().int().refine((n) => [5, 10, 15].includes(n), "Choose 5, 10 or 15 minutes"),
   retention_days: z.coerce.number().int().min(1).max(7),
   blur_by_default: z.boolean(),
   skip_private_windows: z.boolean(),
@@ -31,7 +31,7 @@ const done = () => {
 export async function savePolicyDraft(input: { company: string; settings: PolicySettings }) {
   return act(
     z.object({ company: z.string().uuid(), settings }).superRefine((v, ctx) => {
-      if (v.settings.auto_break_seconds < v.settings.idle_warning_seconds)
+      if (v.settings.auto_break_seconds <= v.settings.idle_warning_seconds)
         ctx.addIssue({ code: "custom", path: ["settings", "auto_break_seconds"], message: "Auto-break must come after the idle warning." });
       if (v.settings.screenshots_enabled && !v.settings.skip_private_windows)
         ctx.addIssue({ code: "custom", path: ["settings", "skip_private_windows"], message: "Private windows are always skipped when captures are on." });
